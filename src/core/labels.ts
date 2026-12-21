@@ -1,0 +1,27 @@
+import type { Label } from './types';
+import { round4 } from './score';
+
+export interface MoveFacts {
+  isBook: boolean; offersPiece: boolean; isRecapture: boolean;
+  before: number;               // mover's expected points with the best move
+  after: number;                // mover's expected points after the played move
+  loss: number;
+  second: number | null;        // mover's expected points with the engine's second move
+  opponentLoss: number;         // loss of the opponent's previous move, 0 on ply 1
+  beforeOpponentMove: number;   // mover's expected points before that move, 0.5 on ply 1
+}
+
+export function labelMove(f: MoveFacts): Label {
+  const gap = f.second === null ? null : round4(f.before - f.second);
+  if (f.isBook && f.loss <= 0.10) return 'Book';
+  if (f.offersPiece && f.loss <= 0.02 && f.after >= 0.5 && (f.second === null || f.second < 0.95)) return 'Brilliant';
+  if (f.loss <= 0.02 && !f.isRecapture && gap !== null && (gap >= 0.10 ||
+    (f.opponentLoss > 0.10 && f.beforeOpponentMove <= 0.5 && f.after >= 0.70 && gap >= 0.05))) return 'Great';
+  if (f.opponentLoss > 0.10 && f.before >= 0.70 && f.loss > 0.05 && f.after >= 0.40 && f.after < 0.70) return 'Miss';
+  if (f.loss === 0) return 'Best';
+  if (f.loss <= 0.02) return 'Excellent';
+  if (f.loss <= 0.05) return 'Good';
+  if (f.loss <= 0.10) return 'Inaccuracy';
+  if (f.loss <= 0.20) return 'Mistake';
+  return 'Blunder';
+}

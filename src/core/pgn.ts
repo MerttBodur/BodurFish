@@ -1,0 +1,89 @@
+import { Chess, DEFAULT_POSITION } from 'chess.js';
+import type { GameSummary, ParsedGame } from './types';
+
+export type GameErrorCode = 'empty' | 'unreadable' | 'variant' | 'custom-start' | 'no-moves' | 'too-long' | 'file-too-big';
+
+const MESSAGES: Record<GameErrorCode, string> = {
+  'empty': 'Paste a game or choose a PGN file first.',
+  'unreadable': 'This game could not be read. Check that it is a complete PGN.',
+  'variant': 'BodurFish reviews standard chess only, not variants.',
+  'custom-start': 'BodurFish reviews games from the normal starting position only.',
+  'no-moves': 'This game has no moves.',
+  'too-long': 'This game is longer than 300 moves.',
+  'file-too-big': 'This file is larger than 5 MB. Export fewer games and try again.',
+};
+
+export class GameError extends Error {
+  constructor(readonly code: GameErrorCode) {
+    super(MESSAGES[code]);
+  }
+}
+
+export const MAX_FILE_BYTES = 5_000_000;
+const MAX_PLIES = 600;
+const TAG_LINE = /^\[\w+ "/;
+
+const clean = (text: string) => text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+
+function readTags(pgn: string): Record<string, string> {
+  const tags: Record<string, string> = {};
+  for (const line of pgn.split('\n')) {
+    const m = /^\[(\w+) "(.*)"\]\s*$/.exec(line.trim());
+    if (m) tags[m[1]] = m[2];
+    else if (line.trim()) break;
+  }
+  return tags;
+}
+
+function summarize(pgn: string): GameSummary {
+  const t = readTags(pgn);
+  return { white: t.White || 'White', black: t.Black || 'Black', date: t.Date ?? '', result: t.Result ?? '*', pgn };
+}
+
+export function listGames(text: string): GameSummary[] {
+  const games: string[][] = [[]];
+  let prevIsTag = false;
+  let inComment = false;
+  for (const line of clean(text).split('\n')) {
+    const isTag = TAG_LINE.test(line);
+    if (isTag && !prevIsTag && !inComment) games.push([]);
+    games[games.length - 1].push(line);
+    for (const ch of line) {
+      if (ch === '{') inComment = true;
+      else if (ch === '}') inComment = false;
+    }
+    if (line.trim()) prevIsTag = isTag;
+  }
+  return games.map(lines => lines.join('\n').trim()).filter(Boolean).map(summarize);
+}
+
+export function parseGame(pgn: string): ParsedGame {
+  const text = clean(pgn).trim();
+  if (!text) throw new GameError('empty');
+  const tags = readTags(text);
+  if (tags.Variant && tags.Variant.toLowerCase() !== 'standard') throw new GameError('variant');
+  if (tags.FEN && tags.FEN !== DEFAULT_POSITION) throw new GameError('custom-start');
+
+  const chess = new Chess();
+  try {
+    chess.loadPgn(text);
+  } catch {
+    throw new GameError('unreadable');
+  }
+  const history = chess.history({ verbose: true });
+  if (history.length === 0) throw new GameError('no-moves');
+  if (history.length > MAX_PLIES) throw new GameError('too-long');
+
+  const { white, black, date } = summarize(text);
+  const result = chess.getHeaders().Result ?? '*';
+  const moves = history.map((m, i) => ({
+    ply: i + 1,
+    color: m.color,
+    san: m.san,
+    uci: m.lan,
+    fenBefore: m.before,
+    fenAfter: m.after,
+    captured: m.captured !== undefined,
+  }));
+  return { id: [white, black, date, moves.map(m => m.uci).join(' ')].join('|'), white, black, date, result, moves };
+}

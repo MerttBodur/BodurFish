@@ -21,39 +21,50 @@ export class SourceError extends Error {
   }
 }
 
-interface ChessComGame { rules: string; pgn: string }
+interface ChessComGame { rules: string; pgn?: string }
 
 export async function recentGames(site: Site, player: string, fetchFn: typeof fetch = fetch): Promise<GameSummary[]> {
   const name = player.trim();
   const fail = (code: SourceErrorCode) => new SourceError(code, site, name);
   if (!name) throw fail('no-name');
 
-  const get = async (url: string, init?: RequestInit) => {
+  // `read` runs inside the guard, so a broken download or an unexpected body is 'unreachable' too.
+  // Only a 404 on the player's own address means the player does not exist.
+  const get = async <T>(url: string, read: (res: Response) => Promise<T>, init?: RequestInit, isPlayerUrl = false): Promise<T> => {
     let res: Response;
     try {
       res = await fetchFn(url, init);
     } catch {
       throw fail('unreachable');
     }
-    if (res.status === 404) throw fail('not-found');
+    if (res.status === 404 && isPlayerUrl) throw fail('not-found');
     if (res.status === 429) throw fail('busy');
     if (!res.ok) throw fail('unreachable');
-    return res;
+    try {
+      return await read(res);
+    } catch {
+      throw fail('unreachable');
+    }
+  };
+  const listOf = <T>(key: string) => async (res: Response): Promise<T[]> => {
+    const list = (await res.json())[key];
+    if (!Array.isArray(list)) throw new Error(`no ${key}`);
+    return list;
   };
 
   let games: GameSummary[];
   if (site === 'lichess') {
     const url = `https://lichess.org/api/games/user/${encodeURIComponent(name)}?max=${MAX_GAMES}&clocks=false&evals=false`
       + '&perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence';
-    games = listGames(await (await get(url, { headers: { Accept: 'application/x-chess-pgn' } })).text());
+    games = listGames(await get(url, res => res.text(), { headers: { Accept: 'application/x-chess-pgn' } }, true));
   } else {
     const base = `https://api.chess.com/pub/player/${encodeURIComponent(name.toLowerCase())}/games/archives`;
-    const { archives } = await (await get(base)).json() as { archives: string[] };
+    const archives = await get(base, listOf<string>('archives'), undefined, true);
     games = [];
     for (const month of archives.slice(-MAX_MONTHS).reverse()) {
       if (games.length >= MAX_GAMES) break;
-      const { games: monthGames } = await (await get(month)).json() as { games: ChessComGame[] };
-      games.push(...monthGames.filter(g => g.rules === 'chess').reverse().map(g => listGames(g.pgn)[0]));
+      const monthGames = await get(month, listOf<ChessComGame>('games'));
+      games.push(...monthGames.filter(g => g.rules === 'chess').reverse().flatMap(g => listGames(g.pgn ?? '').slice(0, 1)));
     }
   }
   if (games.length === 0) throw fail('no-games');

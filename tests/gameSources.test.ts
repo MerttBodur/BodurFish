@@ -69,3 +69,34 @@ test.each([
 ] as const)('%s on %s', async (code, site, player, fetchFn, message) => {
   await expect(recentGames(site, player, fetchFn as typeof fetch)).rejects.toMatchObject({ code, message });
 });
+
+test.each([
+  ['an HTML page instead of JSON', () => new Response('<html>maintenance</html>')],
+  ['JSON without archives', () => json({})],
+])('chess.com archives with %s is unreachable', async (_, archives) => {
+  const fetchFn = fakeFetch({ 'https://api.chess.com/pub/player/some/games/archives': archives });
+  await expect(recentGames('chesscom', 'Some', fetchFn as typeof fetch)).rejects.toMatchObject({ code: 'unreachable' });
+});
+
+test('a chess.com month that fails is unreachable, not an unknown player', async () => {
+  const [m1] = months(1);
+  for (const month of [() => new Response('', { status: 404 }), () => json({})]) {
+    const fetchFn = fakeFetch({ 'https://api.chess.com/pub/player/some/games/archives': () => json({ archives: [m1] }), [m1]: month });
+    await expect(recentGames('chesscom', 'Some', fetchFn as typeof fetch)).rejects.toMatchObject({ code: 'unreachable' });
+  }
+});
+
+test('chess.com games without a readable pgn are skipped', async () => {
+  const [m1] = months(1);
+  const fetchFn = fakeFetch({
+    'https://api.chess.com/pub/player/some/games/archives': () => json({ archives: [m1] }),
+    [m1]: () => json({ games: [{ rules: 'chess' }, { rules: 'chess', pgn: '' }, ...monthOf('a', 1)] }),
+  });
+  expect((await recentGames('chesscom', 'Some', fetchFn as typeof fetch)).map(g => g.white)).toEqual(['a0']);
+});
+
+test('a lichess download that breaks halfway is unreachable', async () => {
+  const body = new ReadableStream({ start(c) { c.error(new Error('connection reset')); } });
+  const fetchFn = vi.fn(async () => new Response(body));
+  await expect(recentGames('lichess', 'Some', fetchFn as typeof fetch)).rejects.toMatchObject({ code: 'unreachable' });
+});

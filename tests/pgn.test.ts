@@ -42,3 +42,22 @@ test('the opera game reads its tags and moves', () => {
   expect(g.moves[6].captured).toBe(true);
   expect(g.id.startsWith('Morphy|Duke and Count|1858.??.??|e2e4 e7e5 ')).toBe(true);
 });
+
+test('escaped quotes in a tag are read', () => {
+  const pgn = '[Event "The \\"Big\\" Open"]\n[White "Foo \\"Bar\\""]\n[Black "B"]\n\n1. e4 e5 *';
+  expect(listGames(pgn)[0].white).toBe('Foo "Bar"');
+  expect(parseGame(pgn).white).toBe('Foo "Bar"');
+});
+test('a brace in a tag value or after a semicolon does not merge games', () => {
+  expect(listGames('[Event "Club {A"]\n[White "A"]\n\n1. e4 *\n\n[White "C"]\n\n1. d4 *')).toHaveLength(2);
+  expect(listGames('[White "A"]\n\n1. e4 ; note {\n*\n\n[White "C"]\n\n1. d4 *')).toHaveLength(2);
+});
+test('a Lichess "From Position" game is judged by its FEN', () => {
+  const start = '[Variant "From Position"]\n[SetUp "1"]\n[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"]\n\n1. e4 *';
+  expect(parseGame(start).moves).toHaveLength(1);
+  expect(() => parseGame(start.replace(/\[FEN ".*"\]/, '[FEN "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"]')))
+    .toThrow(expect.objectContaining({ code: 'custom-start' }));
+});
+test('the game list takes the result from the moves when there is no Result tag', () => {
+  expect(listGames('[White "A"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0')[0].result).toBe('1-0');
+});

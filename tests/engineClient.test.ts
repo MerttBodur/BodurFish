@@ -70,3 +70,13 @@ test('an error from the port rejects start and any running evaluate with EngineE
   running.fail(new Error('boom'));
   await expect(evaluating).rejects.toBeInstanceOf(EngineError);
 });
+
+test('close rejects a running evaluate and any later one', async () => {
+  const { port } = fakePort([]);
+  const client = await EngineClient.start(port);
+  const evaluating = client.evaluate(FEN);
+  await new Promise(r => setTimeout(r, 10));
+  client.close();
+  await expect(evaluating).rejects.toBeInstanceOf(EngineError);
+  await expect(client.evaluate(FEN)).rejects.toBeInstanceOf(EngineError);
+});

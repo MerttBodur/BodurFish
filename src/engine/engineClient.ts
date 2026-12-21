@@ -64,6 +64,7 @@ export class EngineClient {
   }
 
   close(): void {
+    this.fail();
     this.port.close();
   }
 

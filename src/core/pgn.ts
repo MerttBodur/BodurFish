@@ -28,8 +28,8 @@ const clean = (text: string) => text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n
 function readTags(pgn: string): Record<string, string> {
   const tags: Record<string, string> = {};
   for (const line of pgn.split('\n')) {
-    const m = /^\[(\w+) "(.*)"\]\s*$/.exec(line.trim());
-    if (m) tags[m[1]] = m[2];
+    const m = /^\[(\w+) "((?:[^"\\]|\\.)*)"\]\s*$/.exec(line.trim());
+    if (m) tags[m[1]] = m[2].replace(/\\(.)/g, '$1');
     else if (line.trim()) break;
   }
   return tags;
@@ -37,7 +37,8 @@ function readTags(pgn: string): Record<string, string> {
 
 function summarize(pgn: string): GameSummary {
   const t = readTags(pgn);
-  return { white: t.White || 'White', black: t.Black || 'Black', date: t.Date ?? '', result: t.Result ?? '*', pgn };
+  const result = t.Result ?? /(1-0|0-1|1\/2-1\/2|\*)\s*$/.exec(pgn)?.[1] ?? '*';
+  return { white: t.White || 'White', black: t.Black || 'Black', date: t.Date ?? '', result, pgn };
 }
 
 export function listGames(text: string): GameSummary[] {
@@ -48,9 +49,10 @@ export function listGames(text: string): GameSummary[] {
     const isTag = TAG_LINE.test(line);
     if (isTag && !prevIsTag && !inComment) games.push([]);
     games[games.length - 1].push(line);
-    for (const ch of line) {
-      if (ch === '{') inComment = true;
-      else if (ch === '}') inComment = false;
+    if (!isTag) for (const ch of line) {
+      if (inComment) inComment = ch !== '}';
+      else if (ch === '{') inComment = true;
+      else if (ch === ';') break;    // the rest of the line is a comment
     }
     if (line.trim()) prevIsTag = isTag;
   }
@@ -61,12 +63,14 @@ export function parseGame(pgn: string): ParsedGame {
   const text = clean(pgn).trim();
   if (!text) throw new GameError('empty');
   const tags = readTags(text);
-  if (tags.Variant && tags.Variant.toLowerCase() !== 'standard') throw new GameError('variant');
+  // Lichess marks games from a set-up position as "From Position"; the FEN check decides those.
+  if (tags.Variant && !['standard', 'from position'].includes(tags.Variant.toLowerCase())) throw new GameError('variant');
   if (tags.FEN && tags.FEN !== DEFAULT_POSITION) throw new GameError('custom-start');
 
   const chess = new Chess();
   try {
-    chess.loadPgn(text);
+    // chess.js cannot read escaped characters in tags; it only needs the moves and Result from them.
+    chess.loadPgn(text.replace(/^\[.*$/gm, line => line.replace(/\\./g, '')));
   } catch {
     throw new GameError('unreadable');
   }

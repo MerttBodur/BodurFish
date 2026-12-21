@@ -121,6 +121,7 @@ label { font-weight: 600; }
 }
 .row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 160px; }
+.field:has(select) { flex: 0 1 180px; }
 .or, .quiet, .meta { color: var(--muted); }
 .file-button { display: inline-block; font-weight: normal; }
 

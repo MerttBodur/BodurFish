@@ -9,8 +9,7 @@ import { openStore } from '../storage/store';
 import { createLoadScreen, el } from './loadScreen';
 import { createReviewScreen } from './reviewScreen';
 
-// The owner must set this to the public repository before launch (AGPL: users get the source).
-const SOURCE_URL = 'https://github.com/';
+const SOURCE_URL = 'https://github.com/MerttBodur/BodurFish';
 const ENGINE_URL = new URL('engine/stockfish-19-lite-single.js', document.baseURI).href;
 const GENERIC_ERROR = 'Something went wrong. Reload the page and try again.';
 

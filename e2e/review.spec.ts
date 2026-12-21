@@ -93,7 +93,8 @@ test('New game during analysis stops it', async ({ page }) => {
   await expect(moves(page)).toHaveCount(4);
   await expect(page.locator('.players')).toContainText('Ann');
 
-  await page.waitForTimeout(3_000);                          // the first review must not come back
+  // Longer than a full Opera review takes (19-29 s), so a review that was not stopped would come back.
+  await page.waitForTimeout(40_000);
   await expect(page.locator('.players')).toContainText('Ann');
   await expect(moves(page)).toHaveCount(4);
 

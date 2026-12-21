@@ -1,6 +1,7 @@
 import type { EngineLine, PositionEval } from '../core/types';
 
-export const ENGINE_ID = 'sf19-lite-n400000-pv2';
+export const ENGINE_NODES = 800_000;
+export const ENGINE_ID = `sf19-lite-n${ENGINE_NODES}-pv2`;
 const START_TIMEOUT_MS = 60_000;
 
 export interface UciPort {
@@ -80,7 +81,7 @@ export class EngineClient {
     signal?.addEventListener('abort', stop, { once: true });
     try {
       this.port.send(`position fen ${fen}`);
-      this.port.send('go nodes 400000');
+      this.port.send(`go nodes ${ENGINE_NODES}`);
       await this.read(line => {
         if (line.startsWith('bestmove')) return true;
         const info = parseInfo(line);

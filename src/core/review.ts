@@ -1,0 +1,72 @@
+import { Chess } from 'chess.js';
+import { ENGINE_ID } from '../engine/engineClient';
+import { labelMove } from './labels';
+import { isBookPosition, nameGame, positionKey } from './openings';
+import { offersPiece } from './sacrifice';
+import { expectedPoints, gameAccuracy, moveLoss } from './score';
+import type { EngineLine, EvalCache, GameReview, ParsedGame, PositionEval, ReviewedMove } from './types';
+
+export interface Evaluator { evaluate(fen: string, signal?: AbortSignal): Promise<PositionEval> }
+
+// Near the 50-move limit, the half-move clock changes the result, so it becomes part of the key.
+const cacheKey = (fen: string) => ENGINE_ID + '|' + (Number(fen.split(' ')[4]) >= 60 ? fen : positionKey(fen));
+
+// Expected points for the side to move, and the engine's lines (none when the game is over).
+interface Scored { points: number; lines: EngineLine[] }
+
+async function scorePosition(fen: string, deps: { engine: Evaluator; cache: EvalCache }, signal: AbortSignal): Promise<Scored> {
+  const c = new Chess(fen);
+  if (c.moves().length === 0) return { points: c.inCheck() ? 0 : 0.5, lines: [] };
+  const key = cacheKey(fen);
+  let ev = await deps.cache.get(key).catch(() => undefined);
+  if (!ev) {
+    ev = await deps.engine.evaluate(fen, signal);
+    await deps.cache.put(key, ev).catch(() => {});
+  }
+  return { points: expectedPoints(ev.lines[0].score), lines: ev.lines };
+}
+
+export async function reviewGame(game: ParsedGame, deps: { engine: Evaluator; cache: EvalCache },
+  onProgress: (done: number, total: number) => void, signal: AbortSignal): Promise<GameReview> {
+  const fens = [game.moves[0].fenBefore, ...game.moves.map(m => m.fenAfter)];
+  const positions: Scored[] = [];
+  onProgress(0, fens.length);
+  for (const fen of fens) {
+    signal.throwIfAborted();
+    positions.push(await scorePosition(fen, deps, signal));
+    signal.throwIfAborted();
+    onProgress(positions.length, fens.length);
+  }
+
+  let inBook = true;
+  const moves: ReviewedMove[] = [];
+  game.moves.forEach((move, i) => {
+    const { points: before, lines } = positions[i];
+    const after = 1 - positions[i + 1].points;
+    const loss = moveLoss(before, after, move.uci === lines[0].move);
+    const prev = game.moves[i - 1];
+    inBook &&= isBookPosition(move.fenAfter);
+    const label = labelMove({
+      isBook: inBook,
+      offersPiece: offersPiece(move.fenBefore, move.uci),
+      isRecapture: !!prev?.captured && move.captured && prev.uci.slice(2, 4) === move.uci.slice(2, 4),
+      before, after, loss,
+      second: lines[1] ? expectedPoints(lines[1].score) : null,
+      opponentLoss: i > 0 ? moves[i - 1].loss : 0,
+      beforeOpponentMove: i > 0 ? 1 - positions[i - 1].points : 0.5,
+    });
+    const best = lines[0].move;
+    const bestSan = new Chess(move.fenBefore).move({ from: best.slice(0, 2), to: best.slice(2, 4), promotion: best[4] }).san;
+    moves.push({ ...move, label, loss, before, after, bestSan });
+  });
+
+  const whitePoints = positions.map((p, i) => (i % 2 === 0 ? p.points : 1 - p.points));
+  return {
+    game,
+    opening: nameGame(game.moves.map(m => m.fenAfter)),
+    moves,
+    accuracy: gameAccuracy(whitePoints, moves.map(m => m.loss)),
+    engineId: ENGINE_ID,
+    createdAt: Date.now(),
+  };
+}

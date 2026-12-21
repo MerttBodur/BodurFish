@@ -1,0 +1,47 @@
+export type Color = 'w' | 'b';
+export interface Opening { eco: string; name: string }
+
+export interface ParsedMove {
+  ply: number;            // 1 for White's first move
+  color: Color;
+  san: string;
+  uci: string;            // e2e4, e1g1, c7b8q
+  fenBefore: string;
+  fenAfter: string;
+  captured: boolean;
+}
+export interface ParsedGame {
+  id: string;             // white|black|date|all uci moves joined by spaces
+  white: string;
+  black: string;
+  date: string;
+  result: string;
+  moves: ParsedMove[];
+}
+export interface GameSummary { white: string; black: string; date: string; result: string; pgn: string }
+
+export type Score = { type: 'cp' | 'mate'; value: number };  // from the side to move
+export interface EngineLine { move: string; score: Score; pv: string[] }
+export interface PositionEval { lines: EngineLine[] }         // best first, 1 or 2 lines
+
+export type Label = 'Book' | 'Brilliant' | 'Great' | 'Best' | 'Excellent' | 'Good' | 'Miss' | 'Inaccuracy' | 'Mistake' | 'Blunder';
+
+export interface ReviewedMove extends ParsedMove {
+  label: Label;
+  loss: number;
+  before: number;
+  after: number;
+  bestSan: string;        // the engine's best move
+}
+export interface GameReview {
+  game: ParsedGame;
+  opening: Opening | null;
+  moves: ReviewedMove[];
+  accuracy: { w: number | null; b: number | null };
+  engineId: string;
+  createdAt: number;
+}
+export interface EvalCache {
+  get(key: string): Promise<PositionEval | undefined>;
+  put(key: string, value: PositionEval): Promise<void>;
+}

@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -v '/\\\\.git/')",
+      "Bash(npm view *)",
+      "Bash(node scripts/build-openings.mjs)",
+      "Bash(npx vitest *)",
+      "Bash(npm run *)",
+      "Bash(git config *)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
+    ]
+  }
+}

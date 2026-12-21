@@ -1,0 +1,48 @@
+# BodurFish
+
+BodurFish is a free website that reviews your chess games. Load a game and it shows the board, the opening name, a classic label on every move (Best, Mistake, Blunder and so on) and an accuracy score for both sides.
+
+Everything runs in your browser: the Stockfish engine, the analysis and the saved reviews. There is no server, no account and no limit.
+
+This is stage 1 of the [project design](Documentations/Human-style%20chess%20analyzer%20project%20design.md). Move ratings, Heroic and Growth badges, opening plans and comments come in later stages.
+
+## Run it
+
+Node 22 or newer.
+
+```sh
+npm install
+npm run dev            # local site with hot reload
+npm run build          # static site in dist/
+npx vite preview       # serve the built site
+```
+
+`dist/` is plain static files and can be hosted anywhere.
+
+## Test it
+
+```sh
+npm test               # unit tests, including some with the real engine
+npx playwright install # once, to download the browsers
+npx playwright test    # browser tests in Chromium, Firefox, WebKit and a phone-sized Chromium
+npm run check:engine   # compares the small engine with full Stockfish (slow); writes docs/engine-check.md
+```
+
+On Windows, run the tests from a path that starts with an uppercase `C:\`. With a lowercase `c:\` Vitest loads twice and every test fails with "failed to find the current suite".
+
+`npm run build:openings` rebuilds `src/data/openings.json` from the Lichess opening list.
+
+## Licenses
+
+BodurFish is free software under the [GNU Affero General Public License, version 3 or later](LICENSE).
+
+It includes:
+
+- [Stockfish](https://github.com/official-stockfish/Stockfish) through [stockfish.js](https://github.com/nmrugg/stockfish.js), GPL-3.0
+- [chessground](https://github.com/lichess-org/chessground), GPL-3.0-or-later
+- [chess.js](https://github.com/jhlywa/chess.js), BSD-2-Clause
+- [idb](https://github.com/jakearchibald/idb), ISC
+- The [Lichess opening list](https://github.com/lichess-org/chess-openings), CC0
+- Test games from the [Lichess open database](https://database.lichess.org/) (CC0) and the 1997 Kasparov vs Deep Blue match file from [python-chess](https://github.com/niklasf/python-chess)
+
+BodurFish is not affiliated with Stockfish, Lichess or Chess.com.

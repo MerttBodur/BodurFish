@@ -13,7 +13,8 @@
     "prebuild": "node scripts/copy-engine.mjs",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
-    "build:openings": "node scripts/build-openings.mjs"
+    "build:openings": "node scripts/build-openings.mjs",
+    "check:engine": "vitest run --config vitest.check.config.ts"
   },
   "dependencies": {
     "chess.js": "1.4.0",

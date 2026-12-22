@@ -123,6 +123,8 @@ label { font-weight: 600; }
 .field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 160px; }
 .field:has(select) { flex: 0 1 180px; }
 .or, .quiet, .meta { color: var(--muted); }
+.rating-panel .row { margin-bottom: 12px; }
+.rating-line { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-weight: 600; }
 .file-button { display: inline-block; font-weight: normal; }
 
 .error, .notice {

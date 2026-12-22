@@ -1,5 +1,7 @@
 import type { Site } from '../core/gameSources';
 import type { GameReview, GameSummary } from '../core/types';
+import type { Profile } from '../storage/profile';
+import { createRatingForm } from './ratingForm';
 
 const PAGE_SIZE = 50;
 
@@ -22,6 +24,7 @@ export interface LoadHandlers {
   onPickGame(game: GameSummary): void;
   onOpenReview(review: GameReview): void;
   onDeleteReview(review: GameReview): Promise<void>;
+  onSaveProfile(profile: Profile): void;
 }
 
 export interface LoadScreen {
@@ -29,6 +32,7 @@ export interface LoadScreen {
   showError(message: string | null): void;
   showGames(games: GameSummary[]): void;
   showReviews(reviews: GameReview[]): void;
+  showRating(profile: Profile | null): void;
 }
 
 export function createLoadScreen(h: LoadHandlers): LoadScreen {
@@ -64,7 +68,22 @@ export function createLoadScreen(h: LoadHandlers): LoadScreen {
   const noReviews = el('p', { className: 'quiet' }, 'No saved reviews yet.');
   const reviewsPanel = el('div', { className: 'panel' }, el('h2', {}, 'Your reviews'), reviewList, noReviews);
 
-  const element = el('section', { className: 'load-screen' }, error, pastePanel, findForm, gamesPanel, reviewsPanel);
+  const ratingSlot = el('div', {});
+  const usual = el('div', {}, error, pastePanel, findForm, gamesPanel, reviewsPanel);
+  const element = el('section', { className: 'load-screen' }, ratingSlot, usual);
+
+  // The rating panel alone until a rating is saved; after that a one-line summary with Change.
+  function showRating(profile: Profile | null, editing = profile === null) {
+    usual.hidden = profile === null;
+    if (editing) {
+      const form = createRatingForm(profile, saved => { h.onSaveProfile(saved); showRating(saved); });
+      ratingSlot.replaceChildren(form.element);
+      return;
+    }
+    const change = el('button', { type: 'button', className: 'secondary' }, 'Change');
+    change.addEventListener('click', () => showRating(profile, true));
+    ratingSlot.replaceChildren(el('p', { className: 'rating-line' }, `Your rating: ${profile?.rating} \u00b7 `, change));
+  }
 
   let games: GameSummary[] = [];
   function showMoreGames() {
@@ -99,6 +118,7 @@ export function createLoadScreen(h: LoadHandlers): LoadScreen {
 
   return {
     element,
+    showRating: profile => showRating(profile),
     showError(message) {
       error.textContent = message ?? '';
       error.hidden = message === null;

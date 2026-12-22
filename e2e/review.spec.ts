@@ -21,8 +21,16 @@ const board = (page: Page) => page.evaluate(() => Object.fromEntries(
     .map(p => [(p as HTMLElement & { cgKey: string }).cgKey, p.className.replace(/\b(anim|dragging)\b/g, '').trim()]),
 )) as Promise<Record<string, string | undefined>>;
 
+// The load screen shows only the rating panel until a rating is saved.
+async function saveRating(page: Page) {
+  await page.getByLabel('Rating (Lichess blitz)', { exact: true }).fill('1700');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByLabel('Paste a PGN')).toBeVisible();
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
+  await saveRating(page);
 });
 
 test('reviews a pasted game', async ({ page }) => {

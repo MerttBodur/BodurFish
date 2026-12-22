@@ -5,8 +5,10 @@ import { reviewGame } from '../core/review';
 import type { GameReview, ParsedGame } from '../core/types';
 import { EngineClient, EngineError } from '../engine/engineClient';
 import { workerPort } from '../engine/workerPort';
+import { loadProfile, saveProfile, type Profile } from '../storage/profile';
 import { openStore } from '../storage/store';
 import { createLoadScreen, el } from './loadScreen';
+import { addName } from './ratingForm';
 import { createReviewScreen } from './reviewScreen';
 
 const SOURCE_URL = 'https://github.com/MerttBodur/BodurFish';
@@ -34,6 +36,7 @@ async function main(root: HTMLElement) {
   const store = await openStore();
   let engine: Promise<EngineClient> | null = null;
   let running: AbortController | null = null;   // the review being analyzed, if any
+  let profile: Profile | null = loadProfile();  // kept in memory even when it cannot be stored
 
   const getEngine = (): Promise<EngineClient> => {
     if (!engine) {
@@ -112,7 +115,13 @@ async function main(root: HTMLElement) {
     },
     async onFindGames(site, player) {
       load.showError(null);
-      try { load.showGames(await recentGames(site, player)); } catch (e) { load.showError(messageOf(e)); }
+      try {
+        load.showGames(await recentGames(site, player));
+        if (profile) {
+          profile = { ...profile, names: addName(profile.names, player) };
+          saveProfile(profile);
+        }
+      } catch (e) { load.showError(messageOf(e)); }
     },
     onPickGame(summary) {
       try { void startReview(parseGame(summary.pgn)); } catch (e) { load.showError(messageOf(e)); }
@@ -122,6 +131,10 @@ async function main(root: HTMLElement) {
       running = null;
       showReviewScreen();
       review.showReview(saved);
+    },
+    onSaveProfile(saved) {
+      profile = saved;
+      saveProfile(saved);
     },
     async onDeleteReview(saved) {
       await store.deleteReview(saved.game.id);
@@ -136,6 +149,7 @@ async function main(root: HTMLElement) {
       el('p', { className: 'tagline' }, 'Load a chess game and see every move labeled, with an accuracy score for both sides.')),
     el('main', {}, notice, load.element, review.element),
     footer());
+  load.showRating(profile);
   showLoad();
 }
 

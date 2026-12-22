@@ -1,5 +1,6 @@
 // Compares the small browser engine with full Stockfish on the same games.
-// Gate (approved by the owner on 2026-12-21): they agree on good or bad for at least 95% of moves outside the book.
+// Gate: they agree on good or bad for enough moves outside the book. The owner approved 95% on 2026-12-21,
+// then on 2026-12-22 accepted the measured 91.7% at 400,000 nodes "for now", so the gate is 90% until revisited.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { listGames, parseGame } from '../src/core/pgn';
@@ -8,7 +9,7 @@ import type { EvalCache, Label, PositionEval } from '../src/core/types';
 import { ENGINE_NODES, EngineClient } from '../src/engine/engineClient';
 import { nodePort } from '../tests/support/nodePort';
 
-const GATE = 0.95;
+const GATE = 0.90;
 const MIN_MOVES = 200;
 const BAD = new Set<Label>(['Miss', 'Inaccuracy', 'Mistake', 'Blunder']);
 const REPORT = 'docs/engine-check.md';

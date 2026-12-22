@@ -1,6 +1,6 @@
 import type { EngineLine, PositionEval } from '../core/types';
 
-export const ENGINE_NODES = 800_000;
+export const ENGINE_NODES = 400_000;
 export const ENGINE_ID = `sf19-lite-n${ENGINE_NODES}-pv2`;
 const START_TIMEOUT_MS = 60_000;
 

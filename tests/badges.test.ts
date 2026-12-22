@@ -1,0 +1,32 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { badgeFor, badgeText, guessSide } from '../src/core/badges';
+import { parseGame } from '../src/core/pgn';
+import type { ReviewedMove, TurnRating } from '../src/core/types';
+
+const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
+const opera = parseGame(fixture('opera.pgn'));
+
+const turn = (o: Partial<TurnRating> = {}): TurnRating =>
+  ({ rating: { level: 1840 }, found: false, missCost: 0.15, heroic: false, ...o });
+const move = (o: Partial<ReviewedMove> = {}): ReviewedMove =>
+  ({ ...opera.moves[0], label: 'Mistake', loss: 0.2, before: 0.5, after: 0.3, bestSan: 'e4', ...o });
+
+test.each([
+  ['Growth chance', {}, {}, 1500],
+  ['Growth', { found: true, missCost: 0.12 }, { label: 'Brilliant' }, 1500],
+  [null, { rating: { level: 1590 } }, {}, 1500],
+  ['Growth chance', { rating: { level: 1600 } }, {}, 1500],
+  [null, { missCost: 0.0499 }, {}, 1500],
+  ['Growth chance', { rating: { band: '2600+' } }, {}, 2500],
+  [null, { rating: { band: '2600+' } }, {}, 2501],
+  ['Heroic chance', { heroic: true, rating: { band: '2900+' } }, {}, 2700],
+  ['Heroic', { heroic: true, found: true, rating: { band: '2900+' } }, { label: 'Best' }, 1200],
+  [null, { heroic: true, missCost: 0.04, rating: { band: '2900+' } }, {}, 1200],
+  [null, {}, { label: 'Book' }, 1500],
+] as const)('%s', (text, t, m, player) => {
+  const b = badgeFor(move(m), turn(t), player);
+  expect(b && badgeText(b)).toBe(text);
+});
+test.each([[['magnus'], 'w'], [[' DUKE and Count '], 'b'], [['someone'], null]] as const)(
+  'side for %j', (names, side) => expect(guessSide({ ...opera, white: 'Magnus', black: 'Duke and Count' }, names)).toBe(side));

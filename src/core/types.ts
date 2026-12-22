@@ -44,6 +44,8 @@ export interface GameReview {
   accuracy: { w: number | null; b: number | null };
   engineId: string;
   createdAt: number;
+  ratings?: TurnRating[];   // one per move
+  you?: Color | null;
 }
 export interface HumanModel {
   // For every legal move, its chance at each level, in the order of `levels`. Each level sums to 1.
@@ -55,3 +57,10 @@ export interface EvalCache {
 }
 
 export type MoveRating = { level: number } | { band: '2600+' | '2900+' };
+
+export interface TurnRating {
+  rating: MoveRating;
+  found: boolean;          // the played move is in the good group
+  missCost: number;        // expected points lost by missing the good group; 0 when unknown
+  heroic: boolean;
+}

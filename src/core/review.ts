@@ -6,10 +6,23 @@ import { offersPiece } from './sacrifice';
 import { expectedPoints, gameAccuracy, moveLoss } from './score';
 import type { EngineLine, EvalCache, GameReview, ParsedGame, PositionEval, ReviewedMove } from './types';
 
-export interface Evaluator { evaluate(fen: string, signal?: AbortSignal): Promise<PositionEval> }
+export interface Evaluator { evaluate(fen: string, signal?: AbortSignal, searchMoves?: readonly string[]): Promise<PositionEval> }
 
 // Near the 50-move limit, the half-move clock changes the result, so it becomes part of the key.
-const cacheKey = (fen: string) => ENGINE_ID + '|' + (Number(fen.split(' ')[4]) >= 60 ? fen : positionKey(fen));
+const cacheKey = (fen: string, searchMoves?: readonly string[]) =>
+  ENGINE_ID + '|' + (Number(fen.split(' ')[4]) >= 60 ? fen : positionKey(fen))
+  + (searchMoves ? '|' + [...searchMoves].sort().join(' ') : '');
+
+export async function evaluateCached(fen: string, deps: { engine: Evaluator; cache: EvalCache }, signal: AbortSignal,
+  searchMoves?: readonly string[]): Promise<PositionEval> {
+  const key = cacheKey(fen, searchMoves);
+  let ev = await deps.cache.get(key).catch(() => undefined);
+  if (!ev) {
+    ev = await deps.engine.evaluate(fen, signal, searchMoves);
+    await deps.cache.put(key, ev).catch(() => {});
+  }
+  return ev;
+}
 
 // Expected points for the side to move, and the engine's lines (none when the game is over).
 interface Scored { points: number; lines: EngineLine[] }
@@ -17,12 +30,7 @@ interface Scored { points: number; lines: EngineLine[] }
 async function scorePosition(fen: string, deps: { engine: Evaluator; cache: EvalCache }, signal: AbortSignal): Promise<Scored> {
   const c = new Chess(fen);
   if (c.moves().length === 0) return { points: c.inCheck() ? 0 : 0.5, lines: [] };
-  const key = cacheKey(fen);
-  let ev = await deps.cache.get(key).catch(() => undefined);
-  if (!ev) {
-    ev = await deps.engine.evaluate(fen, signal);
-    await deps.cache.put(key, ev).catch(() => {});
-  }
+  const ev = await evaluateCached(fen, deps, signal);
   return { points: expectedPoints(ev.lines[0].score), lines: ev.lines };
 }
 

@@ -41,6 +41,10 @@ export interface GameReview {
   engineId: string;
   createdAt: number;
 }
+export interface HumanModel {
+  // For every legal move, its chance at each level, in the order of `levels`. Each level sums to 1.
+  chances(fen: string, levels: readonly number[], signal?: AbortSignal): Promise<Map<string, number[]>>;
+}
 export interface EvalCache {
   get(key: string): Promise<PositionEval | undefined>;
   put(key: string, value: PositionEval): Promise<void>;

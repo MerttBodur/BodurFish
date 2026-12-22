@@ -53,3 +53,5 @@ export interface EvalCache {
   get(key: string): Promise<PositionEval | undefined>;
   put(key: string, value: PositionEval): Promise<void>;
 }
+
+export type MoveRating = { level: number } | { band: '2600+' | '2900+' };

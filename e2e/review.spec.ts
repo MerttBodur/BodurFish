@@ -21,9 +21,50 @@ const board = (page: Page) => page.evaluate(() => Object.fromEntries(
     .map(p => [(p as HTMLElement & { cgKey: string }).cgKey, p.className.replace(/\b(anim|dragging)\b/g, '').trim()]),
 )) as Promise<Record<string, string | undefined>>;
 
+const ratings = (page: Page) => page.locator('[data-ply] .move-rating');
+const RATING = /^(≤600|\d{3,4}|2600\+|2900\+)$/;
+const RATING_SENTENCE = /Move rating (\d{3,4}: about half of players rated \d{3,4} find a good move here|600 or less: almost every player finds a good move here|2600\+: very hard, but a super GM would probably find it|2900\+: a super GM would probably miss it)\./;
+const ratingProgress = (page: Page) => page.getByText(/^Finding move ratings… \d+ of \d+$/);
+
+type SavedReview = { game: { white: string }; ratings?: unknown[]; you?: string | null };
+
+// Reads the saved reviews straight from the site's IndexedDB.
+const savedReviews = (page: Page) => page.evaluate(() => new Promise<SavedReview[]>((resolve, reject) => {
+  const open = indexedDB.open('bodurfish');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const request = open.result.transaction('reviews').objectStore('reviews').getAll();
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => { open.result.close(); resolve(request.result); };
+  };
+}));
+
+const removeSavedRatings = (page: Page) => page.evaluate(() => new Promise<void>((resolve, reject) => {
+  const open = indexedDB.open('bodurfish');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const tx = open.result.transaction('reviews', 'readwrite');
+    const cursor = tx.objectStore('reviews').openCursor();
+    cursor.onsuccess = () => {
+      const c = cursor.result;
+      if (!c) return;
+      const { ratings: _, ...rest } = c.value;
+      c.update(rest);
+      c.continue();
+    };
+    tx.oncomplete = () => { open.result.close(); resolve(); };
+    tx.onerror = () => reject(tx.error);
+  };
+}));
+
+// Plies (1 = White's first move) whose move shows a badge, with the badge text.
+const badges = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-ply]')]
+  .filter(b => b.querySelector('.badge'))
+  .map(b => ({ ply: Number(b.dataset.ply), text: b.querySelector('.badge')!.textContent ?? '' })));
+
 // The load screen shows only the rating panel until a rating is saved.
 async function saveRating(page: Page) {
-  await page.getByLabel('Rating (Lichess blitz)', { exact: true }).fill('1700');
+  await page.getByLabel('Rating (Lichess blitz)', { exact: true }).fill('800');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByLabel('Paste a PGN')).toBeVisible();
 }
@@ -113,9 +154,9 @@ test('New game during analysis stops it', async ({ page }) => {
 
 test('a finished review reopens after a page reload without running the engine', async ({ page }) => {
   let engineRequests = 0;
-  page.on('request', r => { if (r.url().includes('stockfish')) engineRequests++; });
+  page.on('request', r => { if (/stockfish|maia/.test(r.url())) engineRequests++; });   // Stockfish or Maia-3
   await review(page, SHORT);
-  await expect(moves(page)).toHaveCount(4);
+  await expect(ratings(page)).toHaveCount(4);                // finished: labels and ratings
   expect(engineRequests).toBeGreaterThan(0);                 // proves the counter sees the engine
 
   engineRequests = 0;
@@ -123,10 +164,110 @@ test('a finished review reopens after a page reload without running the engine',
   const saved = page.locator('.reviews li', { hasText: 'Ann vs Bob' });
   await saved.getByRole('button', { name: 'Open' }).click();
   await expect(moves(page)).toHaveCount(4);
+  await expect(ratings(page)).toHaveCount(4);
   await expect(page.getByRole('progressbar')).toHaveCount(0);
+  await expect(ratingProgress(page)).toBeHidden();
   await page.keyboard.press('End');
   await expect(selected(page)).toContainText('2... Nc6');
   expect(engineRequests).toBe(0);
+});
+
+test('ratings appear after the labels', async ({ page }) => {
+  test.setTimeout(360_000);
+  await review(page, fixture('opera.pgn'));
+  await expect(page.getByText('C41 Philidor Defense')).toBeVisible({ timeout: 170_000 });
+  await expect(page.locator('[data-ply="19"]')).toContainText('Brilliant');
+  await expect(ratingProgress(page)).toBeVisible();
+
+  await expect(ratings(page)).toHaveCount(33, { timeout: 300_000 });
+  for (const text of await ratings(page).allTextContents()) expect(text).toMatch(RATING);
+  await expect(ratingProgress(page)).toBeHidden();
+  await expect(page.getByText('Move ratings use the Lichess blitz scale. Slow games may look slightly harder than they were.'))
+    .toBeVisible();
+  await page.locator('[data-ply="19"]').click();
+  await expect(selected(page)).toContainText('10. Nxb5');
+  await expect(selected(page)).toContainText(RATING_SENTENCE);
+});
+
+test('badges follow the side', async ({ page }) => {
+  test.setTimeout(360_000);
+  await review(page, fixture('opera.pgn'));
+  await expect(ratings(page)).toHaveCount(33, { timeout: 340_000 });
+  const hint = page.getByText('Choose your side to see badges.');
+  await expect(page.getByRole('radio', { name: 'Neither' })).toBeChecked();
+  await expect(hint).toBeVisible();
+  expect(await badges(page)).toEqual([]);
+
+  await page.getByRole('radio', { name: 'Morphy' }).check();
+  await expect(hint).toBeHidden();
+  await expect.poll(async () => (await badges(page)).length).toBeGreaterThan(0);
+  const shown = await badges(page);
+  expect(shown.filter(b => b.ply % 2 === 0)).toEqual([]);
+  expect(shown.some(b => /^🌱 Growth/.test(b.text))).toBe(true);
+
+  // The choice is saved with the review.
+  await expect.poll(async () => (await savedReviews(page))[0]?.you).toBe('w');
+  await page.reload();
+  await page.locator('.reviews li', { hasText: 'Morphy vs Duke and Count' }).getByRole('button', { name: 'Open' }).click();
+  await expect(page.getByRole('radio', { name: 'Morphy' })).toBeChecked();
+  expect((await badges(page)).length).toBeGreaterThan(0);
+
+  await page.getByRole('radio', { name: 'Neither' }).check();
+  await expect(hint).toBeVisible();
+  expect(await badges(page)).toEqual([]);
+});
+
+test('New game during the rating pass stops it', async ({ page }) => {
+  test.setTimeout(360_000);
+  await review(page, fixture('opera.pgn'));
+  await expect(moves(page)).toHaveCount(33, { timeout: 170_000 });
+  await page.getByRole('button', { name: 'New game' }).click();
+  await review(page, fixture('special-moves.pgn'));
+  await expect(ratings(page)).toHaveCount(15, { timeout: 170_000 });
+  await expect(page.locator('.players')).toContainText('Test White');
+
+  // Longer than the rest of an Opera rating pass would take, so a pass that was not stopped would save.
+  await page.waitForTimeout(60_000);
+  await expect(page.locator('.players')).toContainText('Test White');
+  await expect(ratings(page)).toHaveCount(15);
+  const opera = (await savedReviews(page)).find(r => r.game.white === 'Morphy');
+  expect(opera).toBeDefined();
+  expect(opera?.ratings).toBeUndefined();
+});
+
+test('a saved review without ratings gets them when opened', async ({ page }) => {
+  test.setTimeout(240_000);
+  await review(page, fixture('special-moves.pgn'));
+  await expect(ratings(page)).toHaveCount(15, { timeout: 170_000 });
+  await expect.poll(async () => (await savedReviews(page))[0]?.ratings?.length).toBe(15);
+  await removeSavedRatings(page);
+  expect((await savedReviews(page))[0]?.ratings).toBeUndefined();
+
+  await page.reload();
+  await page.locator('.reviews li', { hasText: 'Test White vs Test Black' }).getByRole('button', { name: 'Open' }).click();
+  await expect(moves(page)).toHaveCount(15);
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
+  await expect(ratingProgress(page)).toBeVisible();
+  await expect(ratings(page)).toHaveCount(15, { timeout: 170_000 });
+  await expect.poll(async () => (await savedReviews(page))[0]?.ratings?.length).toBe(15);
+});
+
+test('ratings that cannot start leave the labels', async ({ page }) => {
+  await page.route('**/maia/**', route => route.abort());
+  await review(page, fixture('special-moves.pgn'));
+  await expect(moves(page)).toHaveCount(15);
+  await expect(page.locator('.accuracy')).toHaveCount(2);
+  await expect(page.getByText('Move ratings could not start in this browser. Labels and accuracy are still correct.'))
+    .toBeVisible();
+  await expect(ratings(page)).toHaveCount(0);
+  await expect(ratingProgress(page)).toBeHidden();
+  await expect(page.locator('[data-ply="9"]')).toContainText('cxb8=Q');
+});
+
+test('the footer credits Maia-3 and ONNX Runtime', async ({ page }) => {
+  await expect(page.getByRole('link', { name: 'Maia-3' })).toHaveAttribute('href', 'https://github.com/CSSLab/maia3');
+  await expect(page.getByRole('link', { name: 'ONNX Runtime' }))
+    .toHaveAttribute('href', 'https://github.com/microsoft/onnxruntime');
 });
 
 test('player names are shown as plain text', async ({ page }) => {

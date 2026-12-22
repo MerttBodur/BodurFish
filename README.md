@@ -4,7 +4,13 @@ BodurFish is a free website that reviews your chess games. Load a game and it sh
 
 Everything runs in your browser: the Stockfish engine, the analysis and the saved reviews. There is no server, no account and no limit.
 
-This is stage 1 of the [project design](Documentations/Human-style%20chess%20analyzer%20project%20design.md). Move ratings, Heroic and Growth badges, opening plans and comments come in later stages.
+This is stage 2 of the [project design](Documentations/Human-style%20chess%20analyzer%20project%20design.md). Opening plans and comments come in later stages.
+
+## Move ratings
+
+After the labels, every move gets a move rating: the rating at which about half of players find a good move in that position (`≤600` up to `2600+`, and `2900+` for very rare moves). It uses the human-move model [Maia-3](https://github.com/CSSLab/maia3) together with Stockfish, both in your browser, on the Lichess blitz scale. Slow games may look slightly harder than they were.
+
+Pick your side in a review to see badges on your own moves: Heroic (`⚔`) for a move almost no strong player finds, and Growth (`🌱`) for a move at least 100 points above your rating. Your rating is asked for once and stays in this browser. If Maia-3 cannot start, the labels and accuracy are still shown.
 
 ## Run it
 
@@ -39,6 +45,8 @@ BodurFish is free software under the [GNU Affero General Public License, version
 It includes:
 
 - [Stockfish](https://github.com/official-stockfish/Stockfish) through [stockfish.js](https://github.com/nmrugg/stockfish.js), GPL-3.0
+- [Maia-3](https://github.com/CSSLab/maia3) (the `maia3-5m` model, from [bqrio/maia3-onnx](https://huggingface.co/bqrio/maia3-onnx)), AGPL-3.0
+- [ONNX Runtime](https://github.com/microsoft/onnxruntime) (onnxruntime-web), MIT
 - [chessground](https://github.com/lichess-org/chessground), GPL-3.0-or-later
 - [chess.js](https://github.com/jhlywa/chess.js), BSD-2-Clause
 - [idb](https://github.com/jakearchibald/idb), ISC

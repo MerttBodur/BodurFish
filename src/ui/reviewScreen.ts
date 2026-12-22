@@ -4,7 +4,9 @@ import type { Key } from 'chessground/types';
 import 'chessground/assets/chessground.base.css';
 import 'chessground/assets/chessground.brown.css';
 import 'chessground/assets/chessground.cburnett.css';
-import type { GameReview, Label, ParsedGame, ReviewedMove } from '../core/types';
+import { badgeFor, badgeText, type Badge } from '../core/badges';
+import { formatRating } from '../core/moveRating';
+import type { Color, GameReview, Label, MoveRating, ParsedGame, ReviewedMove, TurnRating } from '../core/types';
 import { el } from './loadScreen';
 
 const SYMBOLS: Record<Label, string> = {
@@ -12,18 +14,34 @@ const SYMBOLS: Record<Label, string> = {
   Good: '✓', Miss: '✗', Inaccuracy: '?!', Mistake: '?', Blunder: '??',
 };
 const SHOWS_BEST: ReadonlySet<Label> = new Set<Label>(['Good', 'Miss', 'Inaccuracy', 'Mistake', 'Blunder']);
+const BADGE_SYMBOLS: Record<Badge['kind'], string> = { Heroic: '⚔', Growth: '🌱' };
 
 export interface ReviewScreen {
   readonly element: HTMLElement;
   showProgress(game: ParsedGame): void;
   setProgress(done: number, total: number): void;
-  showReview(review: GameReview): void;
+  showReview(review: GameReview, playerRating: number): void;
+  setRatingProgress(done: number, total: number): void;
+  showRatings(ratings: TurnRating[]): void;
+  showRatingError(message: string): void;
+  onSideChange(cb: (you: Color | null) => void): void;
 }
 
 const notation = (m: ReviewedMove) => `${Math.ceil(m.ply / 2)}${m.color === 'w' ? '.' : '...'} ${m.san}`;
 const percent = (a: number | null) => (a === null ? '–' : `${Math.round(a)}%`);
 const labelTag = (label: Label) =>
   el('span', { className: `label label-${label.toLowerCase()}` }, `${SYMBOLS[label]} ${label}`);
+const badgeTag = (b: Badge) =>
+  el('span', { className: `badge badge-${b.kind.toLowerCase()}` }, `${BADGE_SYMBOLS[b.kind]} ${badgeText(b)}`);
+const ratingTag = (r: MoveRating) => el('span', { className: 'move-rating' }, formatRating(r));
+
+function ratingSentence(r: MoveRating): string {
+  const shown = formatRating(r);
+  if (shown === '2900+') return 'Move rating 2900+: a super GM would probably miss it.';
+  if (shown === '2600+') return 'Move rating 2600+: very hard, but a super GM would probably find it.';
+  if (shown.startsWith('≤')) return `Move rating ${shown.slice(1)} or less: almost every player finds a good move here.`;
+  return `Move rating ${shown}: about half of players rated ${shown} find a good move here.`;
+}
 
 function playerLine(game: ParsedGame, accuracy?: GameReview['accuracy']): HTMLElement[] {
   const side = (name: string, acc: number | null | undefined) => el('span', { className: 'side' },
@@ -61,16 +79,75 @@ export function createReviewScreen(onNewGame: () => void): ReviewScreen {
   };
   const newGame = el('button', { type: 'button', className: 'secondary' }, 'New game');
   const controls = el('div', { className: 'controls' }, ...Object.values(buttons));
+
+  const sideChoice = el('fieldset', { className: 'side-choice' });
+  const sideHint = el('p', { className: 'quiet side-hint' }, 'Choose your side to see badges.');
+  const ratingProgress = el('p', { className: 'progress-text rating-progress', hidden: true });
+  const ratingError = el('p', { className: 'notice rating-error', hidden: true });
+  const scaleNote = el('p', { className: 'quiet scale-note', hidden: true },
+    'Move ratings use the Lichess blitz scale. Slow games may look slightly harder than they were.');
   const result = el('div', { className: 'result' },
     el('div', { className: 'board-column' }, boardEl, controls),
-    el('div', { className: 'moves-column' }, moveList, selected));
+    el('div', { className: 'moves-column' },
+      sideChoice, sideHint, ratingProgress, ratingError, moveList, scaleNote, selected));
   const element = el('section', { className: 'review-screen' },
     el('div', { className: 'review-head' }, el('div', {}, players, opening), newGame), analysis, result);
 
   const board: Api = Chessground(boardEl, { viewOnly: true, coordinates: true, animation: { duration: 150 } });
   let review: GameReview | null = null;
+  let ratings: readonly TurnRating[] | null = null;
+  let you: Color | null = null;
+  let playerRating = 0;
+  let sideChanged: (you: Color | null) => void = () => {};
   let ply = 0;
   let moveButtons: HTMLButtonElement[] = [];
+  let moveExtras: HTMLElement[] = [];
+
+  // Badges only on the player's own moves; badgeFor leaves out Book moves.
+  function badgeAt(i: number): Badge | null {
+    const move = review?.moves[i];
+    const turn = ratings?.[i];
+    if (!move || !turn || move.color !== you) return null;
+    return badgeFor(move, turn, playerRating);
+  }
+
+  function decorateMoves() {
+    moveExtras.forEach((slot, i) => {
+      const turn = ratings?.[i];
+      const badge = badgeAt(i);
+      slot.replaceChildren(...(turn ? [ratingTag(turn.rating)] : []), ...(badge ? [badgeTag(badge)] : []));
+    });
+  }
+
+  function showSelected() {
+    const move = review?.moves[ply - 1];
+    const text = move ? `Selected: ${notation(move)}` : 'Selected: Starting position';
+    const badge = badgeAt(ply - 1);
+    selected.replaceChildren(el('p', {}, el('span', {}, text),
+      ...(move ? [' ', labelTag(move.label)] : []), ...(badge ? [' ', badgeTag(badge)] : [])));
+    const turn = ratings?.[ply - 1];
+    if (turn) selected.append(el('p', { className: 'rating-sentence' }, ratingSentence(turn.rating)));
+    if (move && SHOWS_BEST.has(move.label)) selected.append(el('p', { className: 'best' }, `Best was ${move.bestSan}.`));
+  }
+
+  function showSideChoice(game: ParsedGame) {
+    const option = (value: Color | null, text: string) => {
+      const input = el('input', { type: 'radio', name: 'you', checked: value === you });
+      input.addEventListener('change', () => {
+        if (!input.checked || !review) return;
+        you = value;
+        sideHint.hidden = you !== null;
+        decorateMoves();
+        showSelected();
+        sideChanged(you);
+      });
+      return el('label', {}, input, el('span', {}, text));
+    };
+    sideChoice.replaceChildren(el('legend', {}, 'Your side:'),
+      option('w', game.white), option('b', game.black), option(null, 'Neither'));
+    sideChoice.hidden = false;
+    sideHint.hidden = you !== null;
+  }
 
   function select(next: number) {
     if (!review) return;
@@ -87,18 +164,18 @@ export function createReviewScreen(onNewGame: () => void): ReviewScreen {
     moveButtons.forEach((b, i) => b.setAttribute('aria-current', String(i === ply - 1)));
     if (move) keepVisible(moveList, moveButtons[ply - 1]);
 
-    const text = move ? `Selected: ${notation(move)}` : 'Selected: Starting position';
     boardEl.setAttribute('aria-label', move ? `Board after ${notation(move)}` : 'Board at the starting position');
-    selected.replaceChildren(el('p', {}, el('span', {}, text), ...(move ? [' ', labelTag(move.label)] : [])));
-    if (move && SHOWS_BEST.has(move.label)) selected.append(el('p', { className: 'best' }, `Best was ${move.bestSan}.`));
+    showSelected();
 
     buttons.first.disabled = buttons.back.disabled = ply === 0;
     buttons.next.disabled = buttons.last.disabled = ply === review.moves.length;
   }
 
   function renderMoves(moves: ReviewedMove[]) {
-    moveButtons = moves.map(m => {
-      const b = el('button', { type: 'button', className: 'move' }, el('span', { className: 'san' }, m.san), labelTag(m.label));
+    moveExtras = moves.map(() => el('span', { className: 'move-extras' }));
+    moveButtons = moves.map((m, i) => {
+      const b = el('button', { type: 'button', className: 'move' },
+        el('span', { className: 'san' }, m.san), labelTag(m.label), moveExtras[i]);
       b.dataset.ply = String(m.ply);
       b.addEventListener('click', () => select(m.ply));
       return b;
@@ -145,16 +222,40 @@ export function createReviewScreen(onNewGame: () => void): ReviewScreen {
       progress.value = done;
       progressText.textContent = `Reviewing positions: ${done} of ${total}`;
     },
-    showReview(r) {
+    showReview(r, rating) {
       review = r;
+      ratings = r.ratings ?? null;
+      you = r.you ?? null;
+      playerRating = rating;
       players.replaceChildren(...playerLine(r.game, r.accuracy));
       opening.textContent = r.opening ? `${r.opening.eco} ${r.opening.name}` : 'Unknown opening';
       analysis.hidden = true;
       result.hidden = false;
+      ratingProgress.hidden = ratingError.hidden = true;
+      scaleNote.hidden = ratings === null;
+      showSideChoice(r.game);
       renderMoves(r.moves);
+      decorateMoves();
       board.set({ orientation: 'white' });
       select(0);
       board.redrawAll();
     },
+    setRatingProgress(done, total) {
+      ratingProgress.textContent = `Finding move ratings… ${done} of ${total}`;
+      ratingProgress.hidden = false;
+    },
+    showRatings(list) {
+      ratings = list;
+      ratingProgress.hidden = true;
+      scaleNote.hidden = false;
+      decorateMoves();
+      showSelected();
+    },
+    showRatingError(message) {
+      ratingError.textContent = message;
+      ratingError.hidden = false;
+      ratingProgress.hidden = sideChoice.hidden = sideHint.hidden = true;
+    },
+    onSideChange(cb) { sideChanged = cb; },
   };
 }

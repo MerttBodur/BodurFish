@@ -1,10 +1,14 @@
 import './style.css';
+import { guessSide } from '../core/badges';
 import { SourceError, recentGames } from '../core/gameSources';
 import { GameError, MAX_FILE_BYTES, listGames, parseGame } from '../core/pgn';
+import { rateGame } from '../core/rateGame';
 import { reviewGame } from '../core/review';
-import type { GameReview, ParsedGame } from '../core/types';
+import type { Color, GameReview, ParsedGame } from '../core/types';
 import { EngineClient, EngineError } from '../engine/engineClient';
 import { workerPort } from '../engine/workerPort';
+import { Maia, MaiaError } from '../maia/maia';
+import { startWorkerRuntime } from '../maia/workerRuntime';
 import { loadProfile, saveProfile, type Profile } from '../storage/profile';
 import { openStore } from '../storage/store';
 import { createLoadScreen, el } from './loadScreen';
@@ -23,37 +27,50 @@ function messageOf(e: unknown): string {
 
 const link = (href: string, text: string) => el('a', { href, target: '_blank', rel: 'noopener' }, text);
 
+/** Starts something on first use and keeps it; a failed start is forgotten, so the next use tries again. */
+function lazy<T>(start: () => Promise<T>, close: (value: T) => void = () => {}) {
+  let current: Promise<T> | null = null;
+  return {
+    get(): Promise<T> {
+      if (!current) {
+        const started = start();
+        current = started;
+        started.catch(() => { if (current === started) current = null; });
+      }
+      return current;
+    },
+    drop() {
+      current?.then(close, () => {});
+      current = null;
+    },
+  };
+}
+
 function footer(): HTMLElement {
   return el('footer', {},
     el('p', {}, 'BodurFish is free software under the ', link('https://www.gnu.org/licenses/agpl-3.0.html', 'AGPL-3.0-or-later'),
       '. ', link(SOURCE_URL, 'Source code'), '.'),
     el('p', {}, 'It uses ', link('engine/Copying.txt', 'Stockfish'), ' (GPL-3.0), ',
       link('https://github.com/lichess-org/chessground/blob/master/LICENSE', 'chessground'), ' (GPL-3.0) and the ',
-      link('https://github.com/lichess-org/chess-openings', 'Lichess opening list'), ' (CC0).'));
+      link('https://github.com/lichess-org/chess-openings', 'Lichess opening list'), ' (CC0).'),
+    el('p', {}, 'Move ratings use ', link('https://github.com/CSSLab/maia3', 'Maia-3'), ' (AGPL-3.0) and ',
+      link('https://github.com/microsoft/onnxruntime', 'ONNX Runtime'), ' (MIT).'));
 }
 
 async function main(root: HTMLElement) {
   const store = await openStore();
-  let engine: Promise<EngineClient> | null = null;
-  let running: AbortController | null = null;   // the review being analyzed, if any
+  let running: AbortController | null = null;   // the review being analyzed or rated, if any
   let profile: Profile | null = loadProfile();  // kept in memory even when it cannot be stored
+  let shown: GameReview | null = null;          // the saved record of the review on screen
+  let lastPlayer: string | null = null;         // the name last used for "Find games"
 
-  const getEngine = (): Promise<EngineClient> => {
-    if (!engine) {
-      const started = (async () => {
-        let port;
-        try { port = workerPort(ENGINE_URL); } catch { throw new EngineError(); }
-        return EngineClient.start(port);
-      })();
-      engine = started;
-      started.catch(() => { if (engine === started) engine = null; });
-    }
-    return engine;
-  };
-  const dropEngine = () => {
-    engine?.then(c => c.close(), () => {});
-    engine = null;
-  };
+  const engine = lazy(async () => {
+    let port;
+    try { port = workerPort(ENGINE_URL); } catch { throw new EngineError(); }
+    return EngineClient.start(port);
+  }, c => c.close());
+  // The worker runtime has no way to close it, so a dropped Maia-3 is only forgotten.
+  const maia = lazy(async () => new Maia(await startWorkerRuntime()));
 
   const showLoad = () => {
     running?.abort();
@@ -73,25 +90,58 @@ async function main(root: HTMLElement) {
     load.showError(messageOf(e));
   };
 
-  async function startReview(game: ParsedGame) {
+  const sideOf = (r: GameReview): Color | null => (r.you !== undefined ? r.you
+    : guessSide(r.game, [...(profile?.names ?? []), ...(lastPlayer ? [lastPlayer] : [])]));
+  const show = (saved: GameReview) => {
+    shown = saved;
+    // The load screen offers games only once a rating is saved, so the profile is there.
+    review.showReview({ ...saved, you: sideOf(saved) }, profile!.rating);
+  };
+  const begin = () => {
     running?.abort();
-    const controller = new AbortController();
-    running = controller;
+    running = new AbortController();
+    return running;
+  };
+
+  // Rates every move of the review on screen; labels and accuracy stay whatever happens.
+  async function rate(saved: GameReview, controller: AbortController) {
+    const isCurrent = () => running === controller;
+    review.setRatingProgress(0, saved.moves.length);
+    try {
+      const [client, model] = await Promise.all([engine.get(), maia.get()]);
+      const onProgress = (done: number, total: number) => { if (isCurrent()) review.setRatingProgress(done, total); };
+      const ratings = await rateGame(saved, { engine: client, maia: model, cache: store.evals }, onProgress, controller.signal);
+      if (!isCurrent() || !shown) return;
+      running = null;
+      shown = { ...shown, ratings };      // keeps a side chosen while the ratings were found
+      review.showRatings(ratings);
+      await store.saveReview(shown);
+    } catch (e) {
+      if (!isCurrent()) return;           // stopped by New game or another review
+      running = null;
+      if (e instanceof MaiaError) maia.drop();
+      if (e instanceof EngineError) engine.drop();
+      review.showRatingError(e instanceof MaiaError ? e.message : messageOf(e));
+    }
+  }
+
+  async function startReview(game: ParsedGame) {
+    const controller = begin();
     const isCurrent = () => running === controller;
     showReviewScreen();
     review.showProgress(game);
     try {
-      const client = await getEngine();
+      const client = await engine.get();
       const onProgress = (done: number, total: number) => { if (isCurrent()) review.setProgress(done, total); };
       const result = await reviewGame(game, { engine: client, cache: store.evals }, onProgress, controller.signal);
       if (!isCurrent()) return;
       await store.saveReview(result);
       if (!isCurrent()) return;
-      running = null;
-      review.showReview(result);
+      show(result);
+      void rate(result, controller);      // handles its own errors; the labels are already shown
     } catch (e) {
       if (!isCurrent()) return;           // an older review that was replaced or stopped
-      if (e instanceof EngineError) dropEngine();
+      if (e instanceof EngineError) engine.drop();
       fail(e);
     }
   }
@@ -117,6 +167,7 @@ async function main(root: HTMLElement) {
       load.showError(null);
       try {
         load.showGames(await recentGames(site, player));
+        lastPlayer = player;
         if (profile) {
           profile = { ...profile, names: addName(profile.names, player) };
           saveProfile(profile);
@@ -130,7 +181,8 @@ async function main(root: HTMLElement) {
       running?.abort();
       running = null;
       showReviewScreen();
-      review.showReview(saved);
+      show(saved);
+      if (!saved.ratings) void rate(saved, begin());
     },
     onSaveProfile(saved) {
       // The form may have started from older names, so keep the ones saved since.
@@ -143,6 +195,11 @@ async function main(root: HTMLElement) {
     },
   });
   const review = createReviewScreen(showLoad);
+  review.onSideChange(you => {
+    if (!shown) return;
+    shown = { ...shown, you };
+    void store.saveReview(shown);
+  });
 
   const notice = el('p', { className: 'notice', hidden: store.persistent }, 'Reviews cannot be saved in this browser window.');
   root.replaceChildren(

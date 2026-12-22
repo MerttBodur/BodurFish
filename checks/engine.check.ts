@@ -1,33 +1,19 @@
 // Compares the small browser engine with full Stockfish on the same games.
 // Gate: they agree on good or bad for enough moves outside the book. The owner approved 95% on 2026-12-21,
 // then on 2026-12-22 accepted the measured 91.7% at 400,000 nodes "for now", so the gate is 90% until revisited.
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { listGames, parseGame } from '../src/core/pgn';
 import { reviewGame } from '../src/core/review';
-import type { EvalCache, Label, PositionEval } from '../src/core/types';
+import type { Label } from '../src/core/types';
 import { ENGINE_NODES, EngineClient } from '../src/engine/engineClient';
 import { nodePort } from '../tests/support/nodePort';
+import { MIN_MOVES, checkGames, memoryCache } from './checkGames';
 
 const GATE = 0.90;
-const MIN_MOVES = 200;
 const BAD = new Set<Label>(['Miss', 'Inaccuracy', 'Mistake', 'Blunder']);
 const REPORT = 'docs/engine-check.md';
-const AMATEUR_DIR = 'tests/fixtures/amateur';
 
-const memoryCache = (): EvalCache => {
-  const m = new Map<string, PositionEval>();
-  return { get: async k => m.get(k), put: async (k, v) => { m.set(k, v); } };
-};
 const percent = (x: number) => `${(x * 100).toFixed(1)}%`;
-
-// Amateur games come first so they always count; Deep Blue games 1-6 follow in order until there are enough moves.
-function checkGames() {
-  const amateur = readdirSync(AMATEUR_DIR).filter(f => f.endsWith('.pgn'))
-    .flatMap(f => listGames(readFileSync(`${AMATEUR_DIR}/${f}`, 'utf8')));
-  const deepBlue = listGames(readFileSync('checks/kasparov-deep-blue-1997.pgn', 'utf8')).slice(0, 6);
-  return [...amateur, ...deepBlue].map(g => parseGame(g.pgn));
-}
 
 test('the small engine agrees with full Stockfish on good or bad', async () => {
   const small = await EngineClient.start(nodePort('lite-single'));

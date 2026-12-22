@@ -32,11 +32,14 @@ npm test               # unit tests, including some with the real engine
 npx playwright install # once, to download the browsers
 npx playwright test    # browser tests in Chromium, Firefox, WebKit and a phone-sized Chromium
 npm run check:engine   # compares the small engine with full Stockfish (slow); writes docs/engine-check.md
+npm run check:rating   # checks the move ratings against the stage 2 done test (slow); writes docs/rating-check.md
 ```
 
 On Windows, run the tests from a path that starts with an uppercase `C:\`. With a lowercase `c:\` Vitest loads twice and every test fails with "failed to find the current suite".
 
 `npm run build:openings` rebuilds `src/data/openings.json` from the Lichess opening list.
+
+`node scripts/pick-puzzles.mjs` picks the easy and hard puzzles for the rating check from the Lichess puzzle database into `checks/rating-positions.json`. Speed figures are in [docs/speed.md](docs/speed.md).
 
 ## Licenses
 

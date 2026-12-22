@@ -305,4 +305,4 @@ The biggest risk is a badge that feels wrong, because one bad Heroic makes you d
 No question for the owner is open. Two technical points need a quick test.
 
 - [ ] Before stage 1: can a web page load games directly from Lichess and Chess.com by player name? If one of them blocks it, players paste or upload a PGN instead.
-- [ ] Before stage 2: how fast do Stockfish and Maia-3 run together on an ordinary laptop and phone? The browser version of Maia-3 comes with no speed figures.
+- [x] Before stage 2: how fast do Stockfish and Maia-3 run together on an ordinary laptop and phone? The browser version of Maia-3 comes with no speed figures. Maia-3 speed on a laptop is in [docs/speed.md](../docs/speed.md). The timing of a full review (labels, then ratings) and the phone measurement are still pending.

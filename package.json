@@ -15,7 +15,8 @@
     "pretest": "node scripts/fetch-maia.mjs",
     "test": "vitest run",
     "build:openings": "node scripts/build-openings.mjs",
-    "check:engine": "vitest run --config vitest.check.config.ts"
+    "check:engine": "vitest run --config vitest.check.config.ts checks/engine.check.ts",
+    "check:rating": "vitest run --config vitest.check.config.ts checks/rating.check.ts"
   },
   "dependencies": {
     "chess.js": "1.4.0",

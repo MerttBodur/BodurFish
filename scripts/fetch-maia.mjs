@@ -1,6 +1,6 @@
-// Downloads the Maia-3 5M model (AGPL-3.0) into public/maia/ and copies the ONNX Runtime wasm files next to it.
+// Downloads the Maia-3 5M model (AGPL-3.0) into public/maia/ and copies the ONNX Runtime wasm files it needs next to it.
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 
 const MAIA_URL = 'https://huggingface.co/bqrio/maia3-onnx/resolve/923df9a2e9396b54a09b168bb858ebbd5e5b76bc/maia3-5m.fp16.onnx';
 const MAIA_SHA256 = 'ca22fc3031975932e693f9758149302efc177749165443ed52de828add8864fa';
@@ -21,10 +21,12 @@ async function fetchModel() {
   renameSync(`${MODEL}.part`, MODEL);
 }
 
+// The only ONNX Runtime files the browser fetches with the wasm backend and one thread
+// (checked in Chromium, Firefox and WebKit); the jsep, jspi and asyncify builds are never loaded.
+const ORT_FILES = ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'];
+
 function copyRuntime() {
-  for (const file of readdirSync(ORT_DIST)) {
-    if (/^ort-wasm-simd-threaded.*\.(wasm|mjs)$/.test(file)) copyFileSync(`${ORT_DIST}/${file}`, `${DIR}/${file}`);
-  }
+  for (const file of ORT_FILES) copyFileSync(`${ORT_DIST}/${file}`, `${DIR}/${file}`);
 }
 
 mkdirSync(DIR, { recursive: true });

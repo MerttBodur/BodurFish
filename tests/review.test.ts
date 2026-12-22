@@ -27,7 +27,7 @@ function fakeEngine(onEvaluate: (fen: string) => void = () => {}): Evaluator & {
       fens.push(fen);
       onEvaluate(fen);
       const m = new Chess(fen).moves({ verbose: true })[0];
-      return { lines: [{ move: m.lan, score: { type: 'cp', value: 0 }, pv: [m.lan] }] };
+      return { depth: 20, bestDepth: 20, lines: [{ move: m.lan, score: { type: 'cp', value: 0 }, pv: [m.lan] }] };
     },
   };
 }

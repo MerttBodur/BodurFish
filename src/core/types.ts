@@ -22,7 +22,11 @@ export interface GameSummary { white: string; black: string; date: string; resul
 
 export type Score = { type: 'cp' | 'mate'; value: number };  // from the side to move
 export interface EngineLine { move: string; score: Score; pv: string[] }
-export interface PositionEval { lines: EngineLine[] }         // best first, 1 or 2 lines
+export interface PositionEval {
+  lines: EngineLine[];    // best first, 1 or 2 lines (or one per searched move)
+  depth: number;          // depth of the last complete info line of multipv 1
+  bestDepth: number;      // first depth from which multipv 1 always started with the final best move
+}
 
 export type Label = 'Book' | 'Brilliant' | 'Great' | 'Best' | 'Excellent' | 'Good' | 'Miss' | 'Inaccuracy' | 'Mistake' | 'Blunder';
 

@@ -8,7 +8,7 @@ const review = (id: string, createdAt: number): GameReview => ({
   game: { id, white: 'White', black: 'Black', date: '2026.12.21', result: '*', moves: [] },
   opening: null, moves: [], accuracy: { w: null, b: null }, engineId: 'test', createdAt,
 });
-const anEval: PositionEval = { lines: [{ move: 'e2e4', score: { type: 'cp', value: 30 }, pv: ['e2e4', 'e7e5'] }] };
+const anEval: PositionEval = { depth: 20, bestDepth: 18, lines: [{ move: 'e2e4', score: { type: 'cp', value: 30 }, pv: ['e2e4', 'e7e5'] }] };
 
 beforeEach(() => { vi.stubGlobal('indexedDB', new IDBFactory()); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });

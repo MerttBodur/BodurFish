@@ -1,7 +1,7 @@
 import type { EngineLine, PositionEval } from '../core/types';
 
 export const ENGINE_NODES = 400_000;
-export const ENGINE_ID = `sf19-lite-n${ENGINE_NODES}-pv2`;
+export const ENGINE_ID = `sf19-lite-n${ENGINE_NODES}-pv2-v2`;
 const START_TIMEOUT_MS = 60_000;
 
 export interface UciPort {
@@ -26,6 +26,14 @@ function parseInfo(line: string): [number, EngineLine] | null {
   const pv = m[3].trim().split(/\s+/);
   const multipv = Number(/\bmultipv (\d+)/.exec(line)?.[1] ?? 1);
   return [multipv, { move: pv[0], score: { type: m[1] as 'cp' | 'mate', value: Number(m[2]) }, pv }];
+}
+
+function depths(history: ReadonlyArray<{ depth: number; move: string }>): { depth: number; bestDepth: number } {
+  const last = history[history.length - 1];
+  if (!last) return { depth: 0, bestDepth: 0 };
+  let first = history.length - 1;
+  while (first > 0 && history[first - 1].move === last.move) first--;
+  return { depth: last.depth, bestDepth: history[first].depth };
 }
 
 export class EngineClient {
@@ -58,8 +66,8 @@ export class EngineClient {
     }
   }
 
-  evaluate(fen: string, signal?: AbortSignal): Promise<PositionEval> {
-    const result = this.queue.then(() => this.run(fen, signal));
+  evaluate(fen: string, signal?: AbortSignal, searchMoves?: readonly string[]): Promise<PositionEval> {
+    const result = this.queue.then(() => this.run(fen, signal, searchMoves));
     this.queue = result.catch(() => {});
     return result;
   }
@@ -69,30 +77,35 @@ export class EngineClient {
     this.port.close();
   }
 
-  private async run(fen: string, signal?: AbortSignal): Promise<PositionEval> {
+  private async run(fen: string, signal?: AbortSignal, searchMoves: readonly string[] = []): Promise<PositionEval> {
     signal?.throwIfAborted();
+    this.port.send(`setoption name MultiPV value ${searchMoves.length || 2}`);
     this.port.send('ucinewgame');
     this.port.send('isready');
     await this.read(line => line === 'readyok');
     signal?.throwIfAborted();
 
     const best = new Map<number, EngineLine>();
+    const history: Array<{ depth: number; move: string }> = [];
     const stop = () => this.port.send('stop');
     signal?.addEventListener('abort', stop, { once: true });
     try {
       this.port.send(`position fen ${fen}`);
-      this.port.send(`go nodes ${ENGINE_NODES}`);
+      this.port.send(`go nodes ${ENGINE_NODES}${searchMoves.length ? ` searchmoves ${searchMoves.join(' ')}` : ''}`);
       await this.read(line => {
         if (line.startsWith('bestmove')) return true;
         const info = parseInfo(line);
-        if (info) best.set(...info);
+        if (!info) return false;
+        best.set(info[0], info[1]);
+        if (info[0] === 1) history.push({ depth: Number(/\bdepth (\d+)/.exec(line)![1]), move: info[1].move });
         return false;
       });
     } finally {
       signal?.removeEventListener('abort', stop);
     }
     signal?.throwIfAborted();
-    return { lines: [...best.keys()].sort((a, b) => a - b).map(k => best.get(k)!) };
+    const lines = [...best.keys()].sort((a, b) => a - b).map(k => best.get(k)!);
+    return { lines, ...depths(history) };
   }
 
   private read(isDone: (line: string) => boolean): Promise<void> {

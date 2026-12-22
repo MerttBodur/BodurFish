@@ -133,8 +133,9 @@ async function main(root: HTMLElement) {
       review.showReview(saved);
     },
     onSaveProfile(saved) {
-      profile = saved;
-      saveProfile(saved);
+      // The form may have started from older names, so keep the ones saved since.
+      profile = { ...saved, names: saved.names.reduce(addName, profile?.names ?? []) };
+      saveProfile(profile);
     },
     async onDeleteReview(saved) {
       await store.deleteReview(saved.game.id);

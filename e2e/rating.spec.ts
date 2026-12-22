@@ -69,3 +69,23 @@ test('a rating out of range is refused', async ({ page }) => {
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Your rating' })).toBeVisible();
 });
+
+test('a name found with Find games survives changing the rating', async ({ page }) => {
+  await page.route('https://lichess.org/api/games/user/*', route => route.fulfill({
+    status: 200, contentType: 'application/x-chess-pgn', headers: { 'access-control-allow-origin': '*' },
+    body: '[White "magnus"]\n[Black "Bob"]\n[Date "2024.01.02"]\n[Result "1-0"]\n\n1. e4 e5 1-0\n\n'
+      + '[White "Cat"]\n[Black "magnus"]\n[Date "2024.01.03"]\n[Result "0-1"]\n\n1. d4 d5 0-1\n',
+  }));
+  await ratingField(page).fill('1700');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByLabel('Player name').fill('magnus');
+  await page.getByRole('button', { name: 'Find games' }).click();
+  await expect(page.getByRole('button', { name: /magnus vs Bob/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Change' }).click();
+  await ratingField(page).fill('1800');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Your rating: 1800')).toBeVisible();
+  await page.reload();
+  const saved = await page.evaluate(() => localStorage.getItem('bodurfish.profile'));
+  expect(JSON.parse(saved!)).toMatchObject({ rating: 1800, names: ['magnus'] });
+});

@@ -64,7 +64,21 @@ test('an ordinary recapture wins nothing', () => {
   expect(findFact(move, { type: 'cp', value: -100 }, exd5)).toBeNull();
 });
 
-test('a Brilliant sacrifice gets no loss fact', () => expect(findFact(
+test('a finished exchange is not blamed on the next move', () => {
+  const moves = parseGame('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. Nc3 *').moves;
+  const [dxc6, nc3] = moves.slice(7);
+  const move = reviewed(nc3.fenBefore, nc3.uci, 'Inaccuracy', { lineAfter: ['g8f6'] });
+  expect(findFact(move, { type: 'cp', value: 0 }, dxc6)?.kind).not.toBe('materialLost');
+});
+
+test('a loss counts from before the move even after a capture', () => {
+  const [, , exd5, bh3] = parseGame('1. e4 d5 2. exd5 Bh3 *').moves;
+  const move = reviewed(bh3.fenBefore, bh3.uci, 'Blunder', { lineAfter: ['g2h3', 'g8f6'], evalAfter: { type: 'cp', value: 400 } });
+  expect(findFact(move, { type: 'cp', value: 60 }, exd5))
+    .toEqual({ kind: 'materialLost', thing: 'bishop', undefended: { piece: 'bishop', square: 'h3' } });
+});
+
+test('a Brilliant sacrifice gets no loss fact',() => expect(findFact(
   reviewed(BISHOP_HANGS, 'f1c4', 'Brilliant', { lineAfter: ['d5c4', 'e1d2'], evalAfter: { type: 'cp', value: -1200 } }),
   { type: 'cp', value: -900 }, undefined)).toBeNull());
 

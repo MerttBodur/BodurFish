@@ -39,9 +39,9 @@ function playLine(fen: string, line: readonly string[]): Played | null {
 }
 
 /**
- * Where material is counted from: before the move, or before the opponent's previous move
- * when that move was a capture, so an ordinary recapture is an even trade. Also returns
- * what was captured on the way to the position after the move.
+ * Where material is counted from: before the move, or (when `prev` is given) before the opponent's
+ * previous move when that move was a capture, so an ordinary recapture is an even trade, not a win.
+ * Also returns what was captured on the way to the position after the move.
  */
 function startOf(move: ReviewedMove, prev: ParsedMove | undefined): { fen: string; captured: Captured[] } | null {
   const back = prev?.captured ? prev : undefined;
@@ -109,8 +109,10 @@ function undefendedPiece(move: ReviewedMove, captured: readonly Captured[]): { p
   return isAttacked && !isDefended ? { piece: pieceName(first.piece), square: first.square } : null;
 }
 
-const materialLost: Check = (move, _before, prev) => {
-  const change = swing(move, prev);
+const materialLost: Check = (move) => {
+  // Losses always count from before the move: moving back past the opponent's capture could land
+  // mid-exchange and blame this move for a piece already traded or lost earlier.
+  const change = swing(move, undefined);
   if (!change || -change.net < 1) return null;
   const lost = piecesOf([...change.lead, ...change.line], move.color);
   return { kind: 'materialLost', thing: nameThing(lost, -change.net), undefended: undefendedPiece(move, change.line) };

@@ -122,7 +122,7 @@ A pure function in `src/core/` takes a reviewed move and the player's side (or n
 
 A Brilliant sacrifice therefore never gets "This loses a knight"; it gets its praise sentence.
 
-**Counting material** (my call). Pieces count 1/3/3/5/9. A line is played until it is quiet: past its first 6 plies, it continues while the last ply was a capture, up to 10 plies, so a count never stops in the middle of a trade. The starting count is taken before the move, or **before the opponent's previous move when that move was a capture**, so an ordinary recapture counts as an even trade, not a win.
+**Counting material** (my call). Pieces count 1/3/3/5/9. A line is played until it is quiet: past its first 6 plies, it continues while the last ply was a capture, up to 10 plies, so a count never stops in the middle of a trade. Losses always count from before the move. Wins and missed wins start before the move, or **before the opponent's previous move when that move was a capture**, so an ordinary recapture counts as an even trade, not a win.
 
 Checked in this order, first match wins:
 

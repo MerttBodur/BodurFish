@@ -308,6 +308,24 @@ test('the footer credits Maia-3 and ONNX Runtime', async ({ page }) => {
     .toHaveAttribute('href', 'https://github.com/microsoft/onnxruntime');
 });
 
+test('the footer credits lichess-puzzler and Rubik', async ({ page }) => {
+  await expect(page.getByRole('link', { name: 'lichess-puzzler' }))
+    .toHaveAttribute('href', 'https://github.com/ornicar/lichess-puzzler');
+  await expect(page.getByRole('link', { name: 'Rubik' })).toHaveAttribute('href', 'https://github.com/googlefonts/rubik');
+});
+
+test('no request leaves the site origin', async ({ page }) => {
+  const origin = new URL(page.url()).origin;
+  const foreign: string[] = [];
+  page.on('request', r => {
+    if (!r.url().startsWith('data:') && !r.url().startsWith('blob:') && new URL(r.url()).origin !== origin) foreign.push(r.url());
+  });
+  await page.reload();
+  await review(page, SHORT);
+  await expect(ratings(page)).toHaveCount(4);
+  expect(foreign).toEqual([]);
+});
+
 test('player names are shown as plain text', async ({ page }) => {
   const name = '<img src=x onerror=alert(1)>';
   let dialogs = 0;

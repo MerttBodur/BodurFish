@@ -1,3 +1,8 @@
+import '@fontsource/rubik/400.css';
+import '@fontsource/rubik/500.css';
+import '@fontsource/rubik/700.css';
+import '@fontsource/rubik/800.css';
+import '@fontsource/rubik/900.css';
 import './style.css';
 import { guessSide } from '../core/badges';
 import { SourceError, recentGames } from '../core/gameSources';
@@ -55,7 +60,9 @@ function footer(): HTMLElement {
       link('https://github.com/lichess-org/chessground/blob/master/LICENSE', 'chessground'), ' (GPL-3.0) and the ',
       link('https://github.com/lichess-org/chess-openings', 'Lichess opening list'), ' (CC0).'),
     el('p', {}, 'Move ratings use ', link('https://github.com/CSSLab/maia3', 'Maia-3'), ' (AGPL-3.0) and ',
-      link('https://github.com/microsoft/onnxruntime', 'ONNX Runtime'), ' (MIT).'));
+      link('https://github.com/microsoft/onnxruntime', 'ONNX Runtime'), ' (MIT).'),
+    el('p', {}, 'Coach comments use ideas from ', link('https://github.com/ornicar/lichess-puzzler', 'lichess-puzzler'),
+      ' (AGPL-3.0). Font: ', link('https://github.com/googlefonts/rubik', 'Rubik'), ' (OFL).'));
 }
 
 async function main(root: HTMLElement) {

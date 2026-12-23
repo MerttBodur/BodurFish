@@ -1,48 +1,39 @@
 :root {
-  --paper: #f6f4ef;
-  --card: #fffdf9;
-  --ink: #1f2420;
-  --muted: #5c645d;
-  --line: #dcd7cc;
-  --accent: #2f5d50;
+  --bg: #e9edeb;
+  --card: #ffffff;
+  --inner: #eef2f0;
+  --quiet: #e1e8e4;
+  --ink: #1d2321;
+  --ink-2: #4b5651;
+  --accent: #1c7f63;
+  --board-light: #f4f6f5;
+  --board-dark: #aeb8b3;
+  --dubious: #f2c14e;
+  --mistake: #f08a3c;
+  --blunder: #c8322b;
   --accent-ink: #ffffff;
-  --selected: #e4ece6;
-  --error-bg: #f9e9e6;
-  --error-ink: #8a2c1d;
-  --good: #2f6b45;
-  --great: #23607a;
+  --line: #d3dbd7;
+  --error-bg: #fbe9e7;
+  --error-ink: #9b2a24;
+  --font: Rubik, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Names the review screen still uses; later tasks replace them. */
+  --paper: var(--bg);
+  --muted: var(--ink-2);
+  --selected: var(--quiet);
+  --good: #17694f;
+  --great: #1d6a85;
   --warn: #8a6a12;
-  --bad: #9a3a24;
+  --bad: #b02d27;
   color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #171a18;
-    --card: #1f2321;
-    --ink: #e7e5df;
-    --muted: #a3aaa4;
-    --line: #353b37;
-    --accent: #7fb3a1;
-    --accent-ink: #10201b;
-    --selected: #2a3631;
-    --error-bg: #3a2220;
-    --error-ink: #f2b8ac;
-    --good: #8fcf9f;
-    --great: #8cc6dd;
-    --warn: #e0c36a;
-    --bad: #f0a08c;
-    color-scheme: dark;
-  }
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: var(--paper);
+  background: var(--bg);
   color: var(--ink);
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 400 16px/1.5 var(--font);
 }
 
 #app {
@@ -54,8 +45,8 @@ body {
 [hidden] { display: none !important; }
 
 h1, h2 {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 600;
+  font-family: var(--font);
+  font-weight: 800;
   line-height: 1.2;
 }
 
@@ -68,16 +59,19 @@ a { color: var(--accent); }
 
 button, .file-button {
   font: inherit;
-  padding: 8px 14px;
-  border-radius: 6px;
-  border: 1px solid var(--accent);
+  font-weight: 700;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 14px;
+  border: 0;
   background: var(--accent);
   color: var(--accent-ink);
   cursor: pointer;
 }
+button:hover:not(:disabled), .file-button:hover { filter: brightness(1.08); }
 button.secondary, .file-button, .controls button {
-  background: transparent;
-  color: var(--accent);
+  background: var(--quiet);
+  color: var(--ink);
 }
 button:disabled { opacity: 0.45; cursor: default; }
 button:focus-visible, .file-button:focus-within, input:focus-visible, select:focus-visible, textarea:focus-visible {
@@ -90,8 +84,8 @@ input, select, textarea {
   color: inherit;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 8px 10px;
+  border-radius: 14px;
+  padding: 10px 12px;
 }
 textarea {
   display: block;
@@ -114,9 +108,8 @@ label { font-weight: 600; }
 
 .panel {
   background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 20px;
+  border-radius: 24px;
+  padding: 24px;
   margin: 16px 0;
 }
 .row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
@@ -125,7 +118,7 @@ label { font-weight: 600; }
 .or, .quiet, .meta { color: var(--muted); }
 .rating-panel .row { margin-bottom: 12px; }
 .rating-line { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-weight: 600; }
-.file-button { display: inline-block; font-weight: normal; }
+.file-button { display: inline-flex; align-items: center; }
 
 .error, .notice {
   border-radius: 8px;
@@ -146,11 +139,10 @@ ul.games li + li, ul.reviews li + li { border-top: 1px solid var(--line); }
   text-align: left;
   background: transparent;
   color: var(--ink);
-  border: 0;
   border-radius: 0;
   padding: 10px 4px;
 }
-.game:hover { background: var(--selected); }
+.game:hover { background: var(--inner); }
 .title { font-weight: 600; overflow-wrap: anywhere; }
 .meta { display: block; font-size: 0.9rem; }
 .game .meta { display: inline; }
@@ -191,16 +183,15 @@ progress { width: 100%; height: 10px; accent-color: var(--accent); }
 }
 .board { width: 100%; aspect-ratio: 1 / 1; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.controls button { padding: 6px 12px; }
+
 
 .move-list {
   position: relative;
   max-height: 460px;
   overflow-y: auto;
   background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 6px;
+  border-radius: 24px;
+  padding: 8px;
 }
 .move-row { display: grid; grid-template-columns: 2.5em 1fr 1fr; align-items: center; }
 .move-number { color: var(--muted); text-align: right; padding-right: 6px; font-variant-numeric: tabular-nums; }
@@ -212,8 +203,9 @@ progress { width: 100%; height: 10px; accent-color: var(--accent); }
   text-align: left;
   background: transparent;
   color: var(--ink);
-  border: 0;
-  border-radius: 4px;
+  min-height: 0;
+  font-weight: 500;
+  border-radius: 8px;
   padding: 4px 6px;
 }
 .move:hover { background: var(--selected); }

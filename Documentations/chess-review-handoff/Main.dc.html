@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 1008px; box-sizing: border-box; background: #E9EDEB; color: #1D2321; font-family: Rubik, system-ui, sans-serif; font-size: 16px; line-height: 1.45; padding: 0 24px 28px">
+
+<header style="max-width: 1392px; margin: 0 auto; min-height: 72px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 28px">
+<div style="font-size: 22px; font-weight: 900">[Your app]</div>
+</header>
+
+<main style="max-width: 1392px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 20px">
+
+<section aria-label="Coach" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div style="background: #FFFFFF; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 14px; flex-grow: 1">
+<div style="display: flex; align-items: flex-end; gap: 12px">
+<svg width="84" height="96" viewBox="0 0 84 96" aria-hidden="true" style="flex: none">
+<path d="M8 96V88Q8 78 18 78H20Q29 66 29 52H55Q55 66 64 78H66Q76 78 76 88V96Z" fill="#1C7F63"></path>
+<circle cx="42" cy="32" r="29" fill="#1C7F63"></circle>
+<circle cx="32" cy="30" r="8" fill="#FFFFFF"></circle><circle cx="54" cy="30" r="8" fill="#FFFFFF"></circle>
+<circle cx="35" cy="31" r="4" fill="#1D2321"></circle><circle cx="57" cy="31" r="4" fill="#1D2321"></circle>
+<path d="M34 45Q44 53 53 44" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"></path>
+<path d="M24 17Q29 11 36 14M49 13Q56 10 61 16" stroke="#1D2321" stroke-width="4" stroke-linecap="round"></path>
+</svg>
+<div style="padding-bottom: 6px">
+<div style="font-weight: 500">Your coach</div>
+<div style="font-size: 20px; font-weight: 800; line-height: 1.15">{{ coachTag }}</div>
+</div>
+</div>
+<div aria-live="polite" style="background: #EEF2F0; border-radius: 6px 20px 20px 20px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<h1 style="margin: 0; font-size: 27px; line-height: 1.12; font-weight: 900; letter-spacing: -0.01em; text-wrap: balance">{{ coachTitle }}</h1>
+<p style="margin: 0">{{ coachText }}</p>
+</div>
+
+<sc-if value="{{ showBetter }}" hint-placeholder-val="{{ true }}">
+<div style="background: #EEF2F0; border-radius: 20px; padding: 16px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px">
+<div><div style="font-size: 14px; color: #4B5651">Better was</div><div style="font-size: 24px; font-weight: 900; line-height: 1.1">{{ betterSan }}</div></div>
+<button type="button" onClick="{{ toggleBest }}" aria-pressed="{{ bestOn }}" style="font: inherit; font-weight: 700; border: 0; border-radius: 14px; min-height: 44px; padding: 0 16px; cursor: pointer; background: #1D2321; color: #FFFFFF">{{ bestLabel }}</button>
+</div>
+</sc-if>
+
+<button type="button" onClick="{{ nextMistake }}" style="margin-top: auto; font: inherit; font-weight: 800; border: 0; border-radius: 16px; min-height: 52px; cursor: pointer; background: #1C7F63; color: #FFFFFF">Jump to next mistake</button>
+
+</div>
+
+<div style="background: #FFFFFF; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0 0 4px; font-size: 20px; font-weight: 800; line-height: 1.2">Your three mistakes</h2>
+<sc-for list="{{ mistakes }}" as="m" hint-placeholder-count="3">
+<button type="button" onClick="{{ m.pick }}" aria-current="{{ m.current }}" style="font: inherit; text-align: left; border: 0; border-radius: 14px; min-height: 52px; padding: 6px 12px 6px 8px; cursor: pointer; display: flex; align-items: center; gap: 12px; background: {{ m.bg }}; color: #1D2321">
+<span style="width: 38px; height: 32px; flex: none; border-radius: 10px; display: grid; place-items: center; font-weight: 900; transform: rotate(-6deg); background: {{ m.tone }}; color: {{ m.ink }}">{{ m.mark }}</span>
+<span style="flex-grow: 1; font-weight: 700">{{ m.label }}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<section aria-label="Board" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 34px; font-weight: 700"><span style="width: 16px; height: 16px; border-radius: 5px; box-sizing: border-box; border: 2px solid #1D2321; background: {{ topDot }}"></span>{{ topName }}</div>
+<div style="display: flex; gap: 10px">
+<div style="position: relative; flex: 1; min-width: 0; aspect-ratio: 1 / 1">
+<div style="position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); border-radius: 18px; overflow: hidden">
+<sc-for list="{{ squares }}" as="s" hint-placeholder-count="64">
+<div role="img" aria-label="{{ s.name }}" style="position: relative; min-width: 0; min-height: 0; background: {{ s.bg }}">
+<span aria-hidden="true" style="position: absolute; left: 5px; top: 2px; font-size: 13px; font-weight: 700; color: #1D2321">{{ s.rank }}</span>
+<span aria-hidden="true" style="position: absolute; right: 5px; bottom: 2px; font-size: 13px; font-weight: 700; color: #1D2321">{{ s.file }}</span>
+<svg viewBox="0 0 100 100" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<path d="{{ s.d }}" fill="{{ s.fill }}" stroke="#1D2321" stroke-width="7" stroke-linejoin="round" style="paint-order: stroke"></path>
+<path d="{{ s.k }}" fill="none" stroke="{{ s.line }}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+</sc-for>
+</div>
+<svg viewBox="0 0 800 800" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none">
+<path d="{{ arrow }}" fill="#1C7F63" fill-opacity="0.9"></path>
+</svg>
+<sc-if value="{{ hasSticker }}" hint-placeholder-val="{{ true }}">
+<div aria-hidden="true" style="position: absolute; left: {{ stickerX }}; top: {{ stickerY }}; width: 52px; height: 44px; margin: -20px 0 0 -30px; border-radius: 14px; border: 4px solid #FFFFFF; box-sizing: border-box; display: grid; place-items: center; font-size: 22px; line-height: 1; font-weight: 900; transform: rotate(9deg); pointer-events: none; background: {{ stickerBg }}; color: {{ stickerInk }}">{{ stickerMark }}</div>
+</sc-if>
+</div>
+<div role="img" aria-label="{{ evalLabel }}" style="width: 22px; box-sizing: border-box; border: 2px solid #1D2321; flex: none; border-radius: 11px; overflow: hidden; background: #1D2321; display: flex; flex-direction: {{ barDir }}">
+<div style="height: {{ barPct }}; background: #FFFFFF"></div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; min-height: 34px; font-weight: 700"><span style="width: 16px; height: 16px; border-radius: 5px; box-sizing: border-box; border: 2px solid #1D2321; background: {{ botDot }}"></span>{{ botName }}</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: center">
+<label for="fen" style="font-weight: 700">FEN</label>
+<input id="fen" readOnly="{{ true }}" value="{{ fen }}" style="font: inherit; font-size: 15px; min-width: 0; min-height: 44px; box-sizing: border-box; border: 0; border-radius: 12px; padding: 0 14px; background: #FFFFFF; color: #1D2321">
+<label for="pgn" style="font-weight: 700">PGN</label>
+<input id="pgn" readOnly="{{ true }}" value="{{ pgn }}" style="font: inherit; font-size: 15px; min-width: 0; min-height: 44px; box-sizing: border-box; border: 0; border-radius: 12px; padding: 0 14px; background: #FFFFFF; color: #1D2321">
+</div>
+</section>
+
+<section aria-label="Analysis" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div style="background: #1D2321; color: #FFFFFF; border-radius: 24px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 14px">
+<div style="font-size: 38px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums">{{ evalText }}</div>
+<div style="flex-grow: 1; font-size: 14px; line-height: 1.3">{{ evalWords }}</div>
+<button type="button" onClick="{{ toggleEngine }}" aria-pressed="{{ engineOn }}" aria-label="Engine" style="width: 60px; height: 44px; flex: none; border: 0; background: transparent; padding: 6px 0; cursor: pointer"><span style="display: flex; justify-content: {{ knob }}; box-sizing: border-box; width: 60px; height: 32px; border-radius: 16px; padding: 4px; background: {{ knobBg }}"><span style="width: 24px; height: 24px; border-radius: 12px; background: #FFFFFF"></span></span></button>
+</div>
+<div style="min-height: 46px; font-weight: 500; color: #D5DCD8">{{ engineLine }}</div>
+</div>
+
+<div style="background: #FFFFFF; border-radius: 24px; padding: 18px 14px 14px; flex-grow: 1; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0 6px; font-size: 20px; font-weight: 800; line-height: 1.2">Moves</h2>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="7">
+<div style="display: grid; grid-template-columns: 28px repeat(2, minmax(0, 1fr)); gap: 4px; align-items: center">
+<span style="text-align: center; font-size: 14px; color: #4B5651">{{ r.n }}</span>
+<sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="2">
+<button type="button" onClick="{{ c.pick }}" aria-current="{{ c.current }}" style="font: inherit; font-weight: 700; border: 0; border-radius: 12px; min-height: 44px; padding: 0 8px 0 12px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; background: {{ c.bg }}; color: {{ c.color }}"><span>{{ c.san }}</span><span style="min-width: 30px; box-sizing: border-box; text-align: center; border-radius: 8px; padding: 2px 5px; font-size: 14px; font-weight: 900; background: {{ c.tone }}; color: {{ c.ink }}">{{ c.mark }}</span></button>
+</sc-for>
+</div>
+</sc-for>
+</div>
+
+<div style="margin-top: auto; padding-top: 8px">
+<h2 style="margin: 0 6px 8px; font-size: 16px; font-weight: 700">Who was winning</h2>
+<svg viewBox="0 0 292 150" role="img" aria-label="White was slightly ahead until move 4, then Black took over and won" style="display: block; width: 100%; height: auto; border-radius: 14px; background: #1D2321">
+<path d="{{ graphArea }}" fill="#D5DCD8"></path>
+<path d="M0 76H292" stroke="#8A9691" stroke-width="1.5"></path>
+<path d="{{ graphNow }}" stroke="#4FB08C" stroke-width="3"></path>
+<path d="{{ graphDots }}" fill="#C8322B" stroke="#FFFFFF" stroke-width="2.5"></path>
+</svg>
+</div>
+
+<div role="group" aria-label="Step through the game" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px">
+<button type="button" onClick="{{ first }}" aria-label="First move" style="border: 0; border-radius: 14px; min-height: 52px; cursor: pointer; background: #E1E8E4; color: #1D2321"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5L11 12L18 19M6 5V19"></path></svg></button>
+<button type="button" onClick="{{ prev }}" aria-label="Previous move" style="border: 0; border-radius: 14px; min-height: 52px; cursor: pointer; background: #E1E8E4; color: #1D2321"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L8 12L15 19"></path></svg></button>
+<button type="button" onClick="{{ next }}" aria-label="Next move" style="border: 0; border-radius: 14px; min-height: 52px; cursor: pointer; background: #1C7F63; color: #FFFFFF"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L16 12L9 19"></path></svg></button>
+<button type="button" onClick="{{ last }}" aria-label="Last move" style="border: 0; border-radius: 14px; min-height: 52px; cursor: pointer; background: #E1E8E4; color: #1D2321"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5L13 12L6 19M18 5V19"></path></svg></button>
+<button type="button" onClick="{{ flip }}" aria-label="Flip board" style="border: 0; border-radius: 14px; min-height: 52px; cursor: pointer; background: #E1E8E4; color: #1D2321"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V4M4 8L8 4L12 8M16 4V20M12 16L16 20L20 16"></path></svg></button>
+</div>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"boardDark":{"editor":"color","default":"#AEB8B3","options":["#AEB8B3","#9DB6C9","#C9B08F"]},"boardLight":{"editor":"color","default":"#F4F6F5"},"$preview":{"width":1440,"height":1008}}'>
+const START = 'rnbqkbnrpppppppp................................PPPPPPPPRNBQKBNR';
+const C = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1 ${-2 * r} 0Z`;
+const BASE = 'M22 90V84Q22 76 30 76H70Q78 76 78 84V90Z';
+const PIECE = {
+  p: [C(50, 36, 15) + 'M41 46H59Q59 64 70 78H30Q41 64 41 46Z' + BASE, 'M34 77H66'],
+  r: ['M26 18H38V27H44V18H56V27H62V18H74V40L67 46V78H33V46L26 40Z' + BASE, 'M36 46H64M34 77H66'],
+  n: ['M34 78Q32 62 46 52L34 56Q24 58 21 50L19 44Q28 32 36 24L38 12L47 20Q74 24 74 56Q74 68 70 78Z' + BASE, 'M41 34h.01M56 29Q66 39 65 56M34 77H66'],
+  b: [C(50, 14, 6) + 'M50 18Q72 36 68 52Q66 58 60 60Q60 70 68 78H32Q40 70 40 60Q34 58 32 52Q28 36 50 18Z' + BASE, 'M57 30L48 43M41 60H59M34 77H66'],
+  q: ['M18 26L34 44L38 18L50 40L62 18L66 44L82 26L72 78H28Z' + C(18, 24, 5) + C(38, 16, 5) + C(62, 16, 5) + C(82, 24, 5) + BASE, 'M32 62H68M34 77H66'],
+  k: ['M46 6H54V13H61V21H54V40H46V21H39V13H46Z' + 'M50 38Q58 28 70 29Q86 33 80 50Q76 60 70 66V78H30V66Q24 60 20 50Q14 33 30 29Q42 28 50 38Z' + BASE, 'M50 44V62M34 66H66M34 77H66']
+};
+const NAMES = { p: 'pawn', r: 'rook', n: 'knight', b: 'bishop', q: 'queen', k: 'king' };
+const T = {
+  book: ['', '#1C7F63', '#FFFFFF', 'Opening move'],
+  good: ['', '', '', 'Solid move'],
+  inacc: ['?!', '#F2C14E', '#1D2321', 'Dubious move'],
+  mistake: ['?', '#F08A3C', '#1D2321', 'Mistake'],
+  blunder: ['??', '#C8322B', '#FFFFFF', 'Blunder'],
+  great: ['!', '#1C7F63', '#FFFFFF', 'Great move'],
+  brill: ['!!', '#1C7F63', '#FFFFFF', 'Brilliant move']
+};
+const G = [
+  ['e4', 'e2e4', 'book', 0.3, 'Grab the center', 'This pawn claims space and opens lines for your bishop and queen.', 'e5 Nf3 Nc6 Bb5', 0],
+  ['e5', 'e7e5', 'book', 0.3, 'Black meets you head-on', 'An equal share of the center. The e5 pawn now needs looking after.', 'Nf3 Nc6 Bb5 a6', 0],
+  ['Nf3', 'g1f3', 'book', 0.3, 'Develop with a threat', 'Your knight comes out and attacks e5 at once. Black has to respond.', 'Nc6 Bb5 a6 Ba4', 1],
+  ['Nc6', 'b8c6', 'book', 0.3, 'Pawn defended', 'The knight guards e5 and develops. Nothing to punish here.', 'Bb5 Nf6 O-O', 2],
+  ['Bc4', 'f1c4', 'book', 0.2, 'Eyes on f7', 'Your bishop points at f7, the square only the black king protects.', 'Nf6 d3 Bc5 O-O', 3],
+  ['Nd4', 'c6d4', 'inacc', 1.0, 'This one is a trap', 'Black moves the same knight twice and leaves e5 hanging on purpose. When a pawn looks free, ask what taking it allows.', 'Nxd4 exd4 O-O', 4],
+  ['Nxe5', 'f3e5', 'mistake', -1.0, 'You took the bait', 'The pawn was free, but your knight was guarding g2. Now Qg5 attacks the knight and g2 together.', 'Qg5 Bxf7+ Ke7 O-O Qxe5', 0, 'Nxd4', 'f3d4'],
+  ['Qg5', 'd8g5', 'great', -0.9, 'Two targets, one queen', 'The queen hits your knight on e5 and your pawn on g2. You can only save one of them.', 'Bxf7+ Ke7 O-O Qxe5', 1],
+  ['Nxf7', 'e5f7', 'blunder', -4.2, 'The fork that comes too late', 'You fork the queen and rook, but the queen escapes by taking g2 and hits your own rook. Your king is wide open.', 'Qxg2 Rf1 Qxe4+', 0, 'Bxf7+', 'c4f7'],
+  ['Qxg2', 'g5g2', 'good', -4.3, 'Black breaks in', 'The queen attacks your rook on h1 and stands right beside your king.', 'Rf1 Qxe4+ Qe2 Nxe2', 0],
+  ['Rf1', 'h1f1', 'good', -4.4, 'Rook saved, king stuck', 'You had to move the rook, but it now sits on one of your king’s last escape squares.', 'Qxe4+ Be2 Nf3#', 1],
+  ['Qxe4+', 'g2e4', 'good', -6.1, 'Check down the e-file', 'You have two ways to block, and one of them loses on the spot.', 'Qe2 Nxe2 Bxe2', 0],
+  ['Be2', 'c4e2', 'blunder', -99, 'Your bishop is pinned', 'The bishop blocks the check but can’t move again. That leaves f3 open for the knight, and your king has nowhere to go.', 'Nf3#', 1, 'Qe2', 'd1e2'],
+  ['Nf3#', 'd4f3', 'brill', -100, 'Smothered mate', 'The knight gives check, the pinned bishop can’t take it, and your own pieces fill every escape square.', 'Checkmate. Black wins.', 2]
+];
+const idx = (s) => (8 - +s[1]) * 8 + 'abcdefgh'.indexOf(s[0]);
+const sq = (i) => 'abcdefgh'[i % 8] + (8 - (i >> 3));
+const play = (b, u) => {
+  const a = b.split(''), f = idx(u.slice(0, 2)), t = idx(u.slice(2));
+  a[t] = a[f]; a[f] = '.';
+  if (u === 'e1g1' && a[t] === 'K') { a[61] = 'R'; a[63] = '.'; }
+  return a.join('');
+};
+const POS = G.reduce((l, m) => l.concat(play(l[l.length - 1], m[1])), [START]);
+const isW = (p) => p >= 'A' && p <= 'Z';
+const pct = (v) => (v <= -99 ? 0 : 100 / (1 + Math.exp(-0.368 * v)));
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { ply: 7, flip: false, best: true, engine: true };
+  }
+  renderVals() {
+    const s = this.state;
+    const dark = this.props.boardDark ?? '#AEB8B3', light = this.props.boardLight ?? '#F4F6F5';
+    const ply = s.ply, b = POS[ply];
+    const mv = ply ? G[ply - 1] : null, t = mv ? T[mv[2]] : T.good;
+    const go = (n) => this.setState({ ply: Math.max(0, Math.min(14, n)), best: true });
+    const lastU = mv ? mv[1] : '';
+    const from = lastU ? idx(lastU.slice(0, 2)) : -1, to = lastU ? idx(lastU.slice(2)) : -1;
+    const squares = Array.from({ length: 64 }, (_, n) => {
+      const i = s.flip ? 63 - n : n, p = b[i], k = p.toLowerCase(), w = isW(p), lt = ((i >> 3) + i) % 2 === 0;
+      const hot = i === from || i === to, x = PIECE[k] || ['', ''];
+      return {
+        name: sq(i) + (p === '.' ? '' : ', ' + (w ? 'white ' : 'black ') + NAMES[k]),
+        bg: hot ? (lt ? '#BFE3D2' : '#83C7AB') : lt ? light : dark,
+        d: x[0], k: x[1], fill: w ? '#FFFFFF' : '#1D2321', line: w ? '#1D2321' : '#FFFFFF',
+        rank: n % 8 === 0 ? String(8 - (i >> 3)) : '', file: n > 55 ? 'abcdefgh'[i % 8] : ''
+      };
+    });
+    const pt = (i) => { const n = s.flip ? 63 - i : i; return [(n % 8) * 100 + 50, (n >> 3) * 100 + 50]; };
+    const better = mv && mv[8];
+    let arrow = '';
+    if (better && s.best) {
+      const [x1, y1] = pt(idx(mv[9].slice(0, 2))), [x2, y2] = pt(idx(mv[9].slice(2)));
+      const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+      arrow = 'M' + [[24, -9], [L - 42, -9], [L - 42, -27], [L + 4, 0], [L - 42, 27], [L - 42, 9], [24, 9]]
+        .map(([a, o]) => (x1 + ux * a - uy * o).toFixed(1) + ' ' + (y1 + uy * a + ux * o).toFixed(1)).join('L') + 'Z';
+    }
+    const st = mv && t[0] ? t : null;
+    const at = to >= 0 ? pt(to) : [0, 0];
+    const v = mv ? mv[3] : 0.2;
+    const evalText = !s.engine ? 'Off' : v === -100 ? '0–1' : v === -99 ? '−M1' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1);
+    const words = !s.engine ? 'Engine is paused' : v === -100 ? 'Black won' : v === -99 ? 'Black mates next move' : v > 0.6 ? 'You’re better' : v > -0.5 ? 'About even' : v > -2 ? 'Black is better' : 'Black is winning';
+    const gx = (i) => 8 + i * 276 / 14, gy = (i) => 146 - 1.4 * pct(i ? G[i - 1][3] : 0.2);
+    const bad = [7, 9, 13];
+    const names = ['You (White)', 'Opponent (Black)'], cols = ['#FFFFFF', '#1D2321'];
+    let title = 'Ready to look back?', text = 'You had White and lost in seven moves. Step through and I’ll explain each one.', tag = 'Game start';
+    if (mv) { title = mv[4]; text = mv[5]; tag = `${Math.ceil(ply / 2)}${ply % 2 ? '.' : '…'} ${mv[0]}: ${t[3].toLowerCase()}`; }
+    const cell = (i) => {
+      const m = G[i - 1], q = T[m[2]], on = i === ply;
+      return { san: m[0], mark: q[0], tone: !q[0] ? 'transparent' : q[1], ink: q[2] || '#1D2321', bg: on ? '#1D2321' : 'transparent', color: on ? '#FFFFFF' : '#1D2321', current: on ? 'step' : undefined, pick: () => go(i) };
+    };
+    const rk = [];
+    for (let r = 0; r < 8; r++) rk.push(b.slice(r * 8, r * 8 + 8).replace(/\.+/g, (x) => x.length));
+    return {
+      coachTag: tag, coachTitle: title, coachText: text,
+      showBetter: !!better, betterSan: better || '', bestOn: s.best, bestLabel: s.best ? 'Hide arrow' : 'Show on board',
+      toggleBest: () => this.setState({ best: !s.best }),
+      nextMistake: () => go(bad.find((x) => x > ply) || bad[0]),
+      mistakes: bad.map((x) => {
+        const m = G[x - 1], q = T[m[2]], on = x === ply;
+        return { mark: q[0], tone: q[1], ink: q[2], label: `Move ${(x + 1) / 2}, ${m[0]}`, bg: on ? '#E1E8E4' : 'transparent', current: on ? 'true' : undefined, pick: () => go(x) };
+      }),
+      squares, arrow, hasSticker: !!st, stickerMark: st ? st[0] : '', stickerBg: st ? st[1] : '', stickerInk: st ? st[2] : '',
+      stickerX: (at[0] + 50) / 8 + '%', stickerY: (at[1] - 50) / 8 + '%',
+      topName: names[s.flip ? 0 : 1], topDot: cols[s.flip ? 0 : 1], botName: names[s.flip ? 1 : 0], botDot: cols[s.flip ? 1 : 0],
+      barDir: s.flip ? 'column' : 'column-reverse', barPct: (!s.engine ? 50 : pct(v)).toFixed(1) + '%', evalLabel: 'Evaluation: ' + words,
+      evalText, evalWords: words, engineOn: s.engine, toggleEngine: () => this.setState({ engine: !s.engine }),
+      knob: s.engine ? 'flex-end' : 'flex-start', knobBg: s.engine ? '#1C7F63' : '#6B7570',
+      engineLine: !s.engine ? 'Switch the engine on to see its best line.' : v === -100 ? mv[6] : 'Best line: ' + (mv ? mv[6] : 'e4 e5 Nf3 Nc6'),
+      rows: Array.from({ length: 7 }, (_, r) => ({ n: r + 1, cells: [cell(r * 2 + 1), cell(r * 2 + 2)] })),
+      graphArea: 'M8 150' + POS.map((_, i) => `L${gx(i).toFixed(1)} ${gy(i).toFixed(1)}`).join('') + 'L284 150Z',
+      graphNow: `M${gx(ply).toFixed(1)} 0V150`, graphDots: bad.map((i) => C(gx(i), Math.min(141, gy(i)), 5)).join(''),
+      first: () => go(0), prev: () => go(ply - 1), next: () => go(ply + 1), last: () => go(14), flip: () => this.setState({ flip: !s.flip }),
+      fen: `${rk.join('/')} ${ply % 2 ? 'b' : 'w'} ${ply >= 11 ? 'Q' : 'KQ'}kq - ${mv ? mv[7] : 0} ${Math.floor(ply / 2) + 1}`,
+      pgn: G.map((m, i) => (i % 2 ? '' : i / 2 + 1 + '. ') + m[0]).join(' ') + ' 0-1'
+    };
+  }
+}
+</script>
+</body>
+</html>

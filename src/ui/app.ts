@@ -207,6 +207,7 @@ async function main(root: HTMLElement) {
   review.onSideChange(you => {
     if (!shown) return;
     shown = { ...shown, you };
+    review.setPlayerRating(playerRating(shown.game, you, profile?.rating ?? null));
     void store.saveReview(shown);
   });
 

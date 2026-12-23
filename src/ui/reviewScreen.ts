@@ -25,6 +25,8 @@ export interface ReviewScreen {
   showRatings(ratings: TurnRating[]): void;
   showRatingError(message: string): void;
   onSideChange(cb: (you: Color | null) => void): void;
+  /** Replaces the rating used for Growth badges, e.g. once the side is known. */
+  setPlayerRating(rating: number | null): void;
 }
 
 const notation = (m: ReviewedMove) => `${Math.ceil(m.ply / 2)}${m.color === 'w' ? '.' : '...'} ${m.san}`;
@@ -221,6 +223,11 @@ export function createReviewScreen(onNewGame: () => void): ReviewScreen {
       progress.max = total;
       progress.value = done;
       progressText.textContent = `Reviewing positions: ${done} of ${total}`;
+    },
+    setPlayerRating(rating) {
+      playerRating = rating;
+      decorateMoves();
+      showSelected();
     },
     showReview(r, rating) {
       review = r;

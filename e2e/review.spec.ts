@@ -246,6 +246,15 @@ test('badges follow the side', async ({ page }) => {
   expect(await badges(page)).toEqual([]);
 });
 
+test('a side picked by hand uses the rating in the game file', async ({ page }) => {
+  test.setTimeout(360_000);
+  const tags = '[Site "https://lichess.org/abcd1234"]\n[WhiteElo "800"]\n[BlackElo "800"]\n';
+  await review(page, tags + fixture('opera.pgn'));
+  await expect(ratings(page)).toHaveCount(33, { timeout: 340_000 });
+  await page.getByRole('radio', { name: 'Morphy' }).check();
+  await expect.poll(async () => (await badges(page)).some(b => /^🌱 Growth/.test(b.text))).toBe(true);
+});
+
 test('New game during the rating pass stops it', async ({ page }) => {
   test.setTimeout(360_000);
   await review(page, fixture('opera.pgn'));

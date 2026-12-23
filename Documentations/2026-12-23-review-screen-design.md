@@ -151,7 +151,7 @@ The fact sentence always comes first and states the cost. The badge sentence exp
 
 ### Titles
 
-Each fact and fallback has a short title (the big text in the coach card), with variants: "This loses a knight", "Checkmate is coming", "A missed mate", "Fork!", "Free material". The handoff's playful titles ("You took the bait") need real understanding and are out of scope.
+Each fact and fallback has a short title (the big text in the coach card), with variants: "This loses a knight", "Checkmate is coming", "A missed mate", "Fork!", "Material won". The handoff's playful titles ("You took the bait") need real understanding and are out of scope.
 
 ## Your rating, without the gate
 

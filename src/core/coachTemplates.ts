@@ -76,7 +76,7 @@ export const TEMPLATES: Record<Situation, Variants> = {
     ],
   },
   materialMissed: {
-    titles: ['Free material', 'Missed material', 'A missed chance'],
+    titles: ['Missed material', 'A missed chance', 'Material was available'],
     texts: [
       '{Owner} missed a chance to win {thing} with {best}.',
       '{Owner} could have won {thing} with {best}.',
@@ -84,7 +84,7 @@ export const TEMPLATES: Record<Situation, Variants> = {
     ],
   },
   materialWon: {
-    titles: ['Free material', 'Material gained', 'Material won'],
+    titles: ['Material won', 'Material gained', 'Winning material'],
     texts: [
       'This wins {thing}.',
       'That picks up {thing}.',

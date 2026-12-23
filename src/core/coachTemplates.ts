@@ -1,0 +1,162 @@
+// Sentence data for the coach. Each variant states only what its fact states and uses the same
+// placeholders as the first variant of its situation. A situation with no titles never sets one.
+export type Situation =
+  | 'mateAllowed' | 'mateAllowedInOne' | 'mateMissed' | 'mateMissedInOne'
+  | 'forkAllowed' | 'fork' | 'materialLost' | 'materialMissed' | 'materialWon' | 'undefended'
+  | 'fallbackBad' | 'best' | 'excellent' | 'good' | 'great' | 'brilliant' | 'book'
+  | 'growthChance' | 'heroicChance' | 'growthFound' | 'heroicFound';
+
+export interface Variants { titles: string[]; texts: string[] }
+
+export const TEMPLATES: Record<Situation, Variants> = {
+  mateAllowed: {
+    titles: ['Checkmate is coming', 'Mate is coming', 'A forced mate'],
+    texts: [
+      'This allows checkmate in {n}.',
+      'That lets the opponent force checkmate in {n}.',
+      'This walks into checkmate in {n}.',
+      'After this, the opponent has checkmate in {n}.',
+    ],
+  },
+  mateAllowedInOne: {
+    titles: ['Checkmate is coming', 'Mate is coming', 'Checkmate next move'],
+    texts: [
+      'This allows {reply}, checkmate.',
+      'That allows checkmate with {reply}.',
+      'After this, {reply} is checkmate.',
+    ],
+  },
+  mateMissed: {
+    titles: ['A missed mate', 'Mate was there', 'Mate was available'],
+    texts: [
+      '{Owner} missed mate in {n}, starting with {best}.',
+      '{Owner} could have forced mate in {n} with {best}.',
+      '{Owner} had mate in {n}, starting with {best}, and missed it.',
+    ],
+  },
+  mateMissedInOne: {
+    titles: ['A missed mate', 'Mate was there', 'Mate was available'],
+    texts: [
+      '{Owner} missed mate with {best}.',
+      '{Owner} could have played {best}, checkmate.',
+      '{Owner} had checkmate with {best} and missed it.',
+    ],
+  },
+  forkAllowed: {
+    titles: ['Watch the fork', 'A fork is coming', 'This allows a fork'],
+    texts: [
+      'This lets {reply} fork {owners} {piece1} and {piece2}.',
+      '{reply} can now fork {owners} {piece1} and {piece2}.',
+      'This allows {reply}, a fork of {owners} {piece1} and {piece2}.',
+    ],
+  },
+  fork: {
+    titles: ['Fork!', 'A fork', 'Double attack'],
+    texts: [
+      'Fork! This attacks {others} {piece1} and {piece2}.',
+      'This forks {others} {piece1} and {piece2}.',
+      'A fork, attacking {others} {piece1} and {piece2} at once.',
+    ],
+  },
+  materialLost: {
+    titles: ['This loses {thing}', 'That drops {thing}', 'This gives up {thing}'],
+    texts: [
+      'This loses {thing}.',
+      'That drops {thing}.',
+      'This gives up {thing}.',
+      'This move costs {thing}.',
+    ],
+  },
+  undefended: {
+    titles: [],
+    texts: [
+      '{Owners} {piece} on {square} was not defended.',
+      '{Owners} {piece} on {square} had no defender.',
+      '{Owners} {piece} on {square} was left undefended.',
+    ],
+  },
+  materialMissed: {
+    titles: ['Free material', 'Missed material', 'A missed chance'],
+    texts: [
+      '{Owner} missed a chance to win {thing} with {best}.',
+      '{Owner} could have won {thing} with {best}.',
+      '{Owner} could have picked up {thing} with {best}.',
+    ],
+  },
+  materialWon: {
+    titles: ['Free material', 'Material gained', 'Material won'],
+    texts: [
+      'This wins {thing}.',
+      'That picks up {thing}.',
+      'This gains {thing}.',
+    ],
+  },
+  fallbackBad: {
+    titles: ['{Label}', '{Label}', '{Label}'],
+    texts: [
+      '{Label}. {best} was best.',
+      '{Label}. The best move was {best}.',
+      '{Label}. Better was {best}.',
+    ],
+  },
+  best: {
+    titles: ['Best move', 'The best move', 'Top choice'],
+    texts: ['The best move.', 'That is the best move.', 'The top move here.'],
+  },
+  excellent: {
+    titles: ['Excellent', 'Excellent move', 'Very strong'],
+    texts: ['Nearly the best move.', 'Almost the best move.', 'Very close to the best move.'],
+  },
+  good: {
+    titles: ['Good', 'Good move', 'A solid move'],
+    texts: ['A solid move.', 'A good move.', 'A reasonable choice.'],
+  },
+  great: {
+    titles: ['Great move', 'A great find', 'Great'],
+    texts: ['The only good move here.', 'Only this move holds up here.', 'Every other move was worse.'],
+  },
+  brilliant: {
+    titles: ['Brilliant', 'Brilliant move', 'A brilliant find'],
+    texts: ['A sound sacrifice.', 'A sacrifice that works.', 'This sacrifice holds up.'],
+  },
+  book: {
+    titles: ['Opening move', 'Book move', 'Opening theory'],
+    texts: [
+      'A known opening move.{opening}',
+      'Still in opening theory.{opening}',
+      'A standard opening move.{opening}',
+    ],
+  },
+  growthChance: {
+    titles: [],
+    texts: [
+      'The move that held, {best}, is above your level today. Worth learning.',
+      '{best} held here, and it is above your level today. Worth learning.',
+      '{best} was the move that held. It is above your level today, and worth learning.',
+    ],
+  },
+  heroicChance: {
+    titles: [],
+    texts: [
+      '{best} was very hard to find, even for a top grandmaster.',
+      'Even a top grandmaster would have struggled to find {best}.',
+      'Finding {best} was very hard, even for a top grandmaster.',
+    ],
+  },
+  growthFound: {
+    titles: [],
+    texts: [
+      'You found a move that players at your level usually miss.',
+      'Players at your level usually miss this move, and you found it.',
+      'This is a move that players at your level usually miss. You found it.',
+    ],
+  },
+  heroicFound: {
+    titles: [],
+    texts: [
+      'Few top grandmasters would have found this.',
+      'Not many top grandmasters would find this move.',
+      'Only a few top grandmasters would have found this.',
+    ],
+  },
+};

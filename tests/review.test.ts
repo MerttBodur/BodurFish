@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { Chess } from 'chess.js';
 import { parseGame } from '../src/core/pgn';
-import { reviewGame, type Evaluator } from '../src/core/review';
-import type { EvalCache, PositionEval } from '../src/core/types';
+import { isCurrentReview, REVIEW_VERSION, reviewGame, type Evaluator } from '../src/core/review';
+import type { EvalCache, GameReview, PositionEval } from '../src/core/types';
 import { EngineClient } from '../src/engine/engineClient';
 import { nodePort } from './support/nodePort';
 
@@ -28,6 +28,16 @@ function fakeEngine(onEvaluate: (fen: string) => void = () => {}): Evaluator & {
       onEvaluate(fen);
       const m = new Chess(fen).moves({ verbose: true })[0];
       return { depth: 20, bestDepth: 20, lines: [{ move: m.lan, score: { type: 'cp', value: 0 }, pv: [m.lan] }] };
+    },
+  };
+}
+
+// Like fakeEngine, but every position scores +50 centipawns for the side to move.
+function fiftyEngine(): Evaluator {
+  return {
+    async evaluate(fen) {
+      const m = new Chess(fen).moves({ verbose: true })[0];
+      return { depth: 20, bestDepth: 20, lines: [{ move: m.lan, score: { type: 'cp', value: 50 }, pv: [m.lan] }] };
     },
   };
 }
@@ -113,4 +123,24 @@ test('book ends for good', async () => {
   expect(r.moves[0].label).toBe('Book');
   expect(r.moves[2].label).not.toBe('Book');
   expect(r.moves[4].label).not.toBe('Book'); // the 1. e4 position again, but the game already left the book
+});
+
+test('each move keeps the engine lines and the score after it, from White\'s side', async () => {
+  const r = await reviewGame(parseGame(fixture('special-moves.pgn')), { engine: fiftyEngine(), cache: memoryCache() }, () => {}, signal());
+  expect(r.version).toBe(REVIEW_VERSION);
+  expect(r.startEval).toEqual({ type: 'cp', value: 50 });
+  expect(r.moves[0].evalAfter).toEqual({ type: 'cp', value: -50 });  // Black to move after 1. e4
+  expect(r.moves[1].evalAfter).toEqual({ type: 'cp', value: 50 });
+  expect(r.moves[0].bestLine[0]).toBe(new Chess(r.moves[0].fenBefore).moves({ verbose: true })[0].lan);
+  expect(r.moves[0].lineAfter.length).toBeGreaterThan(0);
+});
+
+test('a move that ends the game has no score and no line after it', async () => {
+  const r = await reviewGame(parseGame('1. f3 e5 2. g4 Qh4# 0-1'), { engine: fakeEngine(), cache: memoryCache() }, () => {}, signal());
+  expect(r.moves[3]).toMatchObject({ evalAfter: null, lineAfter: [] });
+});
+
+test('isCurrentReview tells old saved reviews apart', () => {
+  expect(isCurrentReview({ version: REVIEW_VERSION } as GameReview)).toBe(true);
+  expect(isCurrentReview({} as GameReview)).toBe(false);
 });

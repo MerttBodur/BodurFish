@@ -36,6 +36,9 @@ export interface ReviewedMove extends ParsedMove {
   before: number;
   after: number;
   bestSan: string;        // the engine's best move
+  evalAfter: Score | null; // White's view after the move; null when the game is over
+  lineAfter: string[];    // UCI pv from fenAfter; [] when the game is over
+  bestLine: string[];     // UCI pv from fenBefore, starting with the best move
 }
 export interface GameReview {
   game: ParsedGame;
@@ -44,6 +47,8 @@ export interface GameReview {
   accuracy: { w: number | null; b: number | null };
   engineId: string;
   createdAt: number;
+  version?: number;         // review format; older saved reviews lack it
+  startEval?: Score;        // White's view, the starting position
   ratings?: TurnRating[];   // one per move
   you?: Color | null;
 }

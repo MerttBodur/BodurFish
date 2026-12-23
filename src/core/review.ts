@@ -4,7 +4,7 @@ import { labelMove } from './labels';
 import { isBookPosition, nameGame, positionKey } from './openings';
 import { offersPiece } from './sacrifice';
 import { expectedPoints, gameAccuracy, moveLoss } from './score';
-import type { EngineLine, EvalCache, GameReview, ParsedGame, PositionEval, ReviewedMove } from './types';
+import type { EngineLine, EvalCache, GameReview, ParsedGame, PositionEval, ReviewedMove, Score } from './types';
 
 export interface Evaluator { evaluate(fen: string, signal?: AbortSignal, searchMoves?: readonly string[]): Promise<PositionEval> }
 
@@ -24,15 +24,25 @@ export async function evaluateCached(fen: string, deps: { engine: Evaluator; cac
   return ev;
 }
 
-// Expected points for the side to move, and the engine's lines (none when the game is over).
-interface Scored { points: number; lines: EngineLine[] }
+export const REVIEW_VERSION = 2;
+export const isCurrentReview = (r: GameReview): boolean => r.version === REVIEW_VERSION;
+
+// Expected points for the side to move, the engine's lines (none when the game is over),
+// and the best line's score from White's view (null when the game is over).
+interface Scored { points: number; lines: EngineLine[]; whiteScore: Score | null }
+
+const toWhiteView = (score: Score, fen: string): Score =>
+  fen.split(' ')[1] === 'b' ? { type: score.type, value: -score.value } : score;
 
 async function scorePosition(fen: string, deps: { engine: Evaluator; cache: EvalCache }, signal: AbortSignal): Promise<Scored> {
   const c = new Chess(fen);
-  if (c.moves().length === 0) return { points: c.inCheck() ? 0 : 0.5, lines: [] };
+  if (c.moves().length === 0) return { points: c.inCheck() ? 0 : 0.5, lines: [], whiteScore: null };
   const ev = await evaluateCached(fen, deps, signal);
-  return { points: expectedPoints(ev.lines[0].score), lines: ev.lines };
+  return { points: expectedPoints(ev.lines[0].score), lines: ev.lines, whiteScore: toWhiteView(ev.lines[0].score, fen) };
 }
+
+const engineData = (lines: EngineLine[], next: Scored) =>
+  ({ evalAfter: next.whiteScore, lineAfter: next.lines[0]?.pv ?? [], bestLine: lines[0].pv });
 
 export async function reviewGame(game: ParsedGame, deps: { engine: Evaluator; cache: EvalCache },
   onProgress: (done: number, total: number) => void, signal: AbortSignal): Promise<GameReview> {
@@ -65,7 +75,7 @@ export async function reviewGame(game: ParsedGame, deps: { engine: Evaluator; ca
     });
     const best = lines[0].move;
     const bestSan = new Chess(move.fenBefore).move({ from: best.slice(0, 2), to: best.slice(2, 4), promotion: best[4] }).san;
-    moves.push({ ...move, label, loss, before, after, bestSan });
+    moves.push({ ...move, label, loss, before, after, bestSan, ...engineData(lines, positions[i + 1]) });
   });
 
   const whitePoints = positions.map((p, i) => (i % 2 === 0 ? p.points : 1 - p.points));
@@ -76,5 +86,7 @@ export async function reviewGame(game: ParsedGame, deps: { engine: Evaluator; ca
     accuracy: gameAccuracy(whitePoints, moves.map(m => m.loss)),
     engineId: ENGINE_ID,
     createdAt: Date.now(),
+    version: REVIEW_VERSION,
+    startEval: positions[0].whiteScore ?? undefined,
   };
 }

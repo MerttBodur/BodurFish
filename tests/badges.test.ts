@@ -10,7 +10,7 @@ const opera = parseGame(fixture('opera.pgn'));
 const turn = (o: Partial<TurnRating> = {}): TurnRating =>
   ({ rating: { level: 1840 }, found: false, missCost: 0.15, heroic: false, ...o });
 const move = (o: Partial<ReviewedMove> = {}): ReviewedMove =>
-  ({ ...opera.moves[0], label: 'Mistake', loss: 0.2, before: 0.5, after: 0.3, bestSan: 'e4', ...o });
+  ({ ...opera.moves[0], label: 'Mistake', loss: 0.2, before: 0.5, after: 0.3, bestSan: 'e4', evalAfter: null, lineAfter: [], bestLine: [], ...o });
 
 test.each([
   ['Growth chance', {}, {}, 1500],

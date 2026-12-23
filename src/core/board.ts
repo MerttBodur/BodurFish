@@ -1,0 +1,107 @@
+import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
+
+export type PieceName = 'king' | 'queen' | 'rook' | 'bishop' | 'knight' | 'pawn';
+/** What was lost or won. */
+export type Thing = Exclude<PieceName, 'king'> | 'material';
+
+export const VALUES: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+
+const NAMES: Record<PieceSymbol, PieceName> = {
+  p: 'pawn',
+  n: 'knight',
+  b: 'bishop',
+  r: 'rook',
+  q: 'queen',
+  k: 'king',
+};
+
+const QUIET_PLIES = 6;
+const MAX_PLIES = 10;
+
+export interface Played {
+  fen: string;
+  /** Number of moves played. */
+  plies: number;
+  captured: { color: Color; piece: PieceSymbol; square: Square }[];
+}
+
+export function pieceName(p: PieceSymbol): PieceName {
+  return NAMES[p];
+}
+
+function parseUci(uci: string): { from: Square; to: Square; promotion?: string } {
+  return {
+    from: uci.slice(0, 2) as Square,
+    to: uci.slice(2, 4) as Square,
+    promotion: uci.length > 4 ? uci[4] : undefined,
+  };
+}
+
+function tryMove(chess: Chess, uci: string) {
+  try {
+    return chess.move(parseUci(uci));
+  } catch {
+    return null;
+  }
+}
+
+export function uciToSan(fen: string, uci: string): string | null {
+  return tryMove(new Chess(fen), uci)?.san ?? null;
+}
+
+export function lineToSan(fen: string, line: readonly string[], max: number): string[] {
+  const chess = new Chess(fen);
+  const sans: string[] = [];
+  for (const uci of line.slice(0, max)) {
+    const move = tryMove(chess, uci);
+    if (!move) break;
+    sans.push(move.san);
+  }
+  return sans;
+}
+
+export function materialBalance(fen: string, color: Color): number {
+  let balance = 0;
+  for (const row of new Chess(fen).board()) {
+    for (const piece of row) {
+      if (piece) balance += piece.color === color ? VALUES[piece.type] : -VALUES[piece.type];
+    }
+  }
+  return balance;
+}
+
+/** The square of the captured piece (the pawn sits beside the destination for en passant). */
+function capturedSquare(to: Square, flags: string, mover: Color): Square {
+  if (!flags.includes('e')) return to;
+  const rank = Number(to[1]) + (mover === 'w' ? -1 : 1);
+  return `${to[0]}${rank}` as Square;
+}
+
+export function playQuiet(fen: string, line: readonly string[]): Played | null {
+  const chess = new Chess(fen);
+  const captured: Played['captured'] = [];
+  let plies = 0;
+  let lastWasCapture = false;
+  for (const uci of line) {
+    if (plies >= MAX_PLIES || (plies >= QUIET_PLIES && !lastWasCapture)) break;
+    const move = tryMove(chess, uci);
+    if (!move) return null;
+    plies += 1;
+    lastWasCapture = move.captured !== undefined;
+    if (move.captured) {
+      captured.push({
+        color: move.color === 'w' ? 'b' : 'w',
+        piece: move.captured,
+        square: capturedSquare(move.to, move.flags, move.color),
+      });
+    }
+  }
+  return { fen: chess.fen(), plies, captured };
+}
+
+export function nameThing(captured: readonly PieceSymbol[], net: number): Thing {
+  const fits = captured.filter((p) => VALUES[p] <= net && VALUES[p] > 0);
+  const biggest = fits.reduce<PieceSymbol | null>((a, p) => (a === null || VALUES[p] > VALUES[a] ? p : a), null);
+  if (biggest && !(biggest === 'p' && net >= 2)) return pieceName(biggest) as Thing;
+  return net === 1 ? 'pawn' : 'material';
+}

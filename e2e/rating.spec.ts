@@ -22,14 +22,17 @@ test.beforeEach(async ({ page }) => {
   await page.goto('./');
 });
 
-test('a first visit asks for a rating, and it stays after a reload', async ({ page }) => {
-  await expect(page.getByRole('heading', { name: 'Your rating' })).toBeVisible();
-  await expect(page.getByLabel('Paste a PGN')).toBeHidden();
+const openForm = (page: Page) => page.getByRole('button', { name: 'Set', exact: true }).click();
+
+test('a first visit opens on Review a game', async ({ page }) => {
+  await expect(page.getByLabel('Paste a PGN')).toBeVisible();
+  await expect(page.getByText('Your rating: not set')).toBeVisible();
+  await openForm(page);
   await page.getByLabel('Or pick a level').selectOption({ label: 'Club player' });
   await page.getByRole('button', { name: 'Use this level' }).click();
   await expect(ratingField(page)).toHaveValue('1700');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByLabel('Paste a PGN')).toBeVisible();
+  await expect(page.getByText('Your rating: 1700')).toBeVisible();
   await page.reload();
   await expect(page.getByText('Your rating: 1700')).toBeVisible();
   await page.getByRole('button', { name: 'Change' }).click();
@@ -38,6 +41,7 @@ test('a first visit asks for a rating, and it stays after a reload', async ({ pa
 
 test('the Lichess name fills in the blitz rating', async ({ page }) => {
   await mockLichess(page, user({ rating: 1834, games: 120 }));
+  await openForm(page);
   await page.getByLabel('Lichess name').fill('somebody');
   await page.getByRole('button', { name: 'Use my Lichess rating' }).click();
   await expect(ratingField(page)).toHaveValue('1834');
@@ -45,6 +49,7 @@ test('the Lichess name fills in the blitz rating', async ({ page }) => {
 
 test('the Chess.com suggestion is converted', async ({ page }) => {
   await mockChesscom(page, 1000);
+  await openForm(page);
   await page.getByLabel('Chess.com name').fill('somebody');
   await page.getByRole('button', { name: 'Suggest from Chess.com' }).click();
   await expect(ratingField(page)).toHaveValue('1425');
@@ -52,6 +57,7 @@ test('the Chess.com suggestion is converted', async ({ page }) => {
 
 test('a failed lookup explains itself and the level picker still works', async ({ page }) => {
   await mockLichess(page, user());
+  await openForm(page);
   await page.getByLabel('Lichess name').fill('nobody');
   await page.getByRole('button', { name: 'Use my Lichess rating' }).click();
   await expect(page.getByText('"nobody" has no blitz rating on Lichess.')).toBeVisible();
@@ -62,12 +68,13 @@ test('a failed lookup explains itself and the level picker still works', async (
 });
 
 test('a rating out of range is refused', async ({ page }) => {
+  await openForm(page);
   await ratingField(page).fill('5000');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Enter a whole number from 400 to 3300.')).toBeVisible();
-  await expect(page.getByLabel('Paste a PGN')).toBeHidden();
+  await expect(page.getByLabel('Paste a PGN')).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Your rating' })).toBeVisible();
+  await expect(page.getByText('Your rating: not set')).toBeVisible();
 });
 
 test('a name found with Find games survives changing the rating', async ({ page }) => {
@@ -76,6 +83,7 @@ test('a name found with Find games survives changing the rating', async ({ page 
     body: '[White "magnus"]\n[Black "Bob"]\n[Date "2024.01.02"]\n[Result "1-0"]\n\n1. e4 e5 1-0\n\n'
       + '[White "Cat"]\n[Black "magnus"]\n[Date "2024.01.03"]\n[Result "0-1"]\n\n1. d4 d5 0-1\n',
   }));
+  await openForm(page);
   await ratingField(page).fill('1700');
   await page.getByRole('button', { name: 'Save' }).click();
   await page.getByLabel('Player name').fill('magnus');

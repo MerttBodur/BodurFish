@@ -26,7 +26,7 @@ const RATING = /^(≤600|\d{3,4}|2600\+|2900\+)$/;
 const RATING_SENTENCE = /Move rating (\d{3,4}: about half of players rated \d{3,4} find a good move here|600 or less: almost every player finds a good move here|2600\+: very hard, but a super GM would probably find it|2900\+: a super GM would probably miss it)\./;
 const ratingProgress = (page: Page) => page.getByText(/^Finding move ratings… \d+ of \d+$/);
 
-type SavedReview = { game: { white: string }; ratings?: unknown[]; you?: string | null };
+type SavedReview = { game: { white: string }; ratings?: unknown[]; you?: string | null; version?: number };
 
 // Reads the saved reviews straight from the site's IndexedDB.
 const savedReviews = (page: Page) => page.evaluate(() => new Promise<SavedReview[]>((resolve, reject) => {
@@ -57,21 +57,32 @@ const removeSavedRatings = (page: Page) => page.evaluate(() => new Promise<void>
   };
 }));
 
+// Makes the saved review look like one from before versions: no version, and the side set.
+const makeOld = (page: Page, you: string) => page.evaluate(y => new Promise<void>((resolve, reject) => {
+  const open = indexedDB.open('bodurfish');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const tx = open.result.transaction('reviews', 'readwrite');
+    const cursor = tx.objectStore('reviews').openCursor();
+    cursor.onsuccess = () => {
+      const c = cursor.result;
+      if (!c) return;
+      const { version: _, ...rest } = c.value;
+      c.update({ ...rest, you: y });
+      c.continue();
+    };
+    tx.oncomplete = () => { open.result.close(); resolve(); };
+    tx.onerror = () => reject(tx.error);
+  };
+}), you);
+
 // Plies (1 = White's first move) whose move shows a badge, with the badge text.
 const badges = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-ply]')]
   .filter(b => b.querySelector('.badge'))
   .map(b => ({ ply: Number(b.dataset.ply), text: b.querySelector('.badge')!.textContent ?? '' })));
 
-// The load screen shows only the rating panel until a rating is saved.
-async function saveRating(page: Page) {
-  await page.getByLabel('Rating (Lichess blitz)', { exact: true }).fill('800');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByLabel('Paste a PGN')).toBeVisible();
-}
-
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
-  await saveRating(page);
 });
 
 test('reviews a pasted game', async ({ page }) => {
@@ -172,6 +183,21 @@ test('a finished review reopens after a page reload without running the engine',
   expect(engineRequests).toBe(0);
 });
 
+test('a review saved before this version is reviewed again and keeps its side', async ({ page }) => {
+  test.setTimeout(240_000);
+  await review(page, SHORT);
+  await expect(ratings(page)).toHaveCount(4);
+  await expect.poll(async () => (await savedReviews(page))[0]?.ratings?.length).toBe(4);
+  await makeOld(page, 'b');
+
+  await page.reload();
+  await page.locator('.reviews li', { hasText: 'Ann vs Bob' }).getByRole('button', { name: 'Open' }).click();
+  await expect(page.getByRole('progressbar')).toBeVisible();
+  await expect(moves(page)).toHaveCount(4);
+  await expect.poll(async () => (await savedReviews(page))[0]?.version).toBe(2);
+  expect((await savedReviews(page))[0]?.you).toBe('b');
+});
+
 test('ratings appear after the labels', async ({ page }) => {
   test.setTimeout(360_000);
   await review(page, fixture('opera.pgn'));
@@ -191,6 +217,9 @@ test('ratings appear after the labels', async ({ page }) => {
 
 test('badges follow the side', async ({ page }) => {
   test.setTimeout(360_000);
+  await page.getByRole('button', { name: 'Set', exact: true }).click();   // Growth badges need a rating
+  await page.getByLabel('Rating (Lichess blitz)', { exact: true }).fill('800');
+  await page.getByRole('button', { name: 'Save' }).click();
   await review(page, fixture('opera.pgn'));
   await expect(ratings(page)).toHaveCount(33, { timeout: 340_000 });
   const hint = page.getByText('Choose your side to see badges.');

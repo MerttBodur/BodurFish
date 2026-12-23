@@ -20,7 +20,7 @@ export interface ReviewScreen {
   readonly element: HTMLElement;
   showProgress(game: ParsedGame): void;
   setProgress(done: number, total: number): void;
-  showReview(review: GameReview, playerRating: number): void;
+  showReview(review: GameReview, playerRating: number | null): void;
   setRatingProgress(done: number, total: number): void;
   showRatings(ratings: TurnRating[]): void;
   showRatingError(message: string): void;
@@ -97,7 +97,7 @@ export function createReviewScreen(onNewGame: () => void): ReviewScreen {
   let review: GameReview | null = null;
   let ratings: readonly TurnRating[] | null = null;
   let you: Color | null = null;
-  let playerRating = 0;
+  let playerRating: number | null = null;
   let sideChanged: (you: Color | null) => void = () => {};
   let ply = 0;
   let moveButtons: HTMLButtonElement[] = [];

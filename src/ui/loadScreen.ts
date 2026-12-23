@@ -72,17 +72,17 @@ export function createLoadScreen(h: LoadHandlers): LoadScreen {
   const usual = el('div', {}, error, pastePanel, findForm, gamesPanel, reviewsPanel);
   const element = el('section', { className: 'load-screen' }, ratingSlot, usual);
 
-  // The rating panel alone until a rating is saved; after that a one-line summary with Change.
-  function showRating(profile: Profile | null, editing = profile === null) {
-    usual.hidden = profile === null;
+  // A one-line summary with Set or Change; either opens the form in place, and saving returns to the line.
+  function showRating(profile: Profile | null, editing = false) {
     if (editing) {
       const form = createRatingForm(profile, saved => { h.onSaveProfile(saved); showRating(saved); });
       ratingSlot.replaceChildren(form.element);
       return;
     }
-    const change = el('button', { type: 'button', className: 'secondary' }, 'Change');
-    change.addEventListener('click', () => showRating(profile, true));
-    ratingSlot.replaceChildren(el('p', { className: 'rating-line' }, `Your rating: ${profile?.rating} \u00b7 `, change));
+    const open = el('button', { type: 'button', className: 'secondary' }, profile ? 'Change' : 'Set');
+    open.addEventListener('click', () => showRating(profile, true));
+    ratingSlot.replaceChildren(el('p', { className: 'rating-line' },
+      `Your rating: ${profile ? profile.rating : 'not set'} \u00b7 `, open));
   }
 
   let games: GameSummary[] = [];

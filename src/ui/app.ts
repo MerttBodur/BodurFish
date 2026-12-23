@@ -3,7 +3,8 @@ import { guessSide } from '../core/badges';
 import { SourceError, recentGames } from '../core/gameSources';
 import { GameError, MAX_FILE_BYTES, listGames, parseGame } from '../core/pgn';
 import { rateGame } from '../core/rateGame';
-import { reviewGame } from '../core/review';
+import { playerRating } from '../core/playerRating';
+import { isCurrentReview, reviewGame } from '../core/review';
 import type { Color, GameReview, ParsedGame } from '../core/types';
 import { EngineClient, EngineError } from '../engine/engineClient';
 import { workerPort } from '../engine/workerPort';
@@ -90,12 +91,15 @@ async function main(root: HTMLElement) {
     load.showError(messageOf(e));
   };
 
-  const sideOf = (r: GameReview): Color | null => (r.you !== undefined ? r.you
-    : guessSide(r.game, [...(profile?.names ?? []), ...(lastPlayer ? [lastPlayer] : [])]));
+  // undefined: not known yet. null: the player chose Neither.
+  const sideOf = (r: GameReview): Color | null | undefined => {
+    if (r.you !== undefined) return r.you;
+    return guessSide(r.game, [...(profile?.names ?? []), ...(lastPlayer ? [lastPlayer] : [])]) ?? undefined;
+  };
   const show = (saved: GameReview) => {
     shown = saved;
-    // The load screen offers games only once a rating is saved, so the profile is there.
-    review.showReview({ ...saved, you: sideOf(saved) }, profile!.rating);
+    const you = sideOf(saved);
+    review.showReview({ ...saved, you }, playerRating(saved.game, you ?? null, profile?.rating ?? null));
   };
   const begin = () => {
     running?.abort();
@@ -125,7 +129,7 @@ async function main(root: HTMLElement) {
     }
   }
 
-  async function startReview(game: ParsedGame) {
+  async function startReview(game: ParsedGame, you?: Color | null) {
     const controller = begin();
     const isCurrent = () => running === controller;
     showReviewScreen();
@@ -135,10 +139,11 @@ async function main(root: HTMLElement) {
       const onProgress = (done: number, total: number) => { if (isCurrent()) review.setProgress(done, total); };
       const result = await reviewGame(game, { engine: client, cache: store.evals }, onProgress, controller.signal);
       if (!isCurrent()) return;
-      await store.saveReview(result);
+      const kept = you === undefined ? result : { ...result, you };
+      await store.saveReview(kept);
       if (!isCurrent()) return;
-      show(result);
-      void rate(result, controller);      // handles its own errors; the labels are already shown
+      show(kept);
+      void rate(kept, controller);      // handles its own errors; the labels are already shown
     } catch (e) {
       if (!isCurrent()) return;           // an older review that was replaced or stopped
       if (e instanceof EngineError) engine.drop();
@@ -178,6 +183,10 @@ async function main(root: HTMLElement) {
       try { void startReview(parseGame(summary.pgn)); } catch (e) { load.showError(messageOf(e)); }
     },
     onOpenReview(saved: GameReview) {
+      if (!isCurrentReview(saved)) {
+        void startReview(saved.game, saved.you);
+        return;
+      }
       running?.abort();
       running = null;
       showReviewScreen();
@@ -204,7 +213,7 @@ async function main(root: HTMLElement) {
   const notice = el('p', { className: 'notice', hidden: store.persistent }, 'Reviews cannot be saved in this browser window.');
   root.replaceChildren(
     el('header', {}, el('h1', {}, 'BodurFish'),
-      el('p', { className: 'tagline' }, 'Load a chess game and see every move labeled, with an accuracy score for both sides.')),
+      el('p', { className: 'tagline' }, 'Load a chess game and see where it turned, move by move.')),
     el('main', {}, notice, load.element, review.element),
     footer());
   load.showRating(profile);

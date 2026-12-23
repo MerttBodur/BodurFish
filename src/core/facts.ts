@@ -1,0 +1,152 @@
+// The one confirmed fact a coach comment states about a move. Every fact is checked by
+// playing the moves with chess.js; a fact that cannot be confirmed is dropped.
+import { Chess, type Square } from 'chess.js';
+import { lineToSan, materialBalance, nameThing, pieceName, playQuiet, uciToSan, type PieceName, type Played, type Thing } from './board';
+import { forkBy } from './fork';
+import type { Color, Label, ParsedMove, ReviewedMove, Score } from './types';
+
+export type Fact =
+  | { kind: 'mateAllowed'; n: number; reply: string | null }   // reply: SAN, only when n === 1
+  | { kind: 'mateMissed'; n: number; best: string }
+  | { kind: 'forkAllowed'; reply: string; targets: [PieceName, PieceName] }
+  | { kind: 'fork'; targets: [PieceName, PieceName] }
+  | { kind: 'materialLost'; thing: Thing; undefended: { piece: PieceName; square: Square } | null }
+  | { kind: 'materialMissed'; thing: Thing; best: string }
+  | { kind: 'materialWon'; thing: Thing };
+
+export const BAD_LABELS: ReadonlySet<Label> = new Set<Label>(['Inaccuracy', 'Mistake', 'Miss', 'Blunder']);
+
+type Captured = Played['captured'][number];
+type Check = (move: ReviewedMove, before: Score | null, prev: ParsedMove | undefined) => Fact | null;
+
+const opponent = (color: Color): Color => (color === 'w' ? 'b' : 'w');
+
+/** n when a White's-view score says `color` mates in n, else null. */
+function mateIn(score: Score | null, color: Color): number | null {
+  if (score?.type !== 'mate') return null;
+  const n = color === 'w' ? score.value : -score.value;
+  return n > 0 ? n : null;
+}
+
+/** The side to move in `fen` checkmates within its first `n` moves of `line`. */
+function deliversMate(fen: string, line: readonly string[], n: number): boolean {
+  const mateAt = lineToSan(fen, line, 2 * n - 1).findIndex((san) => san.endsWith('#'));
+  return mateAt >= 0 && mateAt % 2 === 0;
+}
+
+function playLine(fen: string, line: readonly string[]): Played | null {
+  return line.length === 0 ? null : playQuiet(fen, line);
+}
+
+/**
+ * Where material is counted from: before the move, or before the opponent's previous move
+ * when that move was a capture, so an ordinary recapture is an even trade. Also returns
+ * what was captured on the way to the position after the move.
+ */
+function startOf(move: ReviewedMove, prev: ParsedMove | undefined): { fen: string; captured: Captured[] } | null {
+  const back = prev?.captured ? prev : undefined;
+  const fen = back ? back.fenBefore : move.fenBefore;
+  const played = playQuiet(fen, back ? [back.uci, move.uci] : [move.uci]);
+  return played && { fen, captured: played.captured };
+}
+
+/**
+ * The mover's material change from the start to the end of lineAfter, the captures on the way
+ * to the position after the move, and the captures in lineAfter.
+ */
+function swing(move: ReviewedMove, prev: ParsedMove | undefined): { net: number; lead: Captured[]; line: Captured[] } | null {
+  const start = startOf(move, prev);
+  const end = playLine(move.fenAfter, move.lineAfter);
+  if (!start || !end) return null;
+  const net = materialBalance(end.fen, move.color) - materialBalance(start.fen, move.color);
+  return { net, lead: start.captured, line: end.captured };
+}
+
+function piecesOf(captured: readonly Captured[], color: Color) {
+  return captured.filter((c) => c.color === color).map((c) => c.piece);
+}
+
+const mateAllowed: Check = (move, before) => {
+  const them = opponent(move.color);
+  const n = mateIn(move.evalAfter, them);
+  if (n === null || mateIn(before, them) !== null) return null;
+  if (!deliversMate(move.fenAfter, move.lineAfter, n)) return null;
+  if (n !== 1) return { kind: 'mateAllowed', n, reply: null };
+  const reply = uciToSan(move.fenAfter, move.lineAfter[0]);
+  return reply ? { kind: 'mateAllowed', n, reply } : null;
+};
+
+const mateMissed: Check = (move, before) => {
+  const n = mateIn(before, move.color);
+  if (n === null || move.san.endsWith('#') || mateIn(move.evalAfter, move.color) !== null) return null;
+  if (!deliversMate(move.fenBefore, move.bestLine, n)) return null;
+  const best = uciToSan(move.fenBefore, move.bestLine[0]);
+  return best ? { kind: 'mateMissed', n, best } : null;
+};
+
+const forkAllowed: Check = (move) => {
+  const reply = move.lineAfter[0];
+  if (!reply) return null;
+  const fork = forkBy(move.fenAfter, reply);
+  const san = uciToSan(move.fenAfter, reply);
+  return fork && san ? { kind: 'forkAllowed', reply: san, targets: fork.targets } : null;
+};
+
+const forkMade: Check = (move) => {
+  const fork = forkBy(move.fenBefore, move.uci);
+  return fork && { kind: 'fork', targets: fork.targets };
+};
+
+/** The first capture in lineAfter, when it takes a mover piece that was attacked and undefended after the move. */
+function undefendedPiece(move: ReviewedMove, captured: readonly Captured[]): { piece: PieceName; square: Square } | null {
+  const first = captured[0];
+  if (!first || first.color !== move.color) return null;
+  const chess = new Chess(move.fenAfter);
+  const piece = chess.get(first.square);
+  if (!piece || piece.color !== move.color || piece.type !== first.piece) return null;
+  const isAttacked = chess.attackers(first.square, opponent(move.color)).length > 0;
+  const isDefended = chess.attackers(first.square, move.color).length > 0;
+  return isAttacked && !isDefended ? { piece: pieceName(first.piece), square: first.square } : null;
+}
+
+const materialLost: Check = (move, _before, prev) => {
+  const change = swing(move, prev);
+  if (!change || -change.net < 1) return null;
+  const lost = piecesOf([...change.lead, ...change.line], move.color);
+  return { kind: 'materialLost', thing: nameThing(lost, -change.net), undefended: undefendedPiece(move, change.line) };
+};
+
+const materialMissed: Check = (move, _before, prev) => {
+  const start = startOf(move, prev);
+  const best = playLine(move.fenBefore, move.bestLine);
+  const played = playQuiet(move.fenBefore, [move.uci, ...move.lineAfter]);
+  const bestSan = move.bestLine.length > 0 ? uciToSan(move.fenBefore, move.bestLine[0]) : null;
+  if (!start || !best || !played || !bestSan) return null;
+  const balance = (fen: string) => materialBalance(fen, move.color);
+  const gain = balance(best.fen) - balance(start.fen);
+  if (balance(best.fen) - balance(played.fen) < 1 || gain < 1) return null;
+  return { kind: 'materialMissed', thing: nameThing(piecesOf(best.captured, opponent(move.color)), gain), best: bestSan };
+};
+
+const materialWon: Check = (move, _before, prev) => {
+  const change = swing(move, prev);
+  if (!change || change.net < 1) return null;
+  const won = piecesOf([...change.lead, ...change.line], opponent(move.color));
+  return { kind: 'materialWon', thing: nameThing(won, change.net) };
+};
+
+const BAD_CHECKS: readonly Check[] = [mateAllowed, mateMissed, forkAllowed, materialLost, materialMissed];
+const GOOD_CHECKS: readonly Check[] = [forkMade, materialWon];
+
+/**
+ * The one confirmed fact about `move`, or null. `before` is the White's-view score before the
+ * move; `prev` is the previous move. Bad labels get only bad facts, other labels only good ones.
+ */
+export function findFact(move: ReviewedMove, before: Score | null, prev: ParsedMove | undefined): Fact | null {
+  const checks = BAD_LABELS.has(move.label) ? BAD_CHECKS : GOOD_CHECKS;
+  for (const check of checks) {
+    const fact = check(move, before, prev);
+    if (fact) return fact;
+  }
+  return null;
+}

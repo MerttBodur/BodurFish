@@ -35,6 +35,8 @@ function readTags(pgn: string): Record<string, string> {
   return tags;
 }
 
+const readElo = (tag?: string) => (tag && /^\d+$/.test(tag) ? Number(tag) : undefined);
+
 function summarize(pgn: string): GameSummary {
   const t = readTags(pgn);
   const result = t.Result ?? /(1-0|0-1|1\/2-1\/2|\*)\s*$/.exec(pgn)?.[1] ?? '*';
@@ -89,5 +91,11 @@ export function parseGame(pgn: string): ParsedGame {
     fenAfter: m.after,
     captured: m.captured !== undefined,
   }));
-  return { id: [white, black, date, moves.map(m => m.uci).join(' ')].join('|'), white, black, date, result, moves };
+  const site = tags.Site || undefined;
+  const whiteElo = readElo(tags.WhiteElo);
+  const blackElo = readElo(tags.BlackElo);
+  return {
+    id: [white, black, date, moves.map(m => m.uci).join(' ')].join('|'), white, black, date, result, moves,
+    ...(site && { site }), ...(whiteElo && { whiteElo }), ...(blackElo && { blackElo }),
+  };
 }

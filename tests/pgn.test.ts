@@ -61,3 +61,9 @@ test('a Lichess "From Position" game is judged by its FEN', () => {
 test('the game list takes the result from the moves when there is no Result tag', () => {
   expect(listGames('[White "A"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0')[0].result).toBe('1-0');
 });
+
+test('keeps the site and both ratings', () => {
+  const g = parseGame('[Site "https://lichess.org/abc"]\n[WhiteElo "1840"]\n[BlackElo "?"]\n\n1. e4 *');
+  expect(g).toMatchObject({ site: 'https://lichess.org/abc', whiteElo: 1840 });
+  expect(g.blackElo).toBeUndefined();
+});

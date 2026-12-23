@@ -8,10 +8,10 @@ export const MIN_MISS_COST = 0.05;
 export const GROWTH_MAX_PLAYER = 2500;
 
 /** The caller passes only the player's own moves. */
-export function badgeFor(move: ReviewedMove, turn: TurnRating, playerRating: number): Badge | null {
+export function badgeFor(move: ReviewedMove, turn: TurnRating, playerRating: number | null): Badge | null {
   if (move.label === 'Book' || turn.missCost < MIN_MISS_COST) return null;
   if (turn.heroic) return { kind: 'Heroic', found: turn.found };
-  const isGrowth = playerRating <= GROWTH_MAX_PLAYER
+  const isGrowth = playerRating !== null && playerRating <= GROWTH_MAX_PLAYER
     && ratingValue(turn.rating) >= playerRating + GROWTH_GAP;
   return isGrowth ? { kind: 'Growth', found: turn.found } : null;
 }

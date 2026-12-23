@@ -17,6 +17,9 @@ export interface ParsedGame {
   date: string;
   result: string;
   moves: ParsedMove[];
+  site?: string;          // the Site tag
+  whiteElo?: number;      // only when the tag is a whole number
+  blackElo?: number;
 }
 export interface GameSummary { white: string; black: string; date: string; result: string; pgn: string }
 

@@ -24,6 +24,8 @@ test.each([
   ['Heroic', { heroic: true, found: true, rating: { band: '2900+' } }, { label: 'Best' }, 1200],
   [null, { heroic: true, missCost: 0.04, rating: { band: '2900+' } }, {}, 1200],
   [null, {}, { label: 'Book' }, 1500],
+  ['Heroic chance', { heroic: true, rating: { band: '2900+' } }, {}, null],
+  [null, {}, {}, null],    // Growth needs a rating
 ] as const)('%s', (text, t, m, player) => {
   const b = badgeFor(move(m), turn(t), player);
   expect(b && badgeText(b)).toBe(text);

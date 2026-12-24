@@ -1,6 +1,6 @@
 # BodurFish: your own lines, the games list, ratings by game type, flip
 
-2026-12-24 · design, waiting for the owner's approval
+2026-12-24 · design, approved by the owner on 2026-12-24
 
 Points marked **(my call)** were filled in by the builder. Everything else was asked for or chosen by the owner.
 

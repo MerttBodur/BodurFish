@@ -1,7 +1,7 @@
 // What is worth saying about each move: what it does, what is wrong with it, and what the better move does.
 import type { Square } from 'chess.js';
 import { playAll, uciToSan } from './board';
-import { BAD_LABELS, gameFacts, type Fact } from './facts';
+import { BAD_LABELS, factAt, type Fact } from './facts';
 import { WEAK_REASONS, moveReasons, type MoveContext, type Reason } from './reasons';
 import type { GameReview, ParsedMove, ReviewedMove } from './types';
 
@@ -70,9 +70,14 @@ function explainMove(move: ReviewedMove, prev: ParsedMove | undefined, visited: 
   };
 }
 
-/** What to say about each move of the review. It depends on neither the player's side nor the ratings. */
+/** What to say about one move of the review. It depends on neither the player's side nor the ratings. */
+export function explainAt(review: GameReview, index: number): Explanation {
+  const { moves } = review;
+  const visited = new Set(moves.slice(0, index).map(({ uci }) => uci.slice(2, 4) as Square));
+  return explainMove(moves[index], moves[index - 1], visited, factAt(review, index));
+}
+
+/** What to say about each move of the review. */
 export function explainGame(review: GameReview): Explanation[] {
-  const facts = gameFacts(review);
-  const landings = review.moves.map(({ uci }) => uci.slice(2, 4) as Square);
-  return review.moves.map((move, i) => explainMove(move, review.moves[i - 1], new Set(landings.slice(0, i)), facts[i]));
+  return review.moves.map((_, i) => explainAt(review, i));
 }

@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import { expect, test } from 'vitest';
-import { coachGame as coachWith, startCoach } from '../src/core/coach';
+import { coachGame as coachWith, coachMoveAt, startCoach } from '../src/core/coach';
 import { TEMPLATES, type Situation } from '../src/core/coachTemplates';
 import { explainGame, type Explanation } from '../src/core/explain';
 import { gameFacts, type Fact } from '../src/core/facts';
@@ -287,4 +287,15 @@ test.each(Object.entries(FILLED))('every %s template is filled', (situation, { m
     for (const title of titles) expect(said.some((c) => filled(title).test(c.title)), title).toBe(true);
     for (const c of said) expect(`${c.tag}|${c.title}|${c.text}`).not.toMatch(/[{}]| {2}| [.,]|undefined|null/);
   }
+});
+
+test('one move on its own gets the same words each time, and no badge', () => {
+  // 4. Ng5 in the Italian Game.
+  const ng5 = moveFrom('r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', 'f3g5', 'Best', { ply: 7 });
+  const review = reviewOf('line', '*', [...Array.from({ length: 6 }, () => quietMove('Good')), ng5]);
+  const explanation = explainGame(review)[6];
+  const said = coachMoveAt(review, 6, explanation, 'w');
+  expect(said.tag).toBe('4. Ng5: best');
+  expect(said.text).not.toBe('');
+  expect(coachMoveAt(review, 6, explanation, 'w')).toEqual(said);
 });

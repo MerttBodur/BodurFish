@@ -100,10 +100,13 @@ export function lineBlocks(lines: Lines, from: number): LineBlock[] {
   return movesFrom(lines, { ply: from, line: null }).flatMap((first) => blocksOf(lines, first, 0));
 }
 
-/** The squares each piece can go to; empty when the game is over there. */
+/**
+ * The squares each piece can go to; empty when the game is over there: no legal move, or not enough
+ * material. The fifty-move mark does not end it, as a real game goes on until the draw is claimed.
+ */
 export function legalMoves(fen: string): Map<Square, Square[]> {
   const chess = new Chess(fen);
-  const moves = chess.isGameOver() ? [] : chess.moves({ verbose: true });
+  const moves = chess.isInsufficientMaterial() ? [] : chess.moves({ verbose: true });
   return new Map(moves.map(({ from }) =>
     [from, [...new Set(moves.filter((m) => m.from === from).map((m) => m.to))]]));
 }

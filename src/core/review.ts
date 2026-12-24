@@ -5,7 +5,9 @@ import { isBookPosition, nameGame, positionKey } from './openings';
 import { offersPiece } from './sacrifice';
 import { expectedPoints, gameAccuracy, moveLoss, round4 } from './score';
 import { setsProblem } from './tricky';
-import type { EngineLine, EvalCache, GameReview, ParsedGame, PositionEval, ReviewedMove, Score } from './types';
+import type {
+  EngineLine, EvalCache, GameReview, ParsedGame, ParsedMove, PositionEval, ReviewedMove, Score,
+} from './types';
 
 export interface Evaluator { evaluate(fen: string, signal?: AbortSignal, searchMoves?: readonly string[]): Promise<PositionEval> }
 
@@ -30,16 +32,22 @@ export const isCurrentReview = (r: GameReview): boolean => r.version === REVIEW_
 
 // Expected points for the side to move, the engine's lines (none when the game is over),
 // and the best line's score from White's view (null when the game is over).
-interface Scored { points: number; lines: EngineLine[]; whiteScore: Score | null }
+export interface Scored { points: number; lines: EngineLine[]; whiteScore: Score | null }
 
 const toWhiteView = (score: Score, fen: string): Score =>
   fen.split(' ')[1] === 'b' ? { type: score.type, value: -score.value } : score;
 
-async function scorePosition(fen: string, deps: { engine: Evaluator; cache: EvalCache }, signal: AbortSignal): Promise<Scored> {
+export const scoreFrom = (fen: string, ev: PositionEval): Scored =>
+  ({ points: expectedPoints(ev.lines[0].score), lines: ev.lines, whiteScore: toWhiteView(ev.lines[0].score, fen) });
+
+/** The score of a position with no legal move, which needs no engine; null while there is a move. */
+export function finishedScore(fen: string): Scored | null {
   const c = new Chess(fen);
-  if (c.moves().length === 0) return { points: c.inCheck() ? 0 : 0.5, lines: [], whiteScore: null };
-  const ev = await evaluateCached(fen, deps, signal);
-  return { points: expectedPoints(ev.lines[0].score), lines: ev.lines, whiteScore: toWhiteView(ev.lines[0].score, fen) };
+  return c.moves().length > 0 ? null : { points: c.inCheck() ? 0 : 0.5, lines: [], whiteScore: null };
+}
+
+async function scorePosition(fen: string, deps: { engine: Evaluator; cache: EvalCache }, signal: AbortSignal): Promise<Scored> {
+  return finishedScore(fen) ?? scoreFrom(fen, await evaluateCached(fen, deps, signal));
 }
 
 const engineData = (lines: EngineLine[], next: Scored) =>
@@ -48,6 +56,31 @@ const engineData = (lines: EngineLine[], next: Scored) =>
 // The side to move has one move that is clearly better than the rest.
 const hasOnlyMove = ({ points, lines }: Scored): boolean =>
   lines.length > 1 && round4(points - expectedPoints(lines[1].score)) >= ONLY_MOVE_GAP;
+
+/**
+ * The review of one move, of the game or of a line beside it. `before` and `after` score the positions
+ * around it, `prev` is the reviewed move before it, and `inBook` says the game has not left the book yet.
+ */
+export function judgeMove(move: ParsedMove, prev: ReviewedMove | undefined, before: Scored, after: Scored,
+  inBook: boolean): ReviewedMove {
+  const { points, lines } = before;
+  const afterPoints = 1 - after.points;
+  const loss = moveLoss(points, afterPoints, move.uci === lines[0].move);
+  const label = labelMove({
+    isBook: inBook,
+    offersPiece: offersPiece(move.fenBefore, move.uci),
+    isTricky: canBeTricky({ loss, after: afterPoints }) && hasOnlyMove(after)
+      && setsProblem(move.fenBefore, move.uci) && !setsProblem(move.fenBefore, lines[0].move),
+    isRecapture: !!prev?.captured && move.captured && prev.uci.slice(2, 4) === move.uci.slice(2, 4),
+    before: points, after: afterPoints, loss,
+    second: lines[1] ? expectedPoints(lines[1].score) : null,
+    opponentLoss: prev?.loss ?? 0,
+    beforeOpponentMove: prev ? 1 - prev.before : 0.5,
+  });
+  const best = lines[0].move;
+  const bestSan = new Chess(move.fenBefore).move({ from: best.slice(0, 2), to: best.slice(2, 4), promotion: best[4] }).san;
+  return { ...move, label, loss, before: points, after: afterPoints, bestSan, ...engineData(lines, after) };
+}
 
 export async function reviewGame(game: ParsedGame, deps: { engine: Evaluator; cache: EvalCache },
   onProgress: (done: number, total: number) => void, signal: AbortSignal): Promise<GameReview> {
@@ -64,25 +97,8 @@ export async function reviewGame(game: ParsedGame, deps: { engine: Evaluator; ca
   let inBook = true;
   const moves: ReviewedMove[] = [];
   game.moves.forEach((move, i) => {
-    const { points: before, lines } = positions[i];
-    const after = 1 - positions[i + 1].points;
-    const loss = moveLoss(before, after, move.uci === lines[0].move);
-    const prev = game.moves[i - 1];
     inBook &&= isBookPosition(move.fenAfter);
-    const label = labelMove({
-      isBook: inBook,
-      offersPiece: offersPiece(move.fenBefore, move.uci),
-      isTricky: canBeTricky({ loss, after }) && hasOnlyMove(positions[i + 1])
-        && setsProblem(move.fenBefore, move.uci) && !setsProblem(move.fenBefore, lines[0].move),
-      isRecapture: !!prev?.captured && move.captured && prev.uci.slice(2, 4) === move.uci.slice(2, 4),
-      before, after, loss,
-      second: lines[1] ? expectedPoints(lines[1].score) : null,
-      opponentLoss: i > 0 ? moves[i - 1].loss : 0,
-      beforeOpponentMove: i > 0 ? 1 - positions[i - 1].points : 0.5,
-    });
-    const best = lines[0].move;
-    const bestSan = new Chess(move.fenBefore).move({ from: best.slice(0, 2), to: best.slice(2, 4), promotion: best[4] }).san;
-    moves.push({ ...move, label, loss, before, after, bestSan, ...engineData(lines, positions[i + 1]) });
+    moves.push(judgeMove(move, moves[i - 1], positions[i], positions[i + 1], inBook));
   });
 
   const whitePoints = positions.map((p, i) => (i % 2 === 0 ? p.points : 1 - p.points));

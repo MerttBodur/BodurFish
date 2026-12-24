@@ -217,6 +217,14 @@ export function coachGame(review: GameReview, you: Color | null, badges: readonl
   return review.moves.map((move, i) => coachMove(move, explanations[i], badges[i] ?? null, voice));
 }
 
+/**
+ * The comment on one move, without a badge. It draws from fresh decks, so it is the same every time it is
+ * asked; a line's review has an id of its own, so its words differ from one line move to the next.
+ */
+export function coachMoveAt(review: GameReview, index: number, explanation: Explanation, you: Color | null): Coach {
+  return coachMove(review.moves[index], explanation, null, { you, draw: makeDraw(review.game.id) });
+}
+
 const RESULT_WORD: Record<string, Record<Color, string>> = {
   '1-0': { w: 'won', b: 'lost' },
   '0-1': { w: 'lost', b: 'won' },

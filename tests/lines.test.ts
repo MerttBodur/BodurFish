@@ -179,6 +179,11 @@ describe('legalMoves', () => {
     ['two bare kings', '7k/8/8/8/8/8/8/K7 w - - 0 1'],
   ])('is empty after %s', (_name, fen) => expect(legalMoves(fen).size).toBe(0));
 
+  // A real game may go on past the fifty-move mark until a draw is claimed.
+  test('still lists the moves at the fifty-move mark', () => {
+    expect(legalMoves('7k/8/8/8/8/8/R7/K7 w - - 100 80').get('a2')).toContain('a8');
+  });
+
   test('lists castling as the move of the king', () => {
     expect(legalMoves(game.moves[5].fenAfter).get('e1')).toContain('g1');
   });

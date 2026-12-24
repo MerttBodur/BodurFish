@@ -1,8 +1,9 @@
 import { Chess } from 'chess.js';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { explainGame, type Explanation } from '../src/core/explain';
+import { explainAt, explainGame, type Explanation } from '../src/core/explain';
 import { parseGame } from '../src/core/pgn';
+import { reviewGame } from '../src/core/review';
 import type { GameReview, ParsedMove, ReviewedMove } from '../src/core/types';
 
 const GAME = parseGame(readFileSync('tests/fixtures/amateur/lichess-7rzcutsf.pgn', 'utf8'));
@@ -116,4 +117,18 @@ test('a missed mate already names the best move', () => {
     game: GAME, opening: null, moves: [before, missed], accuracy: { w: null, b: null }, engineId: 'test', createdAt: 0,
   };
   expect(explainGame(review)[1]).toMatchObject({ fact: { kind: 'mateMissed' }, better: [] });
+});
+
+test('explainAt says of every move what explainGame says of it', async () => {
+  const evaluate = async (fen: string) => {
+    const lines = new Chess(fen).moves({ verbose: true }).slice(0, 2)
+      .map((m, i) => ({ move: m.lan, score: { type: 'cp' as const, value: ((fen.length % 7) - 3) * 60 - i * 90 }, pv: [m.lan] }));
+    return { depth: 20, bestDepth: 20, lines };
+  };
+  const cache = { get: async () => undefined, put: async () => {} };
+  const review = await reviewGame(parseGame(readFileSync('tests/fixtures/opera.pgn', 'utf8')),
+    { engine: { evaluate }, cache }, () => {}, new AbortController().signal);
+  const all = explainGame(review);
+  expect(all).toHaveLength(33);
+  all.forEach((explanation, i) => expect(explainAt(review, i)).toEqual(explanation));
 });

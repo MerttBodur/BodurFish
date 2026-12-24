@@ -216,7 +216,12 @@ export function findFact(move: ReviewedMove, before: Score | null, prev: ParsedM
   return null;
 }
 
-/** The fact about each move of the review. They depend on neither the player's side nor the ratings. */
-export function gameFacts({ moves, startEval }: GameReview): (Fact | null)[] {
-  return moves.map((move, i) => findFact(move, (i === 0 ? startEval : moves[i - 1].evalAfter) ?? null, moves[i - 1]));
+/** The fact about one move of the review. It depends on neither the player's side nor the ratings. */
+export function factAt({ moves, startEval }: GameReview, index: number): Fact | null {
+  return findFact(moves[index], (index === 0 ? startEval : moves[index - 1].evalAfter) ?? null, moves[index - 1]);
+}
+
+/** The fact about each move of the review. */
+export function gameFacts(review: GameReview): (Fact | null)[] {
+  return review.moves.map((_, i) => factAt(review, i));
 }

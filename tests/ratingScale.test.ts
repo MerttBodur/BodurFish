@@ -1,14 +1,11 @@
 import { expect, test } from 'vitest';
-import { LEVEL_CHOICES, MAX_RATING, MIN_RATING, isValidRating, scaleOf, toLichessBlitz } from '../src/core/ratingScale';
+import { MAX_RATING, MIN_RATING, isValidRating, scaleOf, toLichessBlitz } from '../src/core/ratingScale';
 
 test.each([
   ['chesscomBlitz', 1000, 1425],
   ['chesscomBlitz', 1050, 1458],
   ['chesscomBlitz', 400, 990],
   ['chesscomBlitz', 3100, 2845],
-  ['fide', 1800, 1850],
-  ['fide', 1500, 1455],
-  ['fide', 2485, 2745],
 ] as const)('%s %i converts to %i', (scale, rating, expected) => {
   expect(toLichessBlitz(scale, rating)).toBe(expected);
 });
@@ -24,7 +21,7 @@ test.each([
 
 test('the result is limited to the allowed range', () => {
   expect(toLichessBlitz('chesscomBlitz', -500)).toBe(MIN_RATING);
-  expect(toLichessBlitz('fide', 9000)).toBe(MAX_RATING);
+  expect(toLichessBlitz('chesscomBlitz', 9000)).toBe(MAX_RATING);
 });
 
 test('isValidRating wants a whole number in range', () => {
@@ -34,10 +31,4 @@ test('isValidRating wants a whole number in range', () => {
   expect(isValidRating(MAX_RATING + 1)).toBe(false);
   expect(isValidRating(1500.5)).toBe(false);
   expect(isValidRating(NaN)).toBe(false);
-});
-
-test('level choices', () => {
-  expect(LEVEL_CHOICES).toHaveLength(7);
-  expect(LEVEL_CHOICES[0]).toEqual({ name: 'Beginner', rating: 800 });
-  expect(LEVEL_CHOICES.every(l => isValidRating(l.rating))).toBe(true);
 });

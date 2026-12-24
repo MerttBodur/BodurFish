@@ -831,12 +831,10 @@ test('ratings appear after the labels', async ({ page }) => {
   }
 });
 
-test('badges follow the side', async ({ page }) => {
+test('badges follow the side, with the rating in the game file', async ({ page }) => {
   test.setTimeout(360_000);
-  await page.getByRole('button', { name: 'Set', exact: true }).click();   // Growth badges need a rating
-  await page.getByLabel('Rating (Lichess blitz)', { exact: true }).fill('800');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await review(page, fixture('opera.pgn'));
+  const ratings = '[Site "https://lichess.org/abcd1234"]\n[WhiteElo "800"]\n[BlackElo "800"]\n';       // Growth badges need them
+  await review(page, ratings + fixture('opera.pgn'));
   await ratingsSaved(page, 'Morphy', 33, 340_000);
   await expect(sideQuestion(page)).toBeVisible();
   expect(await badges(page)).toEqual([]);
@@ -865,15 +863,6 @@ test('badges follow the side', async ({ page }) => {
   await expect(mistakesPage(page)).toBeHidden();
   expect(await badges(page)).toEqual([]);
   expect(await summaryCounts(page, 'Growth')).toEqual(['–', '–']);
-});
-
-test('a side picked by hand uses the rating in the game file', async ({ page }) => {
-  test.setTimeout(360_000);
-  const tags = '[Site "https://lichess.org/abcd1234"]\n[WhiteElo "800"]\n[BlackElo "800"]\n';
-  await review(page, tags + fixture('opera.pgn'));
-  await ratingsSaved(page, 'Morphy', 33, 340_000);
-  await answerSide(page, 'Morphy');
-  await expect.poll(async () => (await badges(page)).some(b => /^Growth/.test(b.text))).toBe(true);
 });
 
 test('New game during the rating pass stops it', async ({ page }) => {

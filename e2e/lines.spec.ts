@@ -678,10 +678,8 @@ test('checkmate in a line needs no engine', async ({ page }) => {
 });
 
 test('ratings that arrive in a line leave it alone', async ({ page }) => {
-  await button(page, 'Set').click();                           // Growth badges need a rating
-  await page.getByLabel('Rating (Lichess blitz)', { exact: true }).fill('400');
-  await button(page, 'Save').click();
-  await review(page, game('1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#', '1-0'), 7);
+  const ratings = '[Site "https://lichess.org/abcd1234"]\n[WhiteElo "400"]\n[BlackElo "400"]\n';     // Growth badges need them
+  await review(page, ratings + game('1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#', '1-0'), 7);
   await page.getByRole('region', { name: 'Coach' }).getByRole('button', { name: 'Bob', exact: true }).click();
   await gameMove(page, 5).click();
   await expect(ratingProgress(page)).toBeVisible();

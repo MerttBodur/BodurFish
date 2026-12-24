@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { button, pastePgn } from './support';
 
 const cors = { 'access-control-allow-origin': '*' };
 const json = (route: Route, body: unknown, status = 200) =>
@@ -129,9 +130,6 @@ const FRIENDS = { White: 'friend', Black: 'me', Date: '2024.01.03', TimeControl:
 
 test('a picked game opens from the color in its row, with the rating of that color', async ({ page }) => {
   // Growth badges stop at 2500, so only Black's own rating can give one.
-  await page.evaluate(() => localStorage.setItem('bodurfish.profile',
-    JSON.stringify({ rating: 2600, source: 'manual', names: ['friend', 'me'] })));
-  await page.reload();
   await mockLichess(page, 'me', [pgn(
     { ...FRIENDS, Result: '1-0', WhiteElo: '2600', BlackElo: '400' }, '1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#',
   )]);
@@ -253,6 +251,46 @@ test('a slow search cannot be overtaken by a second one', async ({ page }) => {
   release();
   await expect(ratingOf(page, 'Bullet')).toHaveText('2000');
   await expect(bars(page)).toHaveCount(3);
+});
+
+const FRIENDLY = pgn({ White: 'Ann', Black: 'Bob', Date: '2024.01.02', Result: '*' });
+const reviewsPanel = (page: Page) => page.locator('.panel').filter({ has: page.getByRole('heading', { name: 'Your reviews' }) });
+
+test('the main page asks only for a username', async ({ page }) => {
+  await expect(page.locator('.panel:visible')).toHaveCount(1);
+  await expect(page.locator('.panel:visible').getByRole('heading')).toHaveText('Find games by player');
+  for (const text of ['Paste a PGN', 'Review a game', 'Your rating', /^Rating for other games/, 'Your reviews', 'No saved reviews yet.']) {
+    await expect(page.getByText(text), String(text)).toBeHidden();
+  }
+});
+
+test('saved reviews show below the username', async ({ page }) => {
+  await pastePgn(page, FRIENDLY);
+  await expect(reviewedMoves(page)).toHaveCount(4);
+  await button(page, 'New game').click();
+  await expect(reviewsPanel(page).locator('li')).toHaveCount(1);
+  await expect(reviewsPanel(page)).toContainText('Ann vs Bob');
+  const [search, reviews] = [(await page.getByLabel('Player name').boundingBox())!, (await reviewsPanel(page).boundingBox())!];
+  expect(reviews.y).toBeGreaterThan(search.y + search.height);
+  await reviewsPanel(page).getByRole('button', { name: 'Delete' }).click();
+  await expect(reviewsPanel(page)).toBeHidden();
+});
+
+test('a rating saved by an older version is ignored', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.evaluate(() => localStorage.setItem('bodurfish.profile',
+    JSON.stringify({ rating: 1406, source: 'manual', names: ['Ann'] })));
+  await page.reload();
+  await expect(page.getByLabel('Player name')).toBeVisible();
+  await pastePgn(page, FRIENDLY);
+  await expect(reviewedMoves(page)).toHaveCount(4);
+  await page.getByRole('region', { name: 'Coach' }).getByRole('button', { name: 'Ann', exact: true }).click();
+  await expect(page.getByText(/^Finding Growth moves/)).toBeHidden();
+  const counts = (kind: string) => page.locator('.move-summary tbody tr').filter({ hasText: kind }).locator('.count').first();
+  await expect(counts('Heroic')).toHaveText(/^\d/);              // the move ratings are there
+  await expect(counts('Growth')).toHaveText('–');
+  expect(errors).toEqual([]);
 });
 
 test('the list fits a narrow phone', async ({ page }) => {

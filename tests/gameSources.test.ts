@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { blitzRating, playerRatings, recentGames } from '../src/core/gameSources';
+import { playerRatings, recentGames } from '../src/core/gameSources';
 
 const pgn = (white: string) => `[White "${white}"]\n[Black "X"]\n\n1. e4 *`;
 const json = (body: unknown) => new Response(JSON.stringify(body));
@@ -104,30 +104,6 @@ test('a lichess download that breaks halfway is unreachable', async () => {
 const LICHESS_USER = 'https://lichess.org/api/user/DrNykterstein';
 const CHESSCOM_STATS = 'https://api.chess.com/pub/player/erik/stats';
 
-test('blitzRating reads the lichess blitz rating', async () => {
-  const fetchFn = fakeFetch({ [LICHESS_USER]: () => json({ perfs: { blitz: { rating: 3131, games: 40 } } }) });
-  expect(await blitzRating('lichess', ' DrNykterstein ', fetchFn as typeof fetch)).toBe(3131);
-});
-
-test('blitzRating reads the chess.com blitz rating from a lowercased name', async () => {
-  const fetchFn = fakeFetch({ [CHESSCOM_STATS]: () => json({ chess_blitz: { last: { rating: 3300 } } }) });
-  expect(await blitzRating('chesscom', 'Erik', fetchFn as typeof fetch)).toBe(3300);
-});
-
-test.each([
-  ['lichess', 'no blitz entry', {}],
-  ['lichess', 'blitz with no games', { perfs: { blitz: { rating: 1500, games: 0 } } }],
-  ['chesscom', 'no blitz entry', {}],
-  ['chesscom', 'blitz with no last rating', { chess_blitz: {} }],
-] as const)('blitzRating on %s with %s is no-rating', async (site, _, body) => {
-  const player = site === 'lichess' ? 'DrNykterstein' : 'erik';
-  const fetchFn = fakeFetch({ [LICHESS_USER]: () => json(body), [CHESSCOM_STATS]: () => json(body) });
-  const name = site === 'lichess' ? 'Lichess' : 'Chess.com';
-  await expect(blitzRating(site, player, fetchFn as typeof fetch)).rejects.toMatchObject({
-    code: 'no-rating', message: `"${player}" has no blitz rating on ${name}.`,
-  });
-});
-
 test.each([
   ['no-name', '  ', status(200)],
   ['not-found', 'Nobody', status(404)],
@@ -135,8 +111,8 @@ test.each([
   ['unreachable', 'Some', status(500)],
   ['unreachable', 'Some', fakeFetch({}).mockRejectedValue(new TypeError('Failed to fetch'))],
   ['unreachable', 'Some', fakeFetch({}).mockImplementation(async () => new Response('<html>'))],
-] as const)('blitzRating failure %s', async (code, player, fetchFn) => {
-  await expect(blitzRating('lichess', player, fetchFn as typeof fetch)).rejects.toMatchObject({ code });
+] as const)('playerRatings failure %s', async (code, player, fetchFn) => {
+  await expect(playerRatings('lichess', player, fetchFn as typeof fetch)).rejects.toMatchObject({ code });
 });
 
 test('playerRatings reads every type with games on lichess', async () => {

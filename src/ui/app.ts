@@ -22,12 +22,10 @@ import { createLineAnalyst } from '../engine/lineAnalyst';
 import { workerPort } from '../engine/workerPort';
 import { Maia, MaiaError } from '../maia/maia';
 import { startWorkerRuntime } from '../maia/workerRuntime';
-import { loadProfile, saveProfile, type Profile } from '../storage/profile';
 import { openStore } from '../storage/store';
 import { createHeader, type Page } from './header';
 import { createLoadScreen, el } from './loadScreen';
 import { createPgnDialog } from './pgnDialog';
-import { addName } from './ratingForm';
 import { createReviewScreen } from './reviewScreen';
 
 const SOURCE_URL = 'https://github.com/MerttBodur/BodurFish';
@@ -78,7 +76,6 @@ function footer(): HTMLElement {
 async function main(root: HTMLElement) {
   const store = await openStore();
   let running: AbortController | null = null;   // the review being analyzed or rated, if any
-  let profile: Profile | null = loadProfile();  // kept in memory even when it cannot be stored
   let shown: GameReview | null = null;          // the saved record of the review on screen
   let lastPlayer: string | null = null;         // the name last used for "Find games"
   let page: Page = 'home';
@@ -148,12 +145,12 @@ async function main(root: HTMLElement) {
   // undefined: not known yet. null: the player chose Neither.
   const sideOf = (r: GameReview): Color | null | undefined => {
     if (r.you !== undefined) return r.you;
-    return guessSide(r.game, [...(profile?.names ?? []), ...(lastPlayer ? [lastPlayer] : [])]) ?? undefined;
+    return guessSide(r.game, lastPlayer ? [lastPlayer] : []) ?? undefined;
   };
   const show = (saved: GameReview) => {
     const you = sideOf(saved);
     shown = { ...saved, you };
-    review.showReview(shown, playerRating(saved.game, you ?? null, profile?.rating ?? null));
+    review.showReview(shown, playerRating(saved.game, you ?? null));
     if (you !== saved.you) void store.saveReview(shown);      // a guess, kept for the next visit
   };
   const begin = () => {
@@ -245,10 +242,6 @@ async function main(root: HTMLElement) {
       if (!isCurrent()) return;
       load.showFound(groupGames(games, site, player));
       lastPlayer = player;
-      if (profile) {
-        profile = { ...profile, names: addName(profile.names, player) };
-        saveProfile(profile);
-      }
     } catch (e) {
       if (isCurrent()) load.showError(messageOf(e));
       return;
@@ -275,11 +268,6 @@ async function main(root: HTMLElement) {
       show(saved);
       if (!saved.ratings) void rate(saved, begin());
     },
-    onSaveProfile(saved) {
-      // The form may have started from older names, so keep the ones saved since.
-      profile = { ...saved, names: saved.names.reduce(addName, profile?.names ?? []) };
-      saveProfile(profile);
-    },
     async onDeleteReview(saved) {
       await store.deleteReview(saved.game.id);
       load.showReviews(await store.listReviews());
@@ -293,7 +281,7 @@ async function main(root: HTMLElement) {
   review.onSideChange(you => {
     if (!shown) return;
     shown = { ...shown, you };
-    review.setPlayerRating(playerRating(shown.game, you, profile?.rating ?? null));
+    review.setPlayerRating(playerRating(shown.game, you));
     void store.saveReview(shown);
   });
 
@@ -302,7 +290,6 @@ async function main(root: HTMLElement) {
     header.element,
     el('main', {}, notice, load.element, review.element, dialog.element),
     footer());
-  load.showRating(profile);
   showLoad();
 }
 

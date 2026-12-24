@@ -1,6 +1,6 @@
 # BodurFish
 
-BodurFish is a free website that reviews your chess games. Load a game and it shows the board, the opening name, a classic label on every move (Best, Mistake, Blunder and so on) and an accuracy score for both sides. Tricky (`!?`) marks a sacrifice, fork or mate threat that is not the best move but keeps a playable position and has one reply clearly better than the rest.
+BodurFish is a free website that reviews your chess games. Pick a game and it shows the board, the opening name, a classic label on every move (Best, Mistake, Blunder and so on) and an accuracy score for both sides. Tricky (`!?`) marks a sacrifice, fork or mate threat that is not the best move but keeps a playable position and has one reply clearly better than the rest.
 
 Everything runs in your browser: the Stockfish engine, the analysis and the saved reviews. There is no server, no account and no limit.
 
@@ -18,15 +18,23 @@ At any position of a review you can play a move of your own, by dragging a piece
 
 Your lines never change the game's labels, accuracy or mistakes, and they are gone when you leave the review.
 
+## The analysis board
+
+**Analyze**, at the top of every page, opens a board with the engine and no game. Play moves for either side: each one gets the same evaluation, arrow, mark and coach comment as a move of your own in a review, and lines can branch and be deleted the same way.
+
+It starts on the normal starting position. To look at another position, paste its FEN below the board and press **Load**. **Load a PGN** takes a pasted game or a PGN file and opens it as a full review.
+
+Nothing on the analysis board is saved: leaving it, or loading another position, clears it. **BodurFish** at the top leads back to the main page.
+
 ## Finding your games
 
-Type a Lichess or Chess.com name and BodurFish loads the player's last 50 standard games (for Chess.com, from the last 12 months at most). They are grouped into one bar per game type, such as Bullet, Blitz or Rapid, with the player's rating in that type on that site. A bar opens to its games, each with its time control, opponent, color, result and day. You can also paste a PGN or choose a PGN file.
+Type a Lichess or Chess.com name and BodurFish loads the player's last 50 standard games (for Chess.com, from the last 12 months at most). They are grouped into one bar per game type, such as Bullet, Blitz or Rapid, with the player's rating in that type on that site. A bar opens to its games, each with its time control, opponent, color, result and day. Games you reviewed are listed below, to open again or delete. A game from anywhere else can be loaded as a PGN on the analysis board.
 
 ## Move ratings
 
 After the labels, every move gets a move rating: the rating at which about half of players find a good move in that position (`≤600` up to `2600+`, and `2900+` for very rare moves). It uses the human-move model [Maia-3](https://github.com/CSSLab/maia3) together with Stockfish, both in your browser, on the Lichess blitz scale. Slow games may look slightly harder than they were.
 
-Pick your side in a review to see badges on your own moves: Heroic (crossed swords) for a move almost no strong player finds, and Growth (a sprout) for a move at least 100 points above your rating. The rating used is the player's rating in the game's file, converted to the Lichess blitz scale. For games from other sites and games without one, you can set a rating on the start page; it stays in this browser. If Maia-3 cannot start, the labels and accuracy are still shown.
+Pick your side in a review to see badges on your own moves: Heroic (crossed swords) for a move almost no strong player finds, and Growth (a sprout) for a move at least 100 points above your rating. The rating used is the player's rating in the game's file, converted to the Lichess blitz scale. A game without a rating, or from another site, gets no Growth badges. If Maia-3 cannot start, the labels and accuracy are still shown.
 
 ## Run it
 

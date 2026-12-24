@@ -1,9 +1,7 @@
 import type { GameGroup } from '../core/gameGroups';
 import type { PlayerRatings, Site } from '../core/gameSources';
 import type { Color, GameReview, GameSummary } from '../core/types';
-import type { Profile } from '../storage/profile';
 import { createGameGroupList } from './gameGroupList';
-import { createRatingForm } from './ratingForm';
 
 // Builds an element. Text is always added as text nodes, never parsed as HTML.
 export function el<K extends keyof HTMLElementTagNameMap>(
@@ -32,7 +30,6 @@ export interface LoadHandlers {
   onPickGame(game: GameSummary, color: Color | null): void;     // the player's color, when the row knows it
   onOpenReview(review: GameReview): void;
   onDeleteReview(review: GameReview): Promise<void>;
-  onSaveProfile(profile: Profile): void;
 }
 
 export interface LoadScreen {
@@ -41,7 +38,6 @@ export interface LoadScreen {
   showFound(groups: readonly GameGroup[]): void;     // the games found for a player
   showFoundRatings(ratings: PlayerRatings): void;
   showReviews(reviews: GameReview[]): void;
-  showRating(profile: Profile | null): void;
 }
 
 export function createLoadScreen(h: LoadHandlers): LoadScreen {
@@ -62,25 +58,9 @@ export function createLoadScreen(h: LoadHandlers): LoadScreen {
   const found = createGameGroupList((game, color) => h.onPickGame(game, color));
 
   const reviewList = el('ul', { className: 'reviews' });
-  const noReviews = el('p', { className: 'quiet' }, 'No saved reviews yet.');
-  const reviewsPanel = el('div', { className: 'panel' }, el('h2', {}, 'Your reviews'), reviewList, noReviews);
+  const reviewsPanel = el('div', { className: 'panel', hidden: true }, el('h2', {}, 'Your reviews'), reviewList);
 
-  const ratingSlot = el('div', {});
-  const usual = el('div', {}, error, findForm, found.element, reviewsPanel);
-  const element = el('section', { className: 'load-screen' }, ratingSlot, usual);
-
-  // A one-line summary with Set or Change; either opens the form in place, and saving returns to the line.
-  function showRating(profile: Profile | null, editing = false) {
-    if (editing) {
-      const form = createRatingForm(profile, saved => { h.onSaveProfile(saved); showRating(saved); });
-      ratingSlot.replaceChildren(form.element);
-      return;
-    }
-    const open = el('button', { type: 'button', className: 'secondary' }, profile ? 'Change' : 'Set');
-    open.addEventListener('click', () => showRating(profile, true));
-    ratingSlot.replaceChildren(el('p', { className: 'rating-line' },
-      `Rating for other games: ${profile ? profile.rating : 'not set'} \u00b7 `, open));
-  }
+  const element = el('section', { className: 'load-screen' }, error, findForm, found.element, reviewsPanel);
 
   // Disables a button while its action runs, so a slow site cannot be asked twice.
   const busy = async (button: HTMLButtonElement, action: () => Promise<void>) => {
@@ -95,7 +75,6 @@ export function createLoadScreen(h: LoadHandlers): LoadScreen {
 
   return {
     element,
-    showRating: profile => showRating(profile),
     showError(message) {
       error.textContent = message ?? '';
       error.hidden = message === null;
@@ -105,7 +84,7 @@ export function createLoadScreen(h: LoadHandlers): LoadScreen {
     showFound: found.show,
     showFoundRatings: found.setRatings,
     showReviews(reviews) {
-      noReviews.hidden = reviews.length > 0;
+      reviewsPanel.hidden = reviews.length === 0;
       reviewList.replaceChildren(...reviews.map(r => {
         const open = el('button', { type: 'button' }, 'Open');
         const remove = el('button', { type: 'button', className: 'secondary' }, 'Delete');

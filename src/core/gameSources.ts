@@ -4,7 +4,7 @@ import type { GameSummary } from './types';
 
 export type { Site };
 export type PlayerRatings = Partial<Record<GameType, number>>;
-export type SourceErrorCode = 'no-name' | 'not-found' | 'no-games' | 'no-rating' | 'busy' | 'unreachable';
+export type SourceErrorCode = 'no-name' | 'not-found' | 'no-games' | 'busy' | 'unreachable';
 
 const SITE_NAMES: Record<Site, string> = { lichess: 'Lichess', chesscom: 'Chess.com' };
 const MAX_GAMES = 50;
@@ -17,7 +17,6 @@ export class SourceError extends Error {
       'no-name': 'Enter a player name first.',
       'not-found': `No player called "${player}" was found on ${name}.`,
       'no-games': `"${player}" has no recent standard games on ${name}.`,
-      'no-rating': `"${player}" has no blitz rating on ${name}.`,
       'busy': `${name} is busy. Wait a minute and try again.`,
       'unreachable': `${name} could not be reached. You can load the game as a PGN on the Analyze page instead.`,
     }[code]);
@@ -98,10 +97,4 @@ export async function playerRatings(site: Site, player: string, fetchFn: typeof 
     ? `https://lichess.org/api/user/${encodeURIComponent(name)}`
     : `https://api.chess.com/pub/player/${encodeURIComponent(name.toLowerCase())}/stats`;
   return get(fetchFn, fail, url, async res => readRatings(site, await res.json()), undefined, true);
-}
-
-export async function blitzRating(site: Site, player: string, fetchFn: typeof fetch = fetch): Promise<number> {
-  const { blitz } = await playerRatings(site, player, fetchFn);
-  if (blitz === undefined) throw new SourceError('no-rating', site, player.trim());
-  return blitz;
 }

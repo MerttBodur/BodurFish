@@ -1,6 +1,6 @@
 // The sound of a move. Sound is an extra: nothing here can fail in a way the player has to know about.
 import type { ParsedMove } from '../../core/types';
-import { defaultStorage } from '../../storage/profile';
+import { defaultStorage } from '../../storage/browserStorage';
 
 export type Sound = 'move' | 'capture' | 'check' | 'checkmate' | 'castle';
 type SoundFile = Exclude<Sound, 'castle'>;

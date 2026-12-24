@@ -3,22 +3,9 @@ import type { GameType, Site } from './gameTypes';
 export const MIN_RATING = 400;
 export const MAX_RATING = 3300;
 
-export const LEVEL_CHOICES: readonly { name: string; rating: number }[] = [
-  { name: 'Beginner', rating: 800 },
-  { name: 'Novice', rating: 1100 },
-  { name: 'Intermediate', rating: 1400 },
-  { name: 'Club player', rating: 1700 },
-  { name: 'Strong club player', rating: 2000 },
-  { name: 'Expert', rating: 2300 },
-  { name: 'Master', rating: 2500 },
-];
-
 export function isValidRating(n: number): boolean {
   return Number.isInteger(n) && n >= MIN_RATING && n <= MAX_RATING;
 }
-
-// [rating on the source scale, Lichess blitz rating] pairs.
-type Anchors = readonly (readonly [number, number])[];
 
 // From https://chessgoals.com/rating-comparison/, read 2026-12-24. The columns, in order:
 // Chess.com blitz, bullet, rapid; Lichess blitz, bullet, rapid, classical.
@@ -65,7 +52,7 @@ const COLUMNS = {
   lichessBlitz: 3, lichessBullet: 4, lichessRapid: 5, lichessClassical: 6,
 } as const;
 
-export type Scale = 'fide' | keyof typeof COLUMNS;
+export type Scale = keyof typeof COLUMNS;
 
 const SCALES: Record<Site, Record<GameType, Scale>> = {
   lichess: {
@@ -83,18 +70,9 @@ export function scaleOf(site: Site, type: GameType | null): Scale {
   return SCALES[site][type ?? 'blitz'];
 }
 
-// ChessGoals calls its FIDE data unreliable below about 1550, so this is only a suggestion.
-const FIDE: Anchors = [
-  [1700, 1655], [1740, 1755], [1780, 1820], [1800, 1850], [1820, 1885], [1840, 1915], [1865, 1950],
-  [1890, 1980], [1915, 2015], [1940, 2045], [1965, 2080], [2020, 2145], [2075, 2210], [2135, 2275],
-  [2190, 2340], [2245, 2410], [2300, 2475], [2350, 2540], [2400, 2610], [2445, 2675], [2485, 2745],
-];
-
-const anchorsOf = (scale: Scale): Anchors =>
-  scale === 'fide' ? FIDE : ROWS.map(row => [row[COLUMNS[scale]], row[COLUMNS.lichessBlitz]] as const);
-
 export function toLichessBlitz(scale: Scale, rating: number): number {
-  const anchors = anchorsOf(scale);
+  // [rating on the source scale, Lichess blitz rating] pairs.
+  const anchors = ROWS.map(row => [row[COLUMNS[scale]], row[COLUMNS.lichessBlitz]] as const);
   const first = anchors[0];
   const last = anchors[anchors.length - 1];
   let result: number;

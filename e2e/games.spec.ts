@@ -122,6 +122,57 @@ test('picking a found game reviews it from the side of the player', async ({ pag
   await expect(page.locator('.coach-text')).toContainText('You had Black');
 });
 
+const playerNames = (page: Page) => page.locator('.player-name');
+// The rows of an earlier review stay in the page, hidden, until the next review is ready.
+const reviewedMoves = (page: Page) => page.locator('[data-ply]:visible');
+const FRIENDS = { White: 'friend', Black: 'me', Date: '2024.01.03', TimeControl: '180+2', Site: 'https://lichess.org/abcd1234' };
+
+test('a picked game opens from the color in its row, with the rating of that color', async ({ page }) => {
+  // Growth badges stop at 2500, so only Black's own rating can give one.
+  await page.evaluate(() => localStorage.setItem('bodurfish.profile',
+    JSON.stringify({ rating: 2600, source: 'manual', names: ['friend', 'me'] })));
+  await page.reload();
+  await mockLichess(page, 'me', [pgn(
+    { ...FRIENDS, Result: '1-0', WhiteElo: '2600', BlackElo: '400' }, '1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#',
+  )]);
+  await find(page, 'me');
+  await bar(page, 'Blitz').click();
+  await expect(rows(page)).toHaveAccessibleName(/against friend \(2600\), as Black/);
+  await rows(page).click();
+  await expect(reviewedMoves(page)).toHaveCount(7);
+  await expect(playerNames(page)).toHaveText(['friend', 'me (You)']);
+  await expect(page.locator('.cg-wrap')).toHaveClass(/orientation-black/);
+  await expect(page.locator('[data-ply] .badge[title^="Growth"]').first()).toBeVisible();
+});
+
+test('a game picked again keeps the side saved with its review', async ({ page }) => {
+  await mockLichess(page, 'me', [pgn({ ...FRIENDS, Result: '0-1' }, '1. d4 d5')]);
+  await find(page, 'me');
+  await bar(page, 'Blitz').click();
+  await rows(page).click();
+  await expect(playerNames(page)).toHaveText(['friend', 'me (You)']);
+  for (const [answer, names] of [['friend', ['me', 'friend (You)']], ['Neither', ['me', 'friend']]] as const) {
+    await page.getByRole('button', { name: 'Change side' }).click();
+    await page.getByRole('region', { name: 'Coach' }).getByRole('button', { name: answer, exact: true }).click();
+    await page.getByRole('button', { name: 'New game' }).click();
+    await rows(page).click();
+    await expect(reviewedMoves(page)).toHaveCount(2);
+    await expect(playerNames(page)).toHaveText([...names]);
+  }
+});
+
+test('a game that cannot be reviewed says so where it can be seen', async ({ page }) => {
+  const empty = pgn({ White: 'magnus', Black: 'nobody', Date: '2024.01.01', Result: '1-0', TimeControl: '60+0' }, '');
+  await mockLichess(page, 'magnus', [...series('magnus', 30, '60+0', 'bullet'), empty]);
+  await find(page);
+  await bar(page, 'Bullet').click();
+  await more(page).click();
+  await more(page).click();
+  await rows(page).last().click();
+  await expect(page.getByRole('alert')).toHaveText('This game has no moves.');
+  await expect(page.getByRole('alert')).toBeInViewport();
+});
+
 test('ratings that cannot be loaded leave the bars', async ({ page }) => {
   await mockGames(page, 'magnus', MAGNUS);
   await page.route(userRoute('magnus'), route => json(route, {}, 500));

@@ -1,7 +1,7 @@
 import { dayText, nextCount, type FoundGame, type GameGroup } from '../core/gameGroups';
 import type { PlayerRatings } from '../core/gameSources';
 import { TYPE_NAMES } from '../core/gameTypes';
-import type { GameSummary } from '../core/types';
+import type { Color, GameSummary } from '../core/types';
 import { el } from './loadScreen';
 
 const COLOR_NAMES = { w: 'White', b: 'Black' };
@@ -12,7 +12,7 @@ export interface GameGroupList {
   setRatings(ratings: PlayerRatings): void;
 }
 
-type Pick = (game: GameSummary) => void;
+type Pick = (game: GameSummary, color: Color | null) => void;
 
 function gameRow(game: FoundGame, onPick: Pick): HTMLButtonElement {
   const color = game.color ? COLOR_NAMES[game.color] : '';
@@ -25,7 +25,7 @@ function gameRow(game: FoundGame, onPick: Pick): HTMLButtonElement {
   // The columns mean nothing when read aloud, so the name says which is the opponent and which your color.
   row.setAttribute('aria-label', [game.time, game.color ? `against ${opponent}` : opponent,
     color && `as ${color}`, game.outcome, day].filter(Boolean).join(', '));
-  row.addEventListener('click', () => onPick(game.summary));
+  row.addEventListener('click', () => onPick(game.summary, game.color));
   return row;
 }
 

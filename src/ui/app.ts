@@ -174,7 +174,7 @@ async function main(root: HTMLElement) {
     }
   }
 
-  async function startReview(game: ParsedGame, you?: Color | null) {
+  async function startReview(game: ParsedGame, color: Color | null = null) {
     const controller = begin();
     const isCurrent = () => running === controller;
     showReviewScreen();
@@ -183,9 +183,10 @@ async function main(root: HTMLElement) {
       const client = await engine.get();
       const onProgress = (done: number, total: number) => { if (isCurrent()) review.setProgress(done, total); };
       const result = await reviewGame(game, { engine: client, cache: store.evals }, onProgress, controller.signal);
-      // The same game reviewed before: keep the side chosen then, Neither (null) included.
-      const side = you === undefined ? (await store.getReview(game.id))?.you : you;
+      // The same game reviewed before: keep the side chosen then, Neither (null) included. Else the color of the picked row.
+      const saved = (await store.getReview(game.id))?.you;
       if (!isCurrent()) return;
+      const side = saved === undefined ? color ?? undefined : saved;
       const kept = side === undefined ? result : { ...result, you: side };
       await store.saveReview(kept);
       if (!isCurrent()) return;
@@ -241,12 +242,12 @@ async function main(root: HTMLElement) {
       try { openText(await file.text()); } catch (e) { load.showError(messageOf(e)); }
     },
     onFindGames: findGames,
-    onPickGame(summary) {
-      try { void startReview(parseGame(summary.pgn)); } catch (e) { load.showError(messageOf(e)); }
+    onPickGame(summary, color) {
+      try { void startReview(parseGame(summary.pgn), color); } catch (e) { load.showError(messageOf(e)); }
     },
     onOpenReview(saved: GameReview) {
       if (!isCurrentReview(saved)) {
-        void startReview(saved.game, saved.you);
+        void startReview(saved.game);        // finds the saved side itself
         return;
       }
       leave();

@@ -35,5 +35,8 @@ test.each([false, true])('a saved rating that says the best move was missed give
   expect(badgeFor(best, turn({ heroic }), 1500)).toBeNull();
   expect(badgeFor(best, turn({ heroic, found: true }), 1500)?.found).toBe(true);
 });
-test.each([[['magnus'], 'w'], [[' DUKE and Count '], 'b'], [['someone'], null]] as const)(
+test.each([
+  [['magnus'], 'w'], [[' DUKE and Count '], 'b'], [['someone'], null],
+  [['magnus', 'duke and count'], null], [['duke and count', 'magnus'], null],    // both names match: no telling
+] as const)(
   'side for %j', (names, side) => expect(guessSide({ ...opera, white: 'Magnus', black: 'Duke and Count' }, names)).toBe(side));

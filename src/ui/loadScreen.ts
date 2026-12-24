@@ -1,6 +1,6 @@
 import type { GameGroup } from '../core/gameGroups';
 import type { PlayerRatings, Site } from '../core/gameSources';
-import type { GameReview, GameSummary } from '../core/types';
+import type { Color, GameReview, GameSummary } from '../core/types';
 import type { Profile } from '../storage/profile';
 import { createGameGroupList } from './gameGroupList';
 import { createRatingForm } from './ratingForm';
@@ -33,7 +33,7 @@ export interface LoadHandlers {
   onText(text: string): void;
   onFile(file: File): Promise<void>;
   onFindGames(site: Site, player: string): Promise<void>;
-  onPickGame(game: GameSummary): void;
+  onPickGame(game: GameSummary, color: Color | null): void;     // the player's color, when the row knows it
   onOpenReview(review: GameReview): void;
   onDeleteReview(review: GameReview): Promise<void>;
   onSaveProfile(profile: Profile): void;
@@ -78,7 +78,7 @@ export function createLoadScreen(h: LoadHandlers): LoadScreen {
   const moreGames = el('button', { type: 'button', className: 'secondary' }, 'Show more games');
   const gamesPanel = el('div', { className: 'panel', hidden: true }, el('h2', {}, 'Which game?'), gameList, moreGames);
 
-  const found = createGameGroupList(game => h.onPickGame(game));
+  const found = createGameGroupList((game, color) => h.onPickGame(game, color));
 
   const reviewList = el('ul', { className: 'reviews' });
   const noReviews = el('p', { className: 'quiet' }, 'No saved reviews yet.');
@@ -109,7 +109,7 @@ export function createLoadScreen(h: LoadHandlers): LoadScreen {
       const meta = [knownDate(g.date), g.result].filter(Boolean).join(' · ');
       const pick = el('button', { type: 'button', className: 'game' },
         el('span', { className: 'title' }, title(g)), el('span', { className: 'meta' }, meta));
-      pick.addEventListener('click', () => h.onPickGame(g));
+      pick.addEventListener('click', () => h.onPickGame(g, null));
       return el('li', {}, pick);
     }));
     moreGames.hidden = gameList.children.length >= games.length;
@@ -139,6 +139,8 @@ export function createLoadScreen(h: LoadHandlers): LoadScreen {
     showError(message) {
       error.textContent = message ?? '';
       error.hidden = message === null;
+      // The game that was picked can be far down the page.
+      if (message !== null) error.scrollIntoView({ block: 'nearest' });
     },
     showGames(list) {
       found.show([]);

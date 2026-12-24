@@ -26,7 +26,7 @@ Type a Lichess or Chess.com name and BodurFish loads the player's last 50 standa
 
 After the labels, every move gets a move rating: the rating at which about half of players find a good move in that position (`≤600` up to `2600+`, and `2900+` for very rare moves). It uses the human-move model [Maia-3](https://github.com/CSSLab/maia3) together with Stockfish, both in your browser, on the Lichess blitz scale. Slow games may look slightly harder than they were.
 
-Pick your side in a review to see badges on your own moves: Heroic (crossed swords) for a move almost no strong player finds, and Growth (a sprout) for a move at least 100 points above your rating. The rating used is the player's rating in the game's file. For games from other sites and games without one, you can set a rating on the start page; it stays in this browser. If Maia-3 cannot start, the labels and accuracy are still shown.
+Pick your side in a review to see badges on your own moves: Heroic (crossed swords) for a move almost no strong player finds, and Growth (a sprout) for a move at least 100 points above your rating. The rating used is the player's rating in the game's file, converted to the Lichess blitz scale. For games from other sites and games without one, you can set a rating on the start page; it stays in this browser. If Maia-3 cannot start, the labels and accuracy are still shown.
 
 ## Run it
 

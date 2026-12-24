@@ -22,11 +22,12 @@ export function badgeText(b: Badge): string {
   return b.found ? b.kind : `${b.kind} chance`;
 }
 
-/** Which side the player was, from names they saved; null when none match. */
+/** Which side the player was, from names they saved; null when neither or both match. */
 export function guessSide(game: ParsedGame, names: readonly string[]): Color | null {
   const norm = (s: string) => s.trim().toLowerCase();
   const wanted = new Set(names.map(norm));
-  if (wanted.has(norm(game.white))) return 'w';
-  if (wanted.has(norm(game.black))) return 'b';
-  return null;
+  const isWhite = wanted.has(norm(game.white));
+  const isBlack = wanted.has(norm(game.black));
+  if (isWhite === isBlack) return null;
+  return isWhite ? 'w' : 'b';
 }

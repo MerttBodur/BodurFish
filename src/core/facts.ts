@@ -13,7 +13,8 @@ export type Fact =
   | { kind: 'mateMissed'; n: number; best: string }
   | { kind: 'forkAllowed'; reply: string; targets: [PieceName, PieceName] }
   | { kind: 'fork'; targets: [PieceName, PieceName] }
-  | { kind: 'materialLost'; thing: Thing; undefended: { piece: PieceName; square: Square } | null }
+  // reply: SAN, the opponent's move that starts it
+  | { kind: 'materialLost'; thing: Thing; reply: string; undefended: { piece: PieceName; square: Square } | null }
   | { kind: 'materialMissed'; thing: Thing; best: string }
   | { kind: 'materialWon'; thing: Thing };
 
@@ -160,7 +161,8 @@ const materialLost: Check = (move) => {
   const lost = changeSince(startFen, end, move.color);
   if (least(changeSince(startFen, bestEnd, move.color)) <= most(lost)) return null;    // the best line loses as much
   const held = heldThing(thing, reversed(lost));
-  return held && { kind: 'materialLost', thing: held, undefended: undefendedPiece(move, line) };
+  const reply = uciToSan(move.fenAfter, move.lineAfter[0]);
+  return held && reply ? { kind: 'materialLost', thing: held, reply, undefended: undefendedPiece(move, line) } : null;
 };
 
 const materialMissed: Check = (move, _before, prev) => {

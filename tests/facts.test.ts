@@ -44,7 +44,7 @@ test('fork allowed', () => expect(findFact(
 
 test('material lost, with the undefended piece', () => expect(findFact(
   reviewed(BISHOP_HANGS, 'f1c4', 'Blunder', { lineAfter: ['d5c4', 'e1d2'], bestLine: ['f1e2'], evalAfter: { type: 'cp', value: -1200 } }),
-  { type: 'cp', value: -900 }, undefined)).toEqual({ kind: 'materialLost', thing: 'bishop', undefended: { piece: 'bishop', square: 'c4' } }));
+  { type: 'cp', value: -900 }, undefined)).toEqual({ kind: 'materialLost', thing: 'bishop', reply: 'Qxc4', undefended: { piece: 'bishop', square: 'c4' } }));
 
 test('material missed', () => expect(findFact(
   reviewed(QUEEN_EN_PRISE, 'e1e2', 'Mistake', { bestLine: ['d1d5'], lineAfter: ['d5a5'], evalAfter: { type: 'cp', value: -400 } }),
@@ -75,7 +75,7 @@ test('a loss counts from before the move even after a capture', () => {
   const [, , exd5, bh3] = parseGame('1. e4 d5 2. exd5 Bh3 *').moves;
   const move = reviewed(bh3.fenBefore, bh3.uci, 'Blunder', { lineAfter: ['g2h3', 'g8f6'], bestLine: ['d8d5'], evalAfter: { type: 'cp', value: 400 } });
   expect(findFact(move, { type: 'cp', value: 60 }, exd5))
-    .toEqual({ kind: 'materialLost', thing: 'bishop', undefended: { piece: 'bishop', square: 'h3' } });
+    .toEqual({ kind: 'materialLost', thing: 'bishop', reply: 'gxh3', undefended: { piece: 'bishop', square: 'h3' } });
 });
 
 test('a Brilliant sacrifice gets no loss fact',() => expect(findFact(
@@ -224,5 +224,5 @@ test('a bishop lost for a pawn at the end of the line is lost material', () => {
     evalAfter: { type: 'cp', value: -500 },
   });
   expect(findFact(move, { type: 'cp', value: 0 }, undefined))
-    .toEqual({ kind: 'materialLost', thing: 'material', undefended: { piece: 'bishop', square: 'e4' } });
+    .toEqual({ kind: 'materialLost', thing: 'material', reply: 'Bxe4', undefended: { piece: 'bishop', square: 'e4' } });
 });

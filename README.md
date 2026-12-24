@@ -10,7 +10,7 @@ This is stage 2 of the [project design](Documentations/Human-style%20chess%20ana
 
 After the labels, every move gets a move rating: the rating at which about half of players find a good move in that position (`≤600` up to `2600+`, and `2900+` for very rare moves). It uses the human-move model [Maia-3](https://github.com/CSSLab/maia3) together with Stockfish, both in your browser, on the Lichess blitz scale. Slow games may look slightly harder than they were.
 
-Pick your side in a review to see badges on your own moves: Heroic (`⚔`) for a move almost no strong player finds, and Growth (`🌱`) for a move at least 100 points above your rating. Your rating is asked for once and stays in this browser. If Maia-3 cannot start, the labels and accuracy are still shown.
+Pick your side in a review to see badges on your own moves: Heroic (crossed swords) for a move almost no strong player finds, and Growth (a sprout) for a move at least 100 points above your rating. Your rating is asked for once and stays in this browser. If Maia-3 cannot start, the labels and accuracy are still shown.
 
 ## Run it
 

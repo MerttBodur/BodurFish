@@ -258,6 +258,9 @@ test('the coach card counts every move type', async ({ page }) => {
   await review(page, game('Ann', 'Bob', '1. e4 e5 2. Ba6 bxa6'));
   await expect(moves(page)).toHaveCount(4);
   await expect(summary(page).getByRole('rowheader')).toHaveText(['Heroic', 'Growth', ...LABELS]);
+  await expect(page.locator('.move-summary .move-icon')).toHaveCount(13);
+  const drawn = page.locator('.move-summary tbody tr').filter({ has: page.locator('.move-icon svg') }).getByRole('rowheader');
+  await expect(drawn).toHaveText(['Heroic', 'Growth', 'Book', 'Best', 'Excellent', 'Good']);
   const labels = await moves(page).evaluateAll(nodes => nodes.map(n => (n as HTMLElement).dataset.label));
   for (const label of LABELS) {
     const count = (first: number) => String(labels.filter((l, i) => i % 2 === first && l === label).length);
@@ -738,7 +741,7 @@ test('badges follow the side', async ({ page }) => {
   expect(shown.some(b => /^Growth/.test(b.text))).toBe(true);
   const growth = shown.filter(b => /^Growth/.test(b.text));
   expect(await summaryCounts(page, 'Growth')).toEqual([`${growth.filter(b => b.text === 'Growth').length}/${growth.length}`, '–']);
-  await expect(page.locator('[data-ply] .badge', { hasText: '🌱' }).first()).toHaveAttribute('title', /^Growth/);
+  await expect(page.locator('[data-ply] .badge[title^="Growth"] svg').first()).toBeVisible();
   await page.locator(`[data-ply="${shown[0].ply}"]`).click();
   await expect(selected(page)).toContainText(` · ${shown[0].text}`);
 

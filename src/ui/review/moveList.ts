@@ -3,8 +3,7 @@ import { badgeText, type Badge } from '../../core/badges';
 import type { Label, ReviewedMove } from '../../core/types';
 import { el } from '../loadScreen';
 import { MARK_COLORS, MARKS } from './format';
-
-const BADGE_SYMBOLS: Record<Badge['kind'], string> = { Heroic: '⚔', Growth: '🌱' };
+import { moveIcon } from './icons';
 
 export interface MoveList {
   readonly element: HTMLElement;
@@ -15,8 +14,8 @@ export interface MoveList {
 }
 
 // A symbol that screen readers read as its name.
-function symbol(className: string, text: string, name: string): HTMLElement {
-  const node = el('span', { className, title: name }, text);
+function symbol(className: string, content: string | Node, name: string): HTMLElement {
+  const node = el('span', { className, title: name }, content);
   node.setAttribute('role', 'img');
   node.setAttribute('aria-label', name);
   return node;
@@ -66,7 +65,7 @@ export function createMoveList(onPick: (ply: number) => void): MoveList {
     setBadges(badges) {
       badgeSlots.forEach((slot, i) => {
         const badge = badges[i];
-        slot.replaceChildren(...(badge ? [symbol('badge', BADGE_SYMBOLS[badge.kind], badgeText(badge))] : []));
+        slot.replaceChildren(...(badge ? [symbol('badge', moveIcon(badge.kind), badgeText(badge))] : []));
       });
     },
     select(ply) {

@@ -3,7 +3,7 @@ import type { Badge } from '../../core/badges';
 import { countBadge, countLabel, LABEL_ORDER } from '../../core/moveCounts';
 import type { Color, GameReview, Label } from '../../core/types';
 import { el } from '../loadScreen';
-import { markTags } from './moveList';
+import { moveIcon } from './icons';
 
 export interface SummaryData {
   readonly review: GameReview;
@@ -21,10 +21,10 @@ export interface MoveSummary {
 const KINDS: readonly Badge['kind'][] = ['Heroic', 'Growth'];
 const UNKNOWN = '–';
 
-function createRow(name: Label | Badge['kind'], icon: readonly HTMLElement[]) {
+function createRow(name: Label | Badge['kind']) {
   const white = el('td', { className: 'count' });
   const black = el('td', { className: 'count' });
-  const row = el('tr', {}, el('th', { scope: 'row' }, name), white, el('td', { className: 'summary-icon' }, ...icon), black);
+  const row = el('tr', {}, el('th', { scope: 'row' }, name), white, el('td', { className: 'summary-icon' }, moveIcon(name)), black);
   return {
     row,
     set(w: string, b: string) {
@@ -50,8 +50,8 @@ function badgeCount({ badges, hasRatings, hasPlayerRating }: SummaryData, kind: 
 
 export function createMoveSummary(): MoveSummary {
   const head = createHead();
-  const kinds = KINDS.map(kind => ({ kind, ...createRow(kind, []) }));
-  const labels = LABEL_ORDER.map(label => ({ label, ...createRow(label, markTags(label)) }));
+  const kinds = KINDS.map(kind => ({ kind, ...createRow(kind) }));
+  const labels = LABEL_ORDER.map(label => ({ label, ...createRow(label) }));
   const element = el('div', { className: 'move-summary coach-page', tabIndex: 0 },
     el('table', {}, head.element, el('tbody', {}, ...[...kinds, ...labels].map(r => r.row))));
   element.setAttribute('role', 'region');

@@ -212,7 +212,6 @@ progress { width: 100%; height: 10px; accent-color: var(--accent); }
 .move-summary .player-dot { display: inline-block; vertical-align: middle; }
 .count { width: 52px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .summary-icon { width: 44px; line-height: 1; }
-.summary-icon .mark { display: inline-block; line-height: 1.5; }
 .mistake-list { display: flex; flex-direction: column; gap: 8px; }
 .mistake-list p { margin: 0; }
 .mistake {
@@ -342,7 +341,10 @@ progress { width: 100%; height: 10px; accent-color: var(--accent); }
 .san { margin-right: auto; white-space: nowrap; }
 .mark { min-width: 30px; padding: 2px 5px; border-radius: 8px; font-size: 14px; font-weight: 900; text-align: center; }
 .badge-slot:empty { display: none; }
-.move .badge { font-size: 14px; }
+.move .badge { display: grid; }
+.move-icon { display: inline-grid; place-items: center; width: 30px; height: 24px; border-radius: 8px; font-size: 14px; font-weight: 900; line-height: 1; }
+.move-icon svg { stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.move .move-icon { width: 24px; }
 .rating-status { margin: 0 6px; font-size: 14px; color: var(--ink-2); }
 
 .moves-card .graph-block h2 { margin-bottom: 8px; font-size: 16px; font-weight: 700; }

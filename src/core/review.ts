@@ -1,9 +1,10 @@
 import { Chess } from 'chess.js';
 import { ENGINE_ID } from '../engine/engineClient';
-import { labelMove } from './labels';
+import { canBeTricky, labelMove, ONLY_MOVE_GAP } from './labels';
 import { isBookPosition, nameGame, positionKey } from './openings';
 import { offersPiece } from './sacrifice';
-import { expectedPoints, gameAccuracy, moveLoss } from './score';
+import { expectedPoints, gameAccuracy, moveLoss, round4 } from './score';
+import { setsProblem } from './tricky';
 import type { EngineLine, EvalCache, GameReview, ParsedGame, PositionEval, ReviewedMove, Score } from './types';
 
 export interface Evaluator { evaluate(fen: string, signal?: AbortSignal, searchMoves?: readonly string[]): Promise<PositionEval> }
@@ -24,7 +25,7 @@ export async function evaluateCached(fen: string, deps: { engine: Evaluator; cac
   return ev;
 }
 
-export const REVIEW_VERSION = 2;
+export const REVIEW_VERSION = 3;
 export const isCurrentReview = (r: GameReview): boolean => r.version === REVIEW_VERSION;
 
 // Expected points for the side to move, the engine's lines (none when the game is over),
@@ -43,6 +44,10 @@ async function scorePosition(fen: string, deps: { engine: Evaluator; cache: Eval
 
 const engineData = (lines: EngineLine[], next: Scored) =>
   ({ evalAfter: next.whiteScore, lineAfter: next.lines[0]?.pv ?? [], bestLine: lines[0].pv });
+
+// The side to move has one good move: the second best is clearly worse.
+const hasOnlyMove = ({ points, lines }: Scored): boolean =>
+  lines.length > 1 && round4(points - expectedPoints(lines[1].score)) >= ONLY_MOVE_GAP;
 
 export async function reviewGame(game: ParsedGame, deps: { engine: Evaluator; cache: EvalCache },
   onProgress: (done: number, total: number) => void, signal: AbortSignal): Promise<GameReview> {
@@ -67,6 +72,8 @@ export async function reviewGame(game: ParsedGame, deps: { engine: Evaluator; ca
     const label = labelMove({
       isBook: inBook,
       offersPiece: offersPiece(move.fenBefore, move.uci),
+      isTricky: canBeTricky(loss) && hasOnlyMove(positions[i + 1])
+        && setsProblem(move.fenBefore, move.uci) && !setsProblem(move.fenBefore, lines[0].move),
       isRecapture: !!prev?.captured && move.captured && prev.uci.slice(2, 4) === move.uci.slice(2, 4),
       before, after, loss,
       second: lines[1] ? expectedPoints(lines[1].score) : null,

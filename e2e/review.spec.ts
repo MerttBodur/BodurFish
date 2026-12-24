@@ -609,7 +609,7 @@ test('a review saved before this version is reviewed again and keeps its side', 
   await page.locator('.reviews li', { hasText: 'Ann vs Bob' }).getByRole('button', { name: 'Open' }).click();
   await expect(page.getByRole('progressbar')).toBeVisible();
   await expect(moves(page)).toHaveCount(4);
-  await expect.poll(async () => (await savedReviews(page))[0]?.version).toBe(2);
+  await expect.poll(async () => (await savedReviews(page))[0]?.version).toBe(3);
   expect((await savedReviews(page))[0]?.you).toBe('b');
 });
 

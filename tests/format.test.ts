@@ -21,7 +21,7 @@ const played = (label: Label, uci: string, best: string): ReviewedMove => ({
   ply: 7, color: 'w', san: 'Nxe5', uci, fenBefore: '', fenAfter: '', captured: true, label, loss: 0, before: 0.5, after: 0.5,
   bestSan: 'Nxd4', evalAfter: null, lineAfter: [], bestLine: [best, 'e5d4'],
 });
-test.each(['Good', 'Miss', 'Inaccuracy', 'Mistake', 'Blunder'] as const)('betterMove after a %s is the best move', label =>
+test.each(['Good', 'Tricky', 'Miss', 'Inaccuracy', 'Mistake', 'Blunder'] as const)('betterMove after a %s is the best move', label =>
   expect(betterMove(played(label, 'f3e5', 'f3d4'))).toBe('f3d4'));
 test.each(['Book', 'Best', 'Excellent', 'Great', 'Brilliant'] as const)('betterMove after a %s move is null', label =>
   expect(betterMove(played(label, 'f3e5', 'f3d4'))).toBeNull());

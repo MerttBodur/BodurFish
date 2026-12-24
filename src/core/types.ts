@@ -31,7 +31,7 @@ export interface PositionEval {
   bestDepth: number;      // first depth from which multipv 1 always started with the final best move
 }
 
-export type Label = 'Book' | 'Brilliant' | 'Great' | 'Best' | 'Excellent' | 'Good' | 'Miss' | 'Inaccuracy' | 'Mistake' | 'Blunder';
+export type Label = 'Book' | 'Brilliant' | 'Great' | 'Tricky' | 'Best' | 'Excellent' | 'Good' | 'Miss' | 'Inaccuracy' | 'Mistake' | 'Blunder';
 
 export interface ReviewedMove extends ParsedMove {
   label: Label;

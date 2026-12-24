@@ -173,6 +173,7 @@ const FILLED: Record<Situation, { fact?: Fact; move?: ReviewedMove; badge?: Badg
   best: { move: labelled('Best') },
   excellent: { move: labelled('Excellent') },
   good: { move: labelled('Good') },
+  tricky: { move: labelled('Tricky') },
   great: { move: labelled('Great') },
   brilliant: { move: labelled('Brilliant') },
   book: { move: labelled('Book') },

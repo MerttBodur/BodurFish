@@ -3,7 +3,7 @@
 export type Situation =
   | 'checkmate' | 'mateAllowed' | 'mateAllowedInOne' | 'mateMissed' | 'mateMissedInOne'
   | 'forkAllowed' | 'fork' | 'materialLost' | 'materialMissed' | 'materialWon' | 'undefended'
-  | 'fallbackBad' | 'best' | 'excellent' | 'good' | 'great' | 'brilliant' | 'book'
+  | 'fallbackBad' | 'best' | 'excellent' | 'good' | 'great' | 'brilliant' | 'tricky' | 'book'
   | 'growthChance' | 'heroicChance' | 'growthFound' | 'heroicFound';
 
 export interface Variants { titles: string[]; texts: string[] }
@@ -122,6 +122,14 @@ export const TEMPLATES: Record<Situation, Variants> = {
   brilliant: {
     titles: ['Brilliant', 'Brilliant move', 'A brilliant find'],
     texts: ['A sound sacrifice.', 'A sacrifice that works.', 'This sacrifice holds up.'],
+  },
+  tricky: {
+    titles: ['Tricky move', 'Tricky', 'A tricky choice'],
+    texts: [
+      'Hard to answer: only one reply is good.',
+      'This sets a problem. Only one reply is good.',
+      'Not the best move, but only one reply is good.',
+    ],
   },
   book: {
     titles: ['Opening move', 'Book move', 'Opening theory'],

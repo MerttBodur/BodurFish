@@ -56,7 +56,7 @@ export function stickerAt(square: Square, orientation: Orientation): { left: str
 
 export const MARKS: Record<Label, string> = {
   Book: '', Best: '', Excellent: '', Good: '',
-  Inaccuracy: '?!', Mistake: '?', Miss: '✗', Blunder: '??', Great: '!', Brilliant: '!!',
+  Inaccuracy: '?!', Mistake: '?', Miss: '✗', Blunder: '??', Great: '!', Brilliant: '!!', Tricky: '!?',
 };
 
 const GREEN = { bg: '#1C7F63', ink: '#FFFFFF' };
@@ -67,9 +67,10 @@ export const MARK_COLORS: Record<Label, { bg: string; ink: string } | null> = {
   Book: null, Best: null, Excellent: null, Good: null,
   Inaccuracy: { bg: '#F2C14E', ink: '#1D2321' }, Mistake: ORANGE, Miss: ORANGE,
   Blunder: { bg: '#C8322B', ink: '#FFFFFF' }, Great: GREEN, Brilliant: GREEN,
+  Tricky: { bg: '#6D4BC3', ink: '#FFFFFF' },
 };
 
-const HAS_BETTER: ReadonlySet<Label> = new Set<Label>(['Good', 'Miss', 'Inaccuracy', 'Mistake', 'Blunder']);
+const HAS_BETTER: ReadonlySet<Label> = new Set<Label>(['Good', 'Tricky', 'Miss', 'Inaccuracy', 'Mistake', 'Blunder']);
 
 /** The move (UCI) that was better than the one just played, from the position before it; null when there is none to show. */
 export function betterMove(move: ReviewedMove | undefined): string | null {

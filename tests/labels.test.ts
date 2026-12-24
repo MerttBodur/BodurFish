@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { labelMove, type MoveFacts } from '../src/core/labels';
 
 const facts = (o: Partial<MoveFacts>): MoveFacts => ({
-  isBook: false, offersPiece: false, isRecapture: false,
+  isBook: false, offersPiece: false, isTricky: false, isRecapture: false,
   before: 0.6, after: 0.6, loss: 0, second: 0.58, opponentLoss: 0, beforeOpponentMove: 0.6, ...o,
 });
 
@@ -21,5 +21,11 @@ test.each([
   ['Great', { before: 0.75, after: 0.75, second: 0.69, opponentLoss: 0.25, beforeOpponentMove: 0.5 }], // turns the game
   ['Miss', { before: 0.8, after: 0.6, loss: 0.2, opponentLoss: 0.3 }],
   ['Blunder', { before: 0.8, after: 0.3, loss: 0.5, opponentLoss: 0.3 }],        // worse than missing a chance
+  ['Tricky', { isTricky: true, loss: 0.03, after: 0.57 }],
+  ['Tricky', { isTricky: true, loss: 0.1, after: 0.5 }],
+  ['Excellent', { isTricky: true, loss: 0.02, after: 0.58 }],
+  ['Mistake', { isTricky: true, loss: 0.11, after: 0.49 }],
+  ['Good', { isTricky: true, isRecapture: true, loss: 0.03, after: 0.57 }],      // a simple recapture
+  ['Miss', { isTricky: true, before: 0.75, after: 0.67, loss: 0.08, opponentLoss: 0.3 }],
   ['Mistake', { before: 0.8, after: 0.65, loss: 0.15, opponentLoss: 0.05 }],     // opponent made no mistake
 ] as const)('%s', (label, o) => expect(labelMove(facts(o))).toBe(label));

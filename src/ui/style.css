@@ -156,34 +156,92 @@ ul.reviews li {
 }
 .actions { display: flex; gap: 8px; }
 
-/* Review screen */
+/* Review screen: three columns, 1392px wide at most (handoff "Layout") */
+#app:has(> main > .review-screen:not([hidden])) { max-width: 1440px; padding: 0 24px; }
 .review-head {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
-  margin: 20px 0 16px;
+  margin: 12px 0 16px;
 }
-.players { margin: 0; font-size: 1.4rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-.players .side { display: inline-flex; gap: 8px; align-items: baseline; overflow-wrap: anywhere; }
-.accuracy { font-family: system-ui, sans-serif; font-size: 1.1rem; color: var(--accent); font-variant-numeric: tabular-nums; }
-.vs { color: var(--muted); font-size: 1rem; font-weight: normal; }
-.opening { margin: 4px 0 0; color: var(--muted); }
+.opening { margin: 0; color: var(--ink-2); }
 
-.analysis { padding: 24px 0; }
+.card { background: var(--card); border-radius: 24px; padding: 20px; }
+.analysis h2 { overflow-wrap: anywhere; }
 progress { width: 100%; height: 10px; accent-color: var(--accent); }
-.progress-text { color: var(--muted); }
+.progress-text { color: var(--ink-2); }
 
-.result {
-  display: grid;
-  grid-template-columns: minmax(0, 560px) minmax(240px, 1fr);
-  gap: 24px;
-  align-items: start;
-}
-.board { width: 100%; aspect-ratio: 1 / 1; }
+.review-columns { display: flex; flex-wrap: wrap; gap: 20px; }
+.review-columns > section { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.review-left { flex: 1 1 300px; }
+.review-columns > .review-board { flex: 999 1 560px; gap: 10px; }
+.review-right { flex: 1 1 320px; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
+/* Board column */
+.board-area { display: flex; flex-direction: column; gap: 10px; }
+.player { display: flex; align-items: center; gap: 10px; min-height: 34px; font-weight: 700; overflow-wrap: anywhere; }
+.player-dot { width: 16px; height: 16px; flex: none; border-radius: 5px; border: 2px solid var(--ink); }
+.player-dot.white { background: var(--card); }
+.player-dot.black { background: var(--ink); }
+.accuracy { color: var(--accent); font-variant-numeric: tabular-nums; }
+
+.board-row { display: flex; gap: 10px; }
+.board-frame { position: relative; flex: 1; min-width: 0; aspect-ratio: 1 / 1; }
+/* chessground rounds its container down to whole squares, so the corners belong to the container. */
+.board-frame > .board { width: 100%; height: 100%; }
+.board-frame .cg-wrap cg-container { border-radius: 18px; overflow: hidden; }
+.board-frame .cg-wrap cg-board { background: repeating-conic-gradient(var(--board-dark) 0 25%, var(--board-light) 0 50%) 0 0 / 25% 25%; }
+/* One see-through green over both square colors, landing near #BFE3D2 and #83C7AB. */
+.board-frame .cg-wrap cg-board square.last-move { background-color: rgb(89 210 158 / 0.4); }
+.board-frame .cg-wrap cg-board square.check { background: radial-gradient(circle, var(--blunder) 0%, rgb(200 50 43 / 0.5) 40%, transparent 72%); }
+.board-frame .cg-wrap .cg-shapes { opacity: 1; }
+.board-frame .cg-wrap coords { opacity: 1; font: 700 13px/1 var(--font); color: var(--ink); }
+.board-frame .cg-wrap coords coord { flex: 1 1 0; }
+.board-frame .cg-wrap coords.ranks { left: 5px; top: 2px; width: auto; }
+.board-frame .cg-wrap coords.ranks coord { transform: none; }
+.board-frame .cg-wrap coords.files { left: 0; bottom: 2px; height: auto; text-align: right; text-transform: none; }
+.board-frame .cg-wrap coords.files coord { padding-right: 5px; }
+
+.sticker {
+  position: absolute;
+  z-index: 10;
+  width: 52px;
+  height: 44px;
+  margin: -20px 0 0 -30px;
+  border-radius: 14px;
+  border: 4px solid var(--card);
+  display: grid;
+  place-items: center;
+  font: 900 22px/1 var(--font);
+  transform: rotate(9deg);
+  pointer-events: none;
+}
+
+.eval-bar {
+  width: 22px;
+  flex: none;
+  display: flex;
+  flex-direction: column-reverse;
+  border: 2px solid var(--ink);
+  border-radius: 11px;
+  overflow: hidden;
+  background: var(--ink);
+}
+.eval-bar.flipped { flex-direction: column; }
+.eval-white { background: var(--card); transition: height 0.2s; }
+
+.position-text { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: center; }
+.position-text label { font-weight: 700; }
+.position-text input { font-size: 15px; min-width: 0; min-height: 44px; border: 0; border-radius: 12px; padding: 0 14px; }
+
+/* When the columns wrap: the board first, then the coach, then the engine and moves. */
+@media (max-width: 1267px) {
+  .review-columns > .review-board { order: -1; flex-basis: 100%; align-items: center; }
+  .review-board > * { width: min(100%, 640px); }
+}
 
 .move-list {
   position: relative;
@@ -256,7 +314,6 @@ footer {
 footer p { margin: 4px 0; }
 
 @media (max-width: 699px) {
-  .result { grid-template-columns: minmax(0, 1fr); }
   .move-list { max-height: 40vh; }
   header { padding-top: 20px; }
   .panel { padding: 16px; }

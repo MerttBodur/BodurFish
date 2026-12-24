@@ -13,6 +13,8 @@ async function review(page: Page, pgn: string) {
 
 const moves = (page: Page) => page.locator('[data-ply]');
 const selected = (page: Page) => page.locator('.selected');
+const playerNames = (page: Page) => page.locator('.player-name');
+const evalBar = (page: Page) => page.getByRole('img', { name: /^Evaluation:/ });
 
 // Square to piece ("white queen"), read from chessground's own piece elements.
 const board = (page: Page) => page.evaluate(() => Object.fromEntries(
@@ -113,6 +115,30 @@ test('shows castling, en passant and promotion on the board', async ({ page }) =
     .toEqual(['white king', 'white rook', 'empty', 'empty']);
 });
 
+test('the board shows the label sticker and the evaluation bar', async ({ page }) => {
+  await review(page, fixture('special-moves.pgn'));
+  await page.locator('[data-ply="9"]').click();               // 5. cxb8=Q
+  await expect(page.locator('.sticker')).toBeVisible();
+  await expect(evalBar(page)).toHaveAttribute('aria-label', /^Evaluation: /);
+});
+
+test('Flip board swaps the players and turns the evaluation bar over', async ({ page }) => {
+  await review(page, SHORT);
+  await expect(moves(page)).toHaveCount(4);
+  // White's part of the bar, its middle above (negative) or below (positive) the middle of the bar.
+  const whiteOffset = async () => {
+    const bar = (await evalBar(page).boundingBox())!;
+    const white = (await evalBar(page).locator('div').boundingBox())!;
+    return white.y + white.height / 2 - (bar.y + bar.height / 2);
+  };
+  await expect(playerNames(page)).toHaveText(['Bob', 'Ann']);
+  expect(await whiteOffset()).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: 'Flip board' }).click();
+  await expect(playerNames(page)).toHaveText(['Ann', 'Bob']);
+  expect(await whiteOffset()).toBeLessThan(0);
+});
+
 test('arrow keys move through the game', async ({ page }) => {
   await review(page, SHORT);
   await expect(moves(page)).toHaveCount(4);
@@ -134,7 +160,7 @@ test('a file with two games asks which one to review', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Ann vs Bob/ })).toBeVisible();
   await page.getByRole('button', { name: /Cat vs Dan/ }).click();
   await expect(moves(page)).toHaveCount(2);
-  await expect(page.locator('.players')).toContainText('Cat');
+  await expect(playerNames(page)).toContainText(['Cat']);
   await expect(page.locator('[data-ply="1"]')).toContainText('d4');
 });
 
@@ -151,11 +177,11 @@ test('New game during analysis stops it', async ({ page }) => {
   await page.getByRole('button', { name: 'New game' }).click();
   await review(page, SHORT);
   await expect(moves(page)).toHaveCount(4);
-  await expect(page.locator('.players')).toContainText('Ann');
+  await expect(playerNames(page)).toContainText(['Ann']);
 
   // Longer than a full Opera review takes (19-29 s), so a review that was not stopped would come back.
   await page.waitForTimeout(40_000);
-  await expect(page.locator('.players')).toContainText('Ann');
+  await expect(playerNames(page)).toContainText(['Ann']);
   await expect(moves(page)).toHaveCount(4);
 
   await page.getByRole('button', { name: 'New game' }).click();
@@ -262,11 +288,11 @@ test('New game during the rating pass stops it', async ({ page }) => {
   await page.getByRole('button', { name: 'New game' }).click();
   await review(page, fixture('special-moves.pgn'));
   await expect(ratings(page)).toHaveCount(15, { timeout: 170_000 });
-  await expect(page.locator('.players')).toContainText('Test White');
+  await expect(playerNames(page)).toContainText(['Test White']);
 
   // Longer than the rest of an Opera rating pass would take, so a pass that was not stopped would save.
   await page.waitForTimeout(60_000);
-  await expect(page.locator('.players')).toContainText('Test White');
+  await expect(playerNames(page)).toContainText(['Test White']);
   await expect(ratings(page)).toHaveCount(15);
   const opera = (await savedReviews(page)).find(r => r.game.white === 'Morphy');
   expect(opera).toBeDefined();
@@ -332,7 +358,7 @@ test('player names are shown as plain text', async ({ page }) => {
   page.on('dialog', d => { dialogs++; void d.dismiss(); });
   await review(page, game(name, 'Bob', '1. e4 e5'));
   await expect(moves(page)).toHaveCount(2);
-  await expect(page.locator('.players')).toContainText(name);
+  await expect(playerNames(page)).toContainText([name]);
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(page.locator('.reviews li')).toContainText(`${name} vs Bob`);
   await expect(page.locator('img')).toHaveCount(0);

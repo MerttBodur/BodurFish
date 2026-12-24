@@ -5,7 +5,7 @@ import { badgeFor, type Badge } from '../../core/badges';
 import { coachMoveAt, type Coach } from '../../core/coach';
 import { explainAt, explainGame, type Explanation } from '../../core/explain';
 import { lineReview, resultAt } from '../../core/lineReview';
-import { fenAt, legalMoves, playAt, stepFrom, type Lines, type Place, type Step } from '../../core/lines';
+import { fenAt, legalMoves, lineStart, playAt, removeFrom, stepFrom, type Lines, type Place, type Step } from '../../core/lines';
 import { expectedPoints } from '../../core/score';
 import type { Color, GameReview, Label, ParsedMove, ReviewedMove, Score, TurnRating } from '../../core/types';
 import type { LineAnalyst } from '../../engine/lineAnalyst';
@@ -17,6 +17,7 @@ import { createEngineCard, type EvalView } from './engineCard';
 import { evalText, evalWords, notation, scoreAt, whitePercent } from './format';
 import { createGraph } from './graph';
 import { createLineEngine, scoreOf, type Known, type LineEngine } from './lineEngine';
+import { createLineMenu, type LineMenuHandlers } from './lineMenu';
 import { createMoveList, type MoveListHandlers } from './moveList';
 import { createMoveSummary } from './moveSummary';
 import { playSound, soundFor, soundOf, type Sound } from './sounds';
@@ -129,7 +130,7 @@ function section(label: string, className: string, ...children: HTMLElement[]): 
   return s;
 }
 
-interface PartHandlers extends BoardHandlers, Omit<CoachHandlers, 'onArrow'>, MoveListHandlers {
+interface PartHandlers extends BoardHandlers, Omit<CoachHandlers, 'onArrow'>, Omit<MoveListHandlers, 'onLineMenu'>, LineMenuHandlers {
   onStep(step: Step): void;
   onBack(): void;
   onEngineToggle(): void;
@@ -143,7 +144,8 @@ function createParts(handlers: PartHandlers) {
   const summary = createMoveSummary();
   const coach = createCoachColumn({ ...handlers, onArrow: board.setArrow }, summary.element);
   const engine = createEngineCard(onEngineToggle);
-  const moveList = createMoveList(handlers);
+  const lineMenu = createLineMenu(handlers);
+  const moveList = createMoveList({ ...handlers, onLineMenu: lineMenu.open });
   const back = el('button', { type: 'button', className: 'secondary back', hidden: true }, 'Back to game');
   back.addEventListener('click', onBack);
   const graph = createGraph(onPick);
@@ -153,8 +155,8 @@ function createParts(handlers: PartHandlers) {
     section('Coach', 'review-left', coach.element),
     section('Board', 'review-board', board.element, position.element),
     section('Analysis', 'review-right', engine.element, el('div', { className: 'moves-card' },
-      el('div', { className: 'moves-head' }, el('h2', {}, 'Moves'), back), moveList.element, status, graph.element, controls.element)));
-  return { element, board, position, coach, summary, engine, moveList, back, graph, status, controls };
+      el('div', { className: 'moves-head' }, el('h2', {}, 'Moves'), back), moveList.element, status, graph.element, controls.element, lineMenu.element)));
+  return { element, board, position, coach, summary, engine, moveList, lineMenu, back, graph, status, controls };
 }
 type Parts = ReturnType<typeof createParts>;
 
@@ -227,6 +229,10 @@ function showPlayer(parts: Parts, shown: Shown) {
   parts.graph.show(review, place.ply, you ?? null);
 }
 
+function showSteps({ controls }: Parts, { review, lines, place }: Shown) {
+  controls.update(isSamePlace(place, START), isSamePlace(place, stepFrom(review.game, lines, place, 'next')));
+}
+
 function showMove(parts: Parts, shown: Shown) {
   const { review, you, place, lines } = shown;
   showPosition(parts.board, shown);
@@ -237,7 +243,7 @@ function showMove(parts: Parts, shown: Shown) {
   parts.moveList.select(place);
   parts.back.hidden = place.line === null;
   parts.graph.show(review, place.ply, you ?? null);
-  parts.controls.update(isSamePlace(place, START), isSamePlace(place, stepFrom(review.game, lines, place, 'next')));
+  showSteps(parts, shown);
   showStatus(parts, shown);
 }
 
@@ -259,6 +265,7 @@ function showKnown(parts: Parts, old: Shown, known: Known): Shown {
 
 function showReview(parts: Parts, shown: Shown) {
   const { review, you } = shown;
+  parts.lineMenu.close();
   parts.board.setOrientation(sideUp(you));
   parts.moveList.render(review.moves);
   parts.position.pgn.value = movesText(review);
@@ -288,6 +295,16 @@ function playOn(parts: Parts, lineEngine: LineEngine, shown: Shown, uci: string)
   return goTo(parts, { ...shown, lines, known }, place);
 }
 
+/** Takes out a line move and all that follows it. The board changes only when it shows one of them. */
+function removeOn(parts: Parts, lineEngine: LineEngine, shown: Shown, id: number): Shown {
+  const { lines, place } = removeFrom(shown.lines, shown.place, id);
+  const next = { ...shown, lines, place, known: lineEngine.follow(shown.review, lines, place, false) };
+  parts.moveList.setLines(lines, next.known.judged);
+  if (isSamePlace(place, shown.place)) showSteps(parts, next);
+  else showMove(parts, next);
+  return next;
+}
+
 /** `onSide` must answer with `setPlayerRating`: the rating to use depends on the side, and that shows both. */
 export function createGameView(onSide: (you: Color | null) => void, analyst: LineAnalyst): GameView {
   let shown: Shown | null = null;
@@ -304,6 +321,8 @@ export function createGameView(onSide: (you: Color | null) => void, analyst: Lin
     onPickLine: select,
     onBack: () => go(now => ({ ...now.place, line: null })),
     onMove: uci => change(now => playOn(parts, lineEngine, now, uci)),
+    onDeleteMove: id => change(now => removeOn(parts, lineEngine, now, id)),
+    onDeletePath: id => change(now => removeOn(parts, lineEngine, now, lineStart(now.lines, id))),
     onStep: step,
     onSide(you) {
       change(now => ({ ...now, you }));

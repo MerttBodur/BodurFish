@@ -14,7 +14,7 @@ The comments are rules and templates, not a language model. Each reason (a fork,
 
 ## Trying your own moves
 
-At any position of a review you can play a move of your own, by dragging a piece or by clicking it and then its square. The move starts a line below the game in the move list, and lines can branch. Stockfish follows along: the evaluation and an arrow for the best next move show while it thinks, and then the move gets its mark and a comment from the coach, by the same rules as the game's moves. "Back to game" returns to the move where the line started.
+At any position of a review you can play a move of your own, by dragging a piece or by clicking it and then its square. The move starts a line below the game in the move list, and lines can branch. Stockfish follows along: the evaluation and an arrow for the best next move show while it thinks, and then the move gets its mark and a comment from the coach, by the same rules as the game's moves. "Back to game" returns to the move where the line started. Right-click a move of a line to delete it with all that follows ("Delete move") or to delete its whole line ("Delete path").
 
 Your lines never change the game's labels, accuracy or mistakes, and they are gone when you leave the review.
 

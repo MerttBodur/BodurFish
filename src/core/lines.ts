@@ -4,7 +4,7 @@ import type { ParsedGame, ParsedMove } from './types';
 
 /** A move of the player's own, branching off the game. */
 export interface LineMove {
-  id: number;                 // 1, 2, 3 … in the order played
+  id: number;                 // counts up in the order played; a removed move's id can come back
   from: number;               // game moves played before the line starts
   parent: number | null;      // the line move before it; null when it follows the game
   move: ParsedMove;           // ply counts on from the game
@@ -45,7 +45,7 @@ export function playAt(game: ParsedGame, lines: Lines, place: Place,
   }
   const known = movesFrom(lines, place).find((l) => l.move.uci === move.uci);
   if (known) return { lines, place: { ply: place.ply, line: known.id } };
-  const added: LineMove = { id: lines.length + 1, from: place.ply, parent: place.line, move };
+  const added: LineMove = { id: Math.max(0, ...lines.map((l) => l.id)) + 1, from: place.ply, parent: place.line, move };
   return { lines: [...lines, added], place: { ply: place.ply, line: added.id } };
 }
 
@@ -73,6 +73,22 @@ export function stepFrom(game: ParsedGame, lines: Lines, place: Place, step: Ste
 export function pathTo(lines: Lines, id: number): LineMove[] {
   const last = moveOf(lines, id);
   return last.parent === null ? [last] : [...pathTo(lines, last.parent), last];
+}
+
+/** The first move of the line that `id` stands in, as the move list shows it: a branch is a line of its own. */
+export function lineStart(lines: Lines, id: number): number {
+  const { from, parent } = moveOf(lines, id);
+  if (parent === null || movesFrom(lines, { ply: from, line: parent })[0].id !== id) return id;
+  return lineStart(lines, parent);
+}
+
+/** Without the line move `id` and all that follows it. When `place` is among them, it goes to the move before `id`. */
+export function removeFrom(lines: Lines, place: Place, id: number): { lines: Lines; place: Place } {
+  const isRemoved = (line: number) => pathTo(lines, line).some((l) => l.id === id);
+  return {
+    lines: lines.filter((l) => !isRemoved(l.id)),
+    place: place.line !== null && isRemoved(place.line) ? { ply: place.ply, line: moveOf(lines, id).parent } : place,
+  };
 }
 
 /**

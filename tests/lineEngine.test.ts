@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import { expect, test } from 'vitest';
-import { playAt, type Lines, type Place } from '../src/core/lines';
+import { playAt, removeFrom, type Lines, type Place } from '../src/core/lines';
 import { parseGame } from '../src/core/pgn';
 import { reviewGame } from '../src/core/review';
 import type { GameReview, PositionEval } from '../src/core/types';
@@ -96,4 +96,19 @@ test('another review starts with nothing known and nothing wanted', async () => 
   const known = engine.reset();
   expect(lists.at(-1)).toEqual([]);
   expect([known.positions.size, known.judged.size, known.live, known.hasFailed]).toEqual([0, 0, null, false]);
+});
+
+test('a removed move loses its mark, so a new move with its id does not get it', async () => {
+  const { game, engine, events, news } = await setup();
+  const { lines, place } = play(game, ['d2d4']);
+  engine.follow(game, lines, place, true);
+  events.onDone(lines[0].move.fenAfter, evalOf(lines[0].move.fenAfter));
+  events.onDone(lines[0].move.fenBefore, evalOf(lines[0].move.fenBefore));
+  expect(news.at(-1)!.judged.has(1)).toBe(true);
+
+  const removed = removeFrom(lines, place, 1);
+  expect(engine.follow(game, removed.lines, removed.place, false).judged.size).toBe(0);
+  const other = play(game, ['a2a4'], removed.lines, removed.place);
+  expect(other.lines[0].id).toBe(1);
+  expect(engine.follow(game, other.lines, other.place, true).judged.has(1)).toBe(false);
 });

@@ -23,6 +23,8 @@ export interface MoveList {
 export interface MoveListHandlers {
   onPick(ply: number): void;
   onPickLine(place: Place): void;
+  /** A right click, a long press or the menu key on the button of a line move. */
+  onLineMenu(id: number, button: HTMLElement): void;
 }
 
 // A symbol that screen readers read as its name.
@@ -79,7 +81,7 @@ function changeRows(list: HTMLElement, makeRows: () => HTMLElement[]) {
 
 // The buttons of the player's own lines, by line move id. A button stays the same one while its line
 // grows, breaks up or gets its marks.
-function createLineButtons(onPickLine: (place: Place) => void) {
+function createLineButtons({ onPickLine, onLineMenu }: MoveListHandlers) {
   const buttons = new Map<number, HTMLButtonElement>();
   function buttonOf({ id, from }: LineMove): HTMLButtonElement {
     const known = buttons.get(id);
@@ -87,6 +89,10 @@ function createLineButtons(onPickLine: (place: Place) => void) {
     const button = el('button', { type: 'button', className: 'move line-move' }, el('span', { className: 'san' }));
     button.dataset.line = String(id);
     button.addEventListener('click', () => onPickLine({ ply: from, line: id }));
+    button.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      onLineMenu(id, button);
+    });
     buttons.set(id, button);
     return button;
   }
@@ -109,6 +115,10 @@ function createLineButtons(onPickLine: (place: Place) => void) {
   return {
     get: (id: number) => buttons.get(id),
     clear: () => buttons.clear(),
+    /** Forgets the buttons of removed moves: their ids can come back for other moves. */
+    keepOnly(lines: Lines) {
+      for (const id of [...buttons.keys()]) if (!lines.some(l => l.id === id)) buttons.delete(id);
+    },
     setMarks: (judged: ReadonlyMap<number, ReviewedMove>) => buttons.forEach((button, id) => mark(button, judged.get(id)?.label)),
     block({ depth, ids }: LineBlock, lines: Lines): HTMLElement {
       const block = el('div', { className: 'line' }, ...ids.map((id, i) => named(lines.find(l => l.id === id)!, i === 0)));
@@ -118,9 +128,9 @@ function createLineButtons(onPickLine: (place: Place) => void) {
   };
 }
 
-export function createMoveList({ onPick, onPickLine }: MoveListHandlers): MoveList {
+export function createMoveList(handlers: MoveListHandlers): MoveList {
   const element = el('div', { className: 'move-list' });
-  const lineButtons = createLineButtons(onPickLine);
+  const lineButtons = createLineButtons(handlers);
   let buttons: HTMLButtonElement[] = [];
   let badgeSlots: HTMLElement[] = [];
   let current: HTMLButtonElement | undefined;
@@ -135,7 +145,7 @@ export function createMoveList({ onPick, onPickLine }: MoveListHandlers): MoveLi
           el('span', { className: 'san' }, m.san), ...markTags(m.label), badgeSlots[i]);
         button.dataset.ply = String(m.ply);
         button.dataset.label = m.label;
-        button.addEventListener('click', () => onPick(m.ply));
+        button.addEventListener('click', () => handlers.onPick(m.ply));
         return button;
       });
       lineButtons.clear();
@@ -152,6 +162,7 @@ export function createMoveList({ onPick, onPickLine }: MoveListHandlers): MoveLi
       // A line stands below the game move it was played instead of, or at the end when there is none.
       const linesFrom = (from: number) => lineBlocks(lines, from).map(block => lineButtons.block(block, lines));
       if (lines !== shownLines) {
+        lineButtons.keepOnly(lines);
         changeRows(element, () => [...moveRows(buttons, ply => linesFrom(ply - 1)), ...linesFrom(buttons.length)]);
       }
       shownLines = lines;

@@ -24,6 +24,9 @@ export interface LineEngine {
   stop(): void;
 }
 
+// A removed move's id can come back for another move.
+const onlyOf = (lines: Lines, judged: Judged): Judged => new Map([...judged].filter(([id]) => lines.some(l => l.id === id)));
+
 const NOTHING_KNOWN: Known = { positions: new Map(), live: null, judged: new Map(), hasFailed: false };
 
 /** The best evaluation of a position so far; null when there is none. */
@@ -64,6 +67,7 @@ export function createLineEngine(analyst: LineAnalyst, onNews: (known: Known) =>
     },
     follow(review, lines, place, isPlayed) {
       followed = { review, lines };
+      known = { ...known, judged: onlyOf(lines, known.judged) };
       known = { ...known, judged: judge(known.positions), hasFailed: known.hasFailed && !isPlayed };
       if (!known.hasFailed) analyst.want(neededFens(review, lines, place, known.positions));
       return known;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { fenAt, isPromotion, legalMoves, lineBlocks, pathTo, playAt, stepFrom } from '../src/core/lines';
+import { fenAt, isPromotion, legalMoves, lineBlocks, lineStart, pathTo, playAt, removeFrom, stepFrom } from '../src/core/lines';
 import type { Lines, Place, Step } from '../src/core/lines';
 import { parseGame } from '../src/core/pgn';
 import type { ParsedGame } from '../src/core/types';
@@ -163,6 +163,46 @@ describe('lineBlocks', () => {
     expect(lineBlocks(all, 6)).toEqual([
       { depth: 0, ids: [1, 2] }, { depth: 1, ids: [4, 5] }, { depth: 2, ids: [6] }, { depth: 0, ids: [3] },
     ]);
+  });
+});
+
+describe('removing from a line', () => {
+  // 1 Ng5, 2 d5, 3 exd5, 4 Na5 with the branch 5 Nxd5, 6 d4 instead of 4; and 7 O-O, a line of its own.
+  const branched = () => {
+    const main = play(['f3g5', 'd7d5', 'e4d5', 'c6a5'], at(6)).lines;
+    const second = play(['f6d5', 'd2d4'], at(6, 3), main).lines;
+    return play(['e1g1'], at(6), second).lines;
+  };
+  const ids = (lines: Lines) => lines.map((l) => l.id);
+
+  test.each([[1, 1], [3, 1], [4, 1], [5, 5], [6, 5], [7, 7]])('the line of move %i starts with move %i', (id, start) =>
+    expect(lineStart(branched(), id)).toBe(start));
+
+  test('takes out the move and all that follows it, and leaves the old lines as they were', () => {
+    const lines = branched();
+    expect(ids(removeFrom(lines, at(6, 7), 3).lines)).toEqual([1, 2, 7]);
+    expect(ids(removeFrom(lines, at(6, 7), 4).lines)).toEqual([1, 2, 3, 5, 6, 7]);
+    expect(ids(removeFrom(lines, at(6, 7), 1).lines)).toEqual([7]);
+    expect(ids(lines)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  test('goes to the move before when the move on the board is taken out', () => {
+    const lines = branched();
+    expect(removeFrom(lines, at(6, 6), 3).place).toEqual(at(6, 2));
+    expect(removeFrom(lines, at(6, 6), 6).place).toEqual(at(6, 5));
+    expect(removeFrom(lines, at(6, 6), 1).place).toEqual(at(6));
+  });
+
+  test('stays where it is otherwise', () => {
+    const lines = branched();
+    expect(removeFrom(lines, at(6, 2), 3).place).toEqual(at(6, 2));
+    expect(removeFrom(lines, at(2), 1).place).toEqual(at(2));
+  });
+
+  test('a move played afterwards does not take the id of one that is still there', () => {
+    const { lines } = removeFrom(branched(), at(6, 3), 4);                // six are left, 7 among them
+    const played = play(['f6g4'], at(6, 3), lines);
+    expect(new Set(ids(played.lines)).size).toBe(7);
   });
 });
 

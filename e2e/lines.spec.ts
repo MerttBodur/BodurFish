@@ -168,6 +168,82 @@ test('lines can branch', async ({ page }) => {
   await expect(lineMove(page, 4)).toHaveAttribute('aria-current', 'step');
 });
 
+const lineMenu = (page: Page) => page.getByRole('group', { name: /^Change the line at/ });
+
+test('a right click on a line move deletes it with all that follows', async ({ page }) => {
+  await review(page, GAME, 8);
+  await gameMove(page, 6).click();
+  await playAll(page, 'f3g5 d7d5 e4d5 c6a5');
+  await lineMove(page, 3).click({ button: 'right' });
+  await expect(lineMenu(page).getByRole('button')).toHaveText(['Delete move', 'Delete path']);
+  const [move, menu] = [(await lineMove(page, 3).boundingBox())!, (await lineMenu(page).boundingBox())!];
+  expect(Math.abs(menu.y - move.y - move.height)).toBeLessThan(10);
+  await button(page, 'Delete move').click();
+  await expect(lineMenu(page)).toBeHidden();
+  await expect(lineMoves(page)).toHaveText(['4. Ng5', 'd5']);
+  await expect(lineMove(page, 2)).toHaveAttribute('aria-current', 'step');    // the board showed a deleted move
+  await expectPiece(page, 'e4', 'white pawn');
+  await expect(button(page, 'Next move')).toBeDisabled();
+  await expect(lineMove(page, 2)).toHaveAttribute('data-label', /./);
+
+  await playAll(page, 'c4d5');                                 // takes the number of the deleted move, not its mark
+  await expect(lineMoves(page)).toHaveText(['4. Ng5', 'd5', '5. Bxd5']);
+  await expect(lineMove(page, 3)).toHaveAttribute('data-label', /./);
+  await lineMove(page, 3).click();
+  await expectPiece(page, 'd5', 'white bishop');
+});
+
+test('Delete path takes out the line the move stands in', async ({ page }) => {
+  await review(page, GAME, 8);
+  await gameMove(page, 6).click();
+  await playAll(page, 'f3g5 d7d5 e4d5 c6a5');
+  await page.keyboard.press('ArrowLeft');
+  await playAll(page, 'f6d5 d2d4');
+  await gameMove(page, 2).click();
+  const before = await fen(page).inputValue();
+  await lineMove(page, 6).click({ button: 'right' });          // in the branch
+  await button(page, 'Delete path').click();
+  await expect(lineMoves(page)).toHaveText(['4. Ng5', 'd5', '5. exd5', 'Na5']);
+  await lineMove(page, 3).click({ button: 'right' });          // in the middle of the line itself
+  await button(page, 'Delete path').click();
+  await expect(lineMoves(page)).toHaveCount(0);
+  await expect(fen(page)).toHaveValue(before);                 // the board shows a game move and stays there
+  await expect(page.locator('.move-row')).toHaveCount(4);
+});
+
+test('deleting the whole line on the board goes back to the game', async ({ page }) => {
+  await review(page, GAME, 8);
+  await gameMove(page, 6).click();
+  await playAll(page, 'f3g5 d7d5');
+  await lineMove(page, 1).click({ button: 'right' });
+  await button(page, 'Delete path').click();
+  await expect(gameMove(page, 6)).toHaveAttribute('aria-current', 'step');
+  await expect(backToGame(page)).toBeHidden();
+  await expectPiece(page, 'f3', 'white knight');
+  await play(page, 'f3', 'g5');
+  await expectNg5Line(page);
+});
+
+test('the line menu closes without deleting', async ({ page }) => {
+  await review(page, GAME, 8);
+  await gameMove(page, 6).click();
+  await playAll(page, 'f3g5');
+  await lineMove(page, 1).click({ button: 'right' });
+  await expect(button(page, 'Delete move')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(lineMenu(page)).toBeHidden();
+  await expect(lineMove(page, 1)).toBeFocused();
+  await lineMove(page, 1).click({ button: 'right' });
+  await page.getByRole('heading', { name: 'Moves' }).click();
+  await expect(lineMenu(page)).toBeHidden();
+  await page.setViewportSize({ width: 800, height: 500 });     // low enough for the page to scroll
+  await lineMove(page, 1).click({ button: 'right' });
+  await expect(lineMenu(page)).toBeVisible();
+  await page.evaluate(() => window.scrollBy(0, window.scrollY > 100 ? -100 : 100));
+  await expect(lineMenu(page)).toBeHidden();
+  await expect(lineMoves(page)).toHaveText(['4. Ng5']);
+});
+
 test('the step buttons and keys follow the line', async ({ page }) => {
   await review(page, GAME, 8);
   await gameMove(page, 6).click();

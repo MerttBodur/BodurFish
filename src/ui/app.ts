@@ -80,15 +80,22 @@ async function main(root: HTMLElement) {
   // The worker runtime has no way to close it, so a dropped Maia-3 is only forgotten.
   const maia = lazy(async () => new Maia(await startWorkerRuntime()));
 
+  const tagline = el('p', { className: 'tagline' }, 'Load a chess game and see where it turned, move by move.');
+  const showHeader = (isReview: boolean) => {
+    tagline.hidden = isReview;
+    review.head.hidden = !isReview;
+  };
   const showLoad = () => {
     running?.abort();
     running = null;
+    showHeader(false);
     review.element.hidden = true;
     load.element.hidden = false;
     void store.listReviews().then(load.showReviews, () => load.showReviews([]));
   };
   const showReviewScreen = () => {
     load.showError(null);
+    showHeader(true);
     load.element.hidden = true;
     review.element.hidden = false;
     window.scrollTo(0, 0);
@@ -104,9 +111,10 @@ async function main(root: HTMLElement) {
     return guessSide(r.game, [...(profile?.names ?? []), ...(lastPlayer ? [lastPlayer] : [])]) ?? undefined;
   };
   const show = (saved: GameReview) => {
-    shown = saved;
     const you = sideOf(saved);
-    review.showReview({ ...saved, you }, playerRating(saved.game, you ?? null, profile?.rating ?? null));
+    shown = { ...saved, you };
+    review.showReview(shown, playerRating(saved.game, you ?? null, profile?.rating ?? null));
+    if (you !== saved.you) void store.saveReview(shown);      // a guess, kept for the next visit
   };
   const begin = () => {
     running?.abort();
@@ -145,8 +153,10 @@ async function main(root: HTMLElement) {
       const client = await engine.get();
       const onProgress = (done: number, total: number) => { if (isCurrent()) review.setProgress(done, total); };
       const result = await reviewGame(game, { engine: client, cache: store.evals }, onProgress, controller.signal);
+      // The same game reviewed before: keep the side chosen then, Neither (null) included.
+      const side = you === undefined ? (await store.getReview(game.id))?.you : you;
       if (!isCurrent()) return;
-      const kept = you === undefined ? result : { ...result, you };
+      const kept = side === undefined ? result : { ...result, you: side };
       await store.saveReview(kept);
       if (!isCurrent()) return;
       show(kept);
@@ -220,8 +230,7 @@ async function main(root: HTMLElement) {
 
   const notice = el('p', { className: 'notice', hidden: store.persistent }, 'Reviews cannot be saved in this browser window.');
   root.replaceChildren(
-    el('header', {}, el('h1', {}, 'BodurFish'),
-      el('p', { className: 'tagline' }, 'Load a chess game and see where it turned, move by move.')),
+    el('header', {}, el('h1', {}, 'BodurFish'), tagline, review.head),
     el('main', {}, notice, load.element, review.element),
     footer());
   load.showRating(profile);

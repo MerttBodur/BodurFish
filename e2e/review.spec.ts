@@ -277,27 +277,125 @@ test('answering the side question keeps the keyboard focus in the coach card', a
   await expect(playerNames(page)).toHaveText(['Bob', 'Ann (You)']);
 });
 
-test('the coach speaks once per action', async ({ page }) => {
-  // The titles written to the live region since the last call.
-  await page.evaluate(() => {
-    const w = window as unknown as { said: string[] };
-    w.said = [];
-    const title = document.querySelector('.coach-title')!;
-    if (!title.closest('[aria-live="polite"]')) throw new Error('the coach is not a live region');
-    new MutationObserver(records => w.said.push(...records.flatMap(r => [...r.addedNodes].map(n => n.textContent ?? ''))))
-      .observe(title, { childList: true });
-  });
-  const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said.splice(0));
+test('two players with the same name are told apart by color', async ({ page }) => {
+  await review(page, game('Anonymous', 'Anonymous', '1. e4 e5'));
+  await expect(sideQuestion(page)).toBeVisible();
+  await expect(page.locator('.side-answers button')).toHaveText(['Anonymous (White)', 'Anonymous (Black)', 'Neither']);
+  await answerSide(page, 'Anonymous (Black)');
+  await expect(coachText(page)).toContainText('You had Black');
+});
+
+test('reviewing the same game again keeps the chosen side', async ({ page }) => {
+  const again = async () => {
+    await page.getByRole('button', { name: 'New game' }).click();
+    await review(page, SHORT);
+    await expect(moves(page)).toHaveCount(4);
+  };
+  await review(page, SHORT);
+  await expect(sideQuestion(page)).toBeVisible();
+  await again();
+  await expect(sideQuestion(page)).toBeVisible();              // not answered yet, so it asks again
+
+  await answerSide(page, 'Bob');
+  await again();
+  await expect(coachText(page)).toContainText('You had Black');
+  await expect(sideQuestion(page)).toHaveCount(0);
+
+  await changeSide(page).click();
+  await answerSide(page, 'Neither');
+  await again();
+  await expect(coachText(page)).toContainText('Ann vs Bob');
+  await expect(sideQuestion(page)).toHaveCount(0);
+});
+
+test('a side guessed from the searched player is saved with the review', async ({ page }) => {
+  await page.route('https://lichess.org/api/games/user/*', route => route.fulfill({
+    status: 200, contentType: 'application/x-chess-pgn', headers: { 'access-control-allow-origin': '*' },
+    body: game('Cat', 'magnus', '1. d4 d5', '0-1'),
+  }));
+  await page.getByLabel('Player name').fill('magnus');
+  await page.getByRole('button', { name: 'Find games' }).click();
+  await page.getByRole('button', { name: /Cat vs magnus/ }).click();
+  await expect(coachText(page)).toContainText('You had Black');
+  await ratingsSaved(page, 'Cat', 2);
+  expect((await savedReviews(page))[0]?.you).toBe('b');
+
+  await page.reload();
+  await page.locator('.reviews li', { hasText: 'Cat vs magnus' }).getByRole('button', { name: 'Open' }).click();
+  await expect(coachText(page)).toContainText('You had Black');
+  await expect(sideQuestion(page)).toHaveCount(0);
+});
+
+test('the review header is one row, and the step buttons need no scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1008 });
+  const tagline = page.locator('.tagline');
+  await expect(tagline).toBeVisible();
+  await review(page, game('Ann', 'Bob', '1. e4 e5 2. Ba6 bxa6'));
+  await expect(moves(page)).toHaveCount(4);
+  await answerSide(page, 'Ann');
+  await expect(tagline).toBeHidden();
+  const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+  const [title, opening, columns] = [await box('h1'), await box('.opening'), await box('.review-columns')];
+  expect(Math.abs(title.y + title.height / 2 - (opening.y + opening.height / 2))).toBeLessThan(8);
+  expect(Math.abs(columns.y - 72)).toBeLessThanOrEqual(8);     // as in the handoff's screenshot
+  for (let ply = 0; ply <= 4; ply++) {
+    for (const button of await page.locator('.controls button').all()) await expect(button).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('ArrowRight');
+  }
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(tagline).toBeVisible();
+  await expect(page.locator('.opening')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'New game' })).toBeHidden();
+});
+
+test('the review header fits a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 900 });
   await review(page, SHORT);
   await expect(moves(page)).toHaveCount(4);
-  expect(await said()).toEqual(['Which side were you?']);
+  const overlaps = await page.evaluate(() => {
+    const boxes = ['h1', '.opening', 'header button', '.review-columns']
+      .map(s => document.querySelector(s)!.getBoundingClientRect());
+    return boxes.flatMap((a, i) => boxes.slice(i + 1).filter(b =>
+      a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length;
+  });
+  expect(overlaps).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+test('the coach speaks once per action', async ({ page }) => {
+  await page.locator('.coach-title').waitFor({ state: 'attached' });
+  // Everything written to the live region since the last call, as [class of the node, text].
+  await page.evaluate(() => {
+    const w = window as unknown as { said: [string, string][] };
+    w.said = [];
+    const region = document.querySelector('.coach-title')!.closest('[aria-live="polite"]');
+    if (!region) throw new Error('the coach is not a live region');
+    new MutationObserver(records => w.said.push(...records
+      .filter(r => r.type === 'characterData' || r.addedNodes.length > 0)
+      .map((r): [string, string] => {
+        const node = r.target instanceof Element ? r.target : r.target.parentElement!;
+        return [node.className, node.textContent ?? ''];
+      })))
+      .observe(region, { childList: true, characterData: true, subtree: true });
+  });
+  const said = async () => {
+    const written = await page.evaluate(() => (window as unknown as { said: [string, string][] }).said.splice(0));
+    const nodes = written.map(([node]) => node);
+    expect(nodes, 'a node was written twice').toEqual([...new Set(nodes)]);
+    return Object.fromEntries(written);
+  };
+  await review(page, SHORT);
+  await expect(moves(page)).toHaveCount(4);
+  expect(await said()).toMatchObject({ 'coach-tag': 'Game start', 'coach-title': 'Which side were you?' });
   await answerSide(page, 'Ann');
-  expect(await said()).toEqual(['Ready to look back?']);
+  expect(await said()).toMatchObject({ 'coach-title': 'Ready to look back?', 'coach-text': expect.stringMatching(/^You had White/) });
   await page.keyboard.press('ArrowRight');
-  expect(await said()).toHaveLength(1);
+  expect(await said()).toHaveProperty('coach-title');
   await expect(ratingProgress(page)).toBeHidden();
   await ratingsSaved(page, 'Ann', 4);
-  expect(await said()).toEqual([]);                           // new ratings do not repeat the comment
+  expect(await said()).toEqual({});                           // new ratings do not repeat the comment
 });
 
 test('the finished review has headings', async ({ page }) => {

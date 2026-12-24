@@ -5,6 +5,8 @@ import { createGameView } from './review/gameView';
 
 export interface ReviewScreen {
   readonly element: HTMLElement;
+  /** The opening name and `New game`, for the page header. */
+  readonly head: HTMLElement;
   showProgress(game: ParsedGame): void;
   setProgress(done: number, total: number): void;
   showReview(review: GameReview, playerRating: number | null): void;
@@ -43,12 +45,13 @@ export function createReviewScreen(onNewGame: () => void): ReviewScreen {
   newGame.addEventListener('click', onNewGame);
   const analysis = createProgress();
   const view = createGameView(you => sideChanged(you));
-  const element = el('section', { className: 'review-screen' },
-    el('div', { className: 'review-head' }, opening, newGame), analysis.element, view.element);
+  const head = el('div', { className: 'review-head' }, opening, newGame);
+  const element = el('section', { className: 'review-screen' }, analysis.element, view.element);
   listenForSteps(() => !element.hidden && !view.element.hidden, view.step);
 
   return {
     element,
+    head,
     showProgress(game) {
       opening.textContent = '';
       analysis.start(game);

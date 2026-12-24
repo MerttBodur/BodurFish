@@ -87,8 +87,10 @@ function createSideChoice(onAnswer: (you: Color | null) => void, onAsk: () => vo
   return {
     elements: [answers, change],
     setNames(review: GameReview) {
-      white.textContent = review.game.white;
-      black.textContent = review.game.black;
+      const { white: whiteName, black: blackName } = review.game;
+      const isSameName = whiteName === blackName;     // "Anonymous" twice
+      white.textContent = isSameName ? `${whiteName} (White)` : whiteName;
+      black.textContent = isSameName ? `${blackName} (Black)` : blackName;
     },
     show(isStart: boolean, isAsking: boolean) {
       answers.hidden = !isAsking;

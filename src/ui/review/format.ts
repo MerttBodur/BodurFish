@@ -1,7 +1,7 @@
 // Text and numbers the review screen shows. Pure: no DOM.
 import type { Square } from 'chess.js';
 import type { Color as Orientation } from 'chessground/types';
-import type { Color, GameReview, Label, ReviewedMove, Score } from '../../core/types';
+import type { Color, GameReview, Label, ParsedMove, ReviewedMove, Score } from '../../core/types';
 
 const MINUS = '\u2212';
 const DASH = '\u2013';
@@ -10,6 +10,9 @@ const GAME_OVER: Record<string, string> = { '1-0': 'White won', '0-1': 'Black wo
 
 // Pawns rounded to one decimal, so the words agree with the number shown.
 const pawns = (cp: number) => Math.round(cp / 10) / 10;
+
+/** A move with its number: 4. Ng5, or 5… Nxd5 for Black. */
+export const notation = ({ ply, color, san }: ParsedMove): string => `${Math.ceil(ply / 2)}${color === 'w' ? '.' : '…'} ${san}`;
 
 /** The evaluation after `ply` moves, from White's side; null when the game is over there. */
 export function scoreAt(review: GameReview, ply: number): Score | null {

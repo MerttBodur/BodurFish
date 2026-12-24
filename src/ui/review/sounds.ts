@@ -9,15 +9,18 @@ const SOUND_KEY = 'bodurfish.sound';
 /** Castling is two taps of the move sound, the king and then the rook. */
 const SECOND_TAP_MS = 120;
 
-/** The sound for going from one ply to another: the move arrived at, or a plain move when going back. */
-export function soundFor(moves: readonly ParsedMove[], from: number, to: number): Sound | null {
-  if (to === from) return null;
-  if (to < from) return 'move';
-  const { san, captured } = moves[to - 1];
+/** The sound of playing a move. */
+export function soundOf({ san, captured }: ParsedMove): Sound {
   if (san.endsWith('#')) return 'checkmate';
   if (san.endsWith('+')) return 'check';
   if (san.startsWith('O-O')) return 'castle';
   return captured ? 'capture' : 'move';
+}
+
+/** The sound for going from one ply to another: the move arrived at, or a plain move when going back. */
+export function soundFor(moves: readonly ParsedMove[], from: number, to: number): Sound | null {
+  if (to === from) return null;
+  return to < from ? 'move' : soundOf(moves[to - 1]);
 }
 
 function loadIsOn(): boolean {

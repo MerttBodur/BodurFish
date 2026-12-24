@@ -1,16 +1,17 @@
-// The finished review: the coach, the board and the analysis column, all driven by one current ply.
+// The finished review: the coach, the board and the analysis column, all driven by the place on the board.
 import type { Square } from 'chess.js';
 import type { Key } from 'chessground/types';
 import { badgeFor, type Badge } from '../../core/badges';
 import { explainGame, type Explanation } from '../../core/explain';
+import { fenAt, stepFrom, type Lines, type Place, type Step } from '../../core/lines';
 import { expectedPoints } from '../../core/score';
 import type { Color, GameReview, ReviewedMove, Score, TurnRating } from '../../core/types';
 import { el } from '../loadScreen';
 import { createBoard, type BoardView, type PlayerInfo } from './board';
 import { createCoachColumn, type CoachHandlers } from './coachCard';
-import { createControls, type Step } from './controls';
-import { createEngineCard } from './engineCard';
-import { evalText, evalWords, scoreAt, whitePercent } from './format';
+import { createControls } from './controls';
+import { createEngineCard, type EvalView } from './engineCard';
+import { evalText, evalWords, notation, scoreAt, whitePercent } from './format';
 import { createGraph } from './graph';
 import { createMoveList } from './moveList';
 import { createMoveSummary } from './moveSummary';
@@ -22,7 +23,9 @@ interface Shown {
   readonly you: Color | null | undefined;
   readonly ratings: readonly TurnRating[] | null;
   readonly playerRating: number | null;
-  readonly ply: number;
+  readonly place: Place;
+  /** The player's own, beside the game. */
+  readonly lines: Lines;
   /** One per move, found once per review: the slow part of the comments. */
   readonly explanations: readonly Explanation[];
 }
@@ -44,7 +47,8 @@ const barPercent = (s: Score | null, result: string) =>
 const movesText = (r: GameReview) =>
   [...r.moves.map(m => (m.color === 'w' ? `${Math.ceil(m.ply / 2)}. ${m.san}` : m.san)), r.game.result].join(' ');
 
-const notation = (m: ReviewedMove) => `${Math.ceil(m.ply / 2)}${m.color === 'w' ? '.' : '…'} ${m.san}`;
+const START: Place = { ply: 0, line: null };
+const isSamePlace = (a: Place, b: Place) => a.ply === b.ply && a.line === b.line;
 
 // Badges only on the player's own moves; badgeFor leaves out Book moves.
 function badgesOf({ review, you, ratings, playerRating }: Shown): (Badge | null)[] {
@@ -119,45 +123,60 @@ function createParts({ onPick, onStep, onSide, onEngineToggle }: PartHandlers) {
 }
 type Parts = ReturnType<typeof createParts>;
 
+function evalView({ review, place: { ply }, you = null }: Shown): EvalView {
+  const { game, moves } = review;
+  const [fen, line] = ply === 0 ? [moves[0].fenBefore, moves[0].bestLine] : [moves[ply - 1].fenAfter, moves[ply - 1].lineAfter];
+  return { fen, score: scoreAt(review, ply), line, result: game.result, you, isWaiting: false };
+}
+
 // The engine card and the evaluation bar; both hide the evaluation while the switch is off.
-function showEval({ engine, board }: Parts, { review, ply, you = null }: Shown) {
-  engine.show(review, ply, you);
+function showEval({ engine, board }: Parts, shown: Shown) {
+  const view = evalView(shown);
+  engine.show(view);
   if (!engine.isOn()) return board.setEval(50, 'Evaluation: off');
-  const s = scoreAt(review, ply);
-  const { result } = review.game;
-  board.setEval(barPercent(s, result), `Evaluation: ${evalText(s, result)}, ${evalWords(s, result, you)}`);
+  const { score, result, you } = view;
+  board.setEval(barPercent(score, result), `Evaluation: ${evalText(score, result)}, ${evalWords(score, result, you)}`);
 }
 
 // Everything that depends on the player: their side, their rating and the move ratings.
 function showPlayer(parts: Parts, shown: Shown) {
-  const { review, you, ply, explanations, ratings, playerRating } = shown;
+  const { review, you, place, explanations, ratings, playerRating } = shown;
   const badges = badgesOf(shown);
   parts.moveList.setBadges(badges);
   parts.coach.setGame(review, you, badges, explanations);
   parts.summary.show({ review, you, badges, hasRatings: ratings !== null, hasPlayerRating: playerRating !== null });
   showPlayers(parts.board, shown);
   showEval(parts, shown);
-  parts.graph.show(review, ply, you ?? null);
+  parts.graph.show(review, place.ply, you ?? null);
 }
 
 function showMove(parts: Parts, shown: Shown) {
-  const { review, you, ply } = shown;
-  const move = review.moves[ply - 1];
-  const fen = move ? move.fenAfter : review.moves[0].fenBefore;
-  showPosition(parts.board, move, fen);
+  const { review, you, place, lines } = shown;
+  const { ply } = place;
+  const fen = fenAt(review.game, lines, place);
+  showPosition(parts.board, review.moves[ply - 1], fen);
   parts.position.fen.value = fen;
   parts.coach.select(ply);
   showEval(parts, shown);
   parts.moveList.select(ply);
   parts.graph.show(review, ply, you ?? null);
-  parts.controls.update(ply, review.moves.length);
+  parts.controls.update(isSamePlace(place, START), isSamePlace(place, stepFrom(review.game, lines, place, 'next')));
+}
+
+function showReview(parts: Parts, shown: Shown) {
+  const { review, you } = shown;
+  parts.board.setOrientation(sideUp(you));
+  parts.moveList.render(review.moves);
+  parts.position.pgn.value = movesText(review);
+  showPlayer(parts, shown);
+  showMove(parts, shown);
 }
 
 /** `onSide` must answer with `setPlayerRating`: the rating to use depends on the side, and that shows both. */
 export function createGameView(onSide: (you: Color | null) => void): GameView {
   let shown: Shown | null = null;
   const parts = createParts({
-    onPick: select,
+    onPick: ply => select({ ply, line: null }),
     onStep: step,
     onSide(you) {
       if (shown) shown = { ...shown, you };
@@ -167,17 +186,15 @@ export function createGameView(onSide: (you: Color | null) => void): GameView {
     onEngineToggle: () => { if (shown) showEval(parts, shown); },
   });
 
-  function select(ply: number) {
+  function select(place: Place) {
     if (!shown) return;
-    const { moves } = shown.review;
-    const next = Math.max(0, Math.min(moves.length, ply));
-    const sound = soundFor(moves, shown.ply, next);
-    shown = { ...shown, ply: next };
+    const sound = soundFor(shown.review.moves, shown.place.ply, place.ply);
+    shown = { ...shown, place };
     showMove(parts, shown);
     if (sound) playSound(sound);
   }
   function step(to: Step) {
-    if (shown) select(to(shown.ply));
+    if (shown) select(stepFrom(shown.review.game, shown.lines, shown.place, to));
   }
   function update(change: Partial<Shown>) {
     if (!shown) return;
@@ -189,12 +206,9 @@ export function createGameView(onSide: (you: Color | null) => void): GameView {
   return {
     element: parts.element,
     show(review, playerRating) {
-      shown = { review, you: review.you, ratings: review.ratings ?? null, playerRating, ply: 0, explanations: explainGame(review) };
-      parts.board.setOrientation(sideUp(review.you));
-      parts.moveList.render(review.moves);
-      parts.position.pgn.value = movesText(review);
-      showPlayer(parts, shown);
-      showMove(parts, shown);
+      shown = { review, you: review.you, ratings: review.ratings ?? null, playerRating, place: START, lines: [],
+        explanations: explainGame(review) };
+      showReview(parts, shown);
     },
     setRatings: ratings => update({ ratings }),
     setPlayerRating: playerRating => update({ playerRating }),

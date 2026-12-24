@@ -1,19 +1,9 @@
 // The step buttons and the keys that do the same, with the sound button beside them.
+import type { Step } from '../../core/lines';
 import { el, svg } from '../loadScreen';
 import { isSoundOn, setSoundOn } from './sounds';
 
-// Where each step goes from the current ply; the caller keeps it inside the game.
-const STEPS = {
-  first: () => 0,
-  previous: (ply: number) => ply - 1,
-  next: (ply: number) => ply + 1,
-  last: () => Infinity,
-};
-export type Step = (ply: number) => number;
-
-const KEYS: Record<string, Step> = {
-  ArrowLeft: STEPS.previous, ArrowRight: STEPS.next, Home: STEPS.first, End: STEPS.last,
-};
+const KEYS: Record<string, Step> = { ArrowLeft: 'previous', ArrowRight: 'next', Home: 'first', End: 'last' };
 
 /** Steps with the arrow keys, Home and End while `isActive`; keys typed into a field are left alone. */
 export function listenForSteps(isActive: () => boolean, onStep: (step: Step) => void) {
@@ -51,19 +41,19 @@ function soundButton(): HTMLButtonElement {
 }
 
 export function createControls(onStep: (step: Step) => void) {
-  const first = iconButton('First move', 'M18 5L11 12L18 19M6 5V19', () => onStep(STEPS.first));
-  const previous = iconButton('Previous move', 'M15 5L8 12L15 19', () => onStep(STEPS.previous));
-  const next = iconButton('Next move', 'M9 5L16 12L9 19', () => onStep(STEPS.next));
-  const last = iconButton('Last move', 'M6 5L13 12L6 19M18 5V19', () => onStep(STEPS.last));
+  const first = iconButton('First move', 'M18 5L11 12L18 19M6 5V19', () => onStep('first'));
+  const previous = iconButton('Previous move', 'M15 5L8 12L15 19', () => onStep('previous'));
+  const next = iconButton('Next move', 'M9 5L16 12L9 19', () => onStep('next'));
+  const last = iconButton('Last move', 'M6 5L13 12L6 19M18 5V19', () => onStep('last'));
   next.className = 'next';
   const element = el('div', { className: 'controls' }, first, previous, next, last, soundButton());
   element.setAttribute('role', 'group');
   element.setAttribute('aria-label', 'Step through the game');
   return {
     element,
-    update(ply: number, count: number) {
-      first.disabled = previous.disabled = ply === 0;
-      next.disabled = last.disabled = ply === count;
+    update(isStart: boolean, isEnd: boolean) {
+      first.disabled = previous.disabled = isStart;
+      next.disabled = last.disabled = isEnd;
     },
   };
 }

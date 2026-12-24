@@ -59,7 +59,10 @@ function playerInfo(r: GameReview, side: Color, you: Color | null | undefined): 
     color: side === 'w' ? 'white' : 'black' };
 }
 
-// Names in the order the board is turned: White at the bottom unless flipped.
+// The side at the bottom until the player flips: their own, and White while it is not known.
+const sideUp = (you: Color | null | undefined) => (you === 'b' ? 'black' : 'white');
+
+// Names in the order the board is turned.
 function showPlayers(board: BoardView, { review, you }: Shown) {
   const white = playerInfo(review, 'w', you);
   const black = playerInfo(review, 'b', you);
@@ -106,7 +109,7 @@ function createParts({ onPick, onStep, onSide, onEngineToggle }: PartHandlers) {
   const moveList = createMoveList(onPick);
   const graph = createGraph(onPick);
   const status = el('p', { className: 'rating-status', hidden: true });
-  const controls = createControls(onStep, () => board.flip());
+  const controls = createControls(onStep);
   const element = el('div', { className: 'review-columns' },
     section('Coach', 'review-left', coach.element),
     section('Board', 'review-board', board.element, position.element),
@@ -158,6 +161,7 @@ export function createGameView(onSide: (you: Color | null) => void): GameView {
     onStep: step,
     onSide(you) {
       if (shown) shown = { ...shown, you };
+      parts.board.setOrientation(sideUp(you));
       onSide(you);
     },
     onEngineToggle: () => { if (shown) showEval(parts, shown); },
@@ -186,7 +190,7 @@ export function createGameView(onSide: (you: Color | null) => void): GameView {
     element: parts.element,
     show(review, playerRating) {
       shown = { review, you: review.you, ratings: review.ratings ?? null, playerRating, ply: 0, explanations: explainGame(review) };
-      if (parts.board.orientation() === 'black') parts.board.flip();
+      parts.board.setOrientation(sideUp(review.you));
       parts.moveList.render(review.moves);
       parts.position.pgn.value = movesText(review);
       showPlayer(parts, shown);

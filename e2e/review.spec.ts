@@ -549,6 +549,39 @@ test('Flip board swaps the players and turns the evaluation bar over', async ({ 
   expect(await whiteOffset()).toBeLessThan(0);
 });
 
+test('Flip is in the name row above the board', async ({ page }) => {
+  await review(page, SHORT);
+  await expect(moves(page)).toHaveCount(4);
+  const flip = page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Flip board' });
+  await expect(flip).toHaveText('Flip');
+  await expect(page.locator('.controls').getByRole('button', { name: 'Flip board' })).toHaveCount(0);
+  const [button, frame] = [(await flip.boundingBox())!, (await page.locator('.board-frame').boundingBox())!];
+  expect(button.y + button.height).toBeLessThanOrEqual(frame.y);
+});
+
+test('the board starts from the side of the player and follows Change side', async ({ page }) => {
+  await review(page, SHORT);
+  await expect(moves(page)).toHaveCount(4);
+  await expect(playerNames(page)).toHaveText(['Bob', 'Ann']);          // side not known yet: White at the bottom
+  await answerSide(page, 'Bob');
+  await expect(playerNames(page)).toHaveText(['Ann', 'Bob (You)']);
+  await changeSide(page).click();
+  await answerSide(page, 'Neither');
+  await expect(playerNames(page)).toHaveText(['Bob', 'Ann']);
+});
+
+test('a flip by hand stays while stepping, and a reopened review starts from the side of the player', async ({ page }) => {
+  await review(page, SHORT);
+  await expect(moves(page)).toHaveCount(4);
+  await answerSide(page, 'Bob');
+  await page.getByRole('button', { name: 'Flip board' }).click();
+  await page.keyboard.press('ArrowRight');
+  await expect(playerNames(page)).toHaveText(['Bob (You)', 'Ann']);
+  await page.getByRole('button', { name: 'New game' }).click();
+  await page.locator('.reviews li').first().getByRole('button', { name: 'Open' }).click();
+  await expect(playerNames(page)).toHaveText(['Ann', 'Bob (You)']);
+});
+
 test('arrow keys move through the game', async ({ page }) => {
   await review(page, SHORT);
   await expect(moves(page)).toHaveCount(4);

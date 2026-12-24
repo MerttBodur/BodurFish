@@ -7,6 +7,7 @@ import type { Color, Key } from 'chessground/types';
 import 'chessground/assets/chessground.base.css';
 import type { Label } from '../../core/types';
 import { el } from '../loadScreen';
+import { iconButton } from './controls';
 import { MARK_COLORS, MARKS, stickerAt } from './format';
 import { pieceCss } from './pieces';
 
@@ -20,7 +21,8 @@ export interface BoardView {
   /** `label` is the bar's accessible name, such as "Evaluation: +1.3, White is better". */
   setEval(percentWhite: number, label: string): void;
   setPlayers(top: PlayerInfo, bottom: PlayerInfo): void;
-  flip(): Color;
+  /** Puts that side at the bottom. */
+  setOrientation(color: Color): void;
   orientation(): Color;
 }
 
@@ -40,7 +42,7 @@ function fillPlayer(row: HTMLElement, p: PlayerInfo) {
     ...(p.accuracy === null ? [] : [' · ', el('span', { className: 'accuracy' }, `${Math.round(p.accuracy)}%`)]));
 }
 
-// The name rows above and below the board; flipping swaps them.
+// The names above and below the board; flipping swaps them.
 function createPlayers() {
   const top = el('div', { className: 'player' });
   const bottom = el('div', { className: 'player' });
@@ -91,18 +93,33 @@ function createSticker() {
   };
 }
 
+function flipButton(onClick: () => void): HTMLButtonElement {
+  const button = iconButton('Flip board', 'M8 20V4M4 8L8 4L12 8M16 4V20M12 16L16 20L20 16', onClick, 'Flip');
+  button.className = 'secondary flip';
+  return button;
+}
+
 export function createBoard(): BoardView {
   stylePieces();
   const boardEl = el('div', { className: 'board' });
   const sticker = createSticker();
   const evalBar = createEvalBar();
   const players = createPlayers();
-  const element = el('div', { className: 'board-area' }, players.top, el('div', { className: 'board-row' },
+  const flip = flipButton(() => setOrientation(orientation() === 'white' ? 'black' : 'white'));
+  const topRow = el('div', { className: 'top-row' }, players.top, flip);
+  const element = el('div', { className: 'board-area' }, topRow, el('div', { className: 'board-row' },
     el('div', { className: 'board-frame' }, boardEl, sticker.node), evalBar.bar), players.bottom);
 
   const cg: Api = Chessground(boardEl, { viewOnly: true, coordinates: true, animation: { duration: 150 } });
   cg.set({ drawable: { brushes: { ...cg.state.drawable.brushes, best: BEST_BRUSH } } });
   const orientation = () => cg.state.orientation;
+  function setOrientation(color: Color) {
+    if (color === orientation()) return;
+    cg.toggleOrientation();
+    evalBar.turn(color);
+    players.swap();
+    sticker.place(color);
+  }
 
   return {
     element,
@@ -115,13 +132,7 @@ export function createBoard(): BoardView {
     setSticker: (square, label) => sticker.set(square, label, orientation()),
     setEval: evalBar.set,
     setPlayers: players.set,
-    flip() {
-      cg.toggleOrientation();
-      evalBar.turn(orientation());
-      players.swap();
-      sticker.place(orientation());
-      return orientation();
-    },
+    setOrientation,
     orientation,
   };
 }

@@ -1,5 +1,8 @@
 import { Chess } from 'chess.js';
 import { describe, expect, test } from 'vitest';
+import { coachMoveAt, type Coach } from '../src/core/coach';
+import { TEMPLATES } from '../src/core/coachTemplates';
+import { explainAt } from '../src/core/explain';
 import { lineReview, judgeLines, neededFens, resultAt, scoredAt } from '../src/core/lineReview';
 import type { Judged, Positions } from '../src/core/lineReview';
 import { playAt, type Lines, type Place } from '../src/core/lines';
@@ -209,5 +212,68 @@ describe('lineReview', () => {
     expect(lineReview(game, lines, judged, 1)).not.toBeNull();
     expect(lineReview(game, lines, judged, 2)).toBeNull();
     expect(lineReview(game, lines, new Map([[2, judged.get(1)!]]), 2)).toBeNull();
+  });
+});
+
+// The real game goes on beside a line, so a line comment must not speak of it as over.
+describe('the coach on a line that ends the game', () => {
+  /** The comment on the last line move, as it reads in games of many ids; each id draws other words. */
+  function comments(game: GameReview, lines: Lines, positions: Positions): Coach[] {
+    const judged = judgeLines(game, lines, positions, NOTHING);
+    return Array.from({ length: 60 }, (_, n) => {
+      const renamed = { ...game, game: { ...game.game, id: `game ${n}` } };
+      const line = lineReview(renamed, lines, judged, lines.length)!;
+      const last = line.moves.length - 1;
+      return coachMoveAt(line, last, explainAt(line, last), 'w');
+    });
+  }
+
+  const distinct = (values: string[]) => [...new Set(values)].sort();
+
+  const scoring = (fen: string, move: string, value: number) =>
+    scoreFrom(fen, { depth: 20, bestDepth: 20, lines: [{ move, score: cp(value), pv: [move] }] });
+
+  test('a mate is called a mate, not the end of the game', async () => {
+    const game = await review('1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 *');
+    const { lines } = play(game, ['h5f7'], at(6));
+    const said = comments(game, lines, allOf(lines));
+    expect(distinct(said.map((c) => c.text))).toEqual(['This is checkmate.']);
+    expect(distinct(said.map((c) => c.title))).toEqual(distinct(TEMPLATES.checkmate.titles));
+  });
+
+  // Sam Loyd's ten-move stalemate, one move short: 10. Qe6 stalemates Black.
+  const LOYD = '1. e3 a5 2. Qh5 Ra6 3. Qxa5 h5 4. h4 Rah6 5. Qxc7 f6 6. Qxd7+ Kf7 7. Qxb7 Qd3 8. Qxb8 Qh7 '
+    + '9. Qxc8 Kg6 *';
+
+  /** `uci` played there, where the engine wants `best` and each side to move stands as given. */
+  async function beside(uci: string, best: string, before: number, after: number) {
+    const game = await review(LOYD);
+    const { lines } = play(game, [uci], at(18));
+    const { fenBefore, fenAfter } = lines[0].move;
+    const reply = new Chess(fenAfter).moves({ verbose: true })[0]?.lan;
+    const positions = new Map([[fenBefore, scoring(fenBefore, best, before)]]);
+    return comments(game, lines, reply ? positions.set(fenAfter, scoring(fenAfter, reply, after)) : positions);
+  }
+
+  test('a stalemating move is stalemate', async () => {
+    const said = await beside('c8e6', 'c8e6', 0, 0);
+    expect(distinct(said.map((c) => c.text)))
+      .toEqual(['Qe6 is stalemate.', 'This is stalemate.', 'This move is stalemate.']);
+  });
+
+  test('a stalemate that throws the win away is stalemate', async () => {
+    const said = await beside('c8e6', 'c8f5', 900, 0);
+    for (const { text } of said) {
+      expect(text).toMatch(/^(Qe6|This|This move) is stalemate, but .*Qf5\+/);
+      expect(text).not.toMatch(/\bgame\b/);
+    }
+  });
+
+  test('a stalemate that was the better move is stalemate', async () => {
+    const said = await beside('a2a3', 'c8e6', 0, 900);
+    for (const { text } of said) {
+      expect(text).toMatch(/Qe6.*: it is stalemate\b/);
+      expect(text).not.toMatch(/\bgame\b/);
+    }
   });
 });

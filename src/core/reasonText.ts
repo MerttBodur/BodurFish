@@ -14,10 +14,13 @@ function tradeText(piece: PieceName, taker: PieceName): string {
   return piece === taker ? `offers a trade of ${piece}s` : `offers to trade the ${piece} for a ${taker}`;
 }
 
-/** `others` is "your", "White's" or "Black's", for the side that did not make the move. */
-export function reasonText(reason: Reason, others: string): string {
+/**
+ * `others` is "your", "White's" or "Black's", for the side that did not make the move. `isLine` marks a move
+ * beside the game: the real game went on, so nothing there ends it.
+ */
+export function reasonText(reason: Reason, others: string, isLine = false): string {
   switch (reason.kind) {
-    case 'stalemates': return 'ends the game in stalemate';
+    case 'stalemates': return isLine ? 'is stalemate' : 'ends the game in stalemate';
     case 'onlyMove': return 'is the only legal move';
     case 'promotes': return `promotes to a ${reason.piece}`;
     case 'forks': return `forks ${others} ${reason.targets.join(' and ')}`;

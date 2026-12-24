@@ -121,8 +121,8 @@ function moveTag(move: ReviewedMove, badge: Badge | null): string {
   return badge ? `${base} · ${badgeText(badge)}` : base;
 }
 
-/** What the comments of one game have in common. */
-interface Voice { you: Color | null; draw: Draw }
+/** What the comments of one game have in common; `isLine` when they are on a line beside the game. */
+interface Voice { you: Color | null; draw: Draw; isLine: boolean }
 
 const say = ({ draw }: Voice, { situation, values }: Pick, part: 'titles' | 'texts' | 'clauses' = 'texts') =>
   fill(draw(situation, part), values);
@@ -132,14 +132,15 @@ const MAX_REASONS = 2;
 const PRAISED: ReadonlySet<Label> = new Set<Label>(['Great', 'Brilliant', 'Tricky']);
 
 /** What a good move does, in up to two phrases. Won material replaces the capture that won it. */
-function goodPhrases({ fact, reasons }: Explanation, others: string): string[] {
-  if (fact?.kind !== 'materialWon') return reasons.slice(0, MAX_REASONS).map((reason) => reasonText(reason, others));
-  const rest = reasons.filter(({ kind }) => kind !== 'captures' && kind !== 'recaptures').map((reason) => reasonText(reason, others));
+function goodPhrases({ fact, reasons }: Explanation, others: string, isLine: boolean): string[] {
+  const phrase = (reason: Reason) => reasonText(reason, others, isLine);
+  if (fact?.kind !== 'materialWon') return reasons.slice(0, MAX_REASONS).map(phrase);
+  const rest = reasons.filter(({ kind }) => kind !== 'captures' && kind !== 'recaptures').map(phrase);
   return rest.length > 0 ? [`wins ${thingText(fact.thing)}`, ...rest].slice(0, MAX_REASONS) : [];
 }
 
 function goodText(move: ReviewedMove, explanation: Explanation, voice: Voice): string {
-  const phrases = goodPhrases(explanation, sideNames(opponent(move.color), voice.you).owners);
+  const phrases = goodPhrases(explanation, sideNames(opponent(move.color), voice.you).owners, voice.isLine);
   const { fact } = explanation;
   if (phrases.length === 0 && !fact) return say(voice, labelPick(move));
   const main = phrases.length > 0
@@ -150,10 +151,10 @@ function goodText(move: ReviewedMove, explanation: Explanation, voice: Voice): s
 }
 
 /** The better move, with what it does when that is known; null when the fact's sentence already names it. */
-function betterPick(move: ReviewedMove, { fact, better }: Explanation, others: string): Pick | null {
+function betterPick(move: ReviewedMove, { fact, better }: Explanation, others: string, isLine: boolean): Pick | null {
   if (fact?.kind === 'mateMissed' || fact?.kind === 'materialMissed') return null;
   if (better.length === 0) return { situation: 'betterPlain', values: { best: move.bestSan } };
-  const reasons = better.map((reason: Reason) => reasonText(reason, others)).join(' and ');
+  const reasons = better.map((reason: Reason) => reasonText(reason, others, isLine)).join(' and ');
   return { situation: 'better', values: { best: move.bestSan, reasons } };
 }
 
@@ -174,18 +175,21 @@ function badText(move: ReviewedMove, explanation: Explanation, voice: Voice): st
   const others = sideNames(opponent(move.color), voice.you).owners;
   const reason = explanation.reasons[0];
   const problem = problemPick(move, explanation, voice.you);
-  const better = betterPick(move, explanation, others);
+  const better = betterPick(move, explanation, others, voice.isLine);
   const wrong = problem ?? better;
   if (!wrong || (!reason && !problem && explanation.better.length === 0)) return say(voice, labelPick(move));
   const first = reason
-    ? say(voice, { situation: 'reasons', values: { san: move.san, reasons: `${reasonText(reason, others)}, but ${say(voice, wrong, 'clauses')}` } })
+    ? say(voice, { situation: 'reasons', values: { san: move.san, reasons: `${reasonText(reason, others, voice.isLine)}, but ${say(voice, wrong, 'clauses')}` } })
     : say(voice, wrong);
   const rest = [undefendedPick(move, explanation.fact, voice.you), problem && better];
   return [first, ...rest.filter((pick) => pick !== null).map((pick) => say(voice, pick))].join(' ');
 }
 
 function moveText(move: ReviewedMove, explanation: Explanation, voice: Voice): string {
-  if (move.san.endsWith('#')) return say(voice, { situation: 'checkmate', values: {} });
+  if (move.san.endsWith('#')) {
+    // Only the first sentence stays true beside a line: the others say the game is over.
+    return voice.isLine ? TEMPLATES.checkmate.texts[0] : say(voice, { situation: 'checkmate', values: {} });
+  }
   return BAD_LABELS.has(move.label) ? badText(move, explanation, voice) : goodText(move, explanation, voice);
 }
 
@@ -213,16 +217,17 @@ function coachMove(move: ReviewedMove, explanation: Explanation, badge: Badge | 
  */
 export function coachGame(review: GameReview, you: Color | null, badges: readonly (Badge | null)[],
   explanations: readonly Explanation[]): Coach[] {
-  const voice: Voice = { you, draw: makeDraw(review.game.id) };
+  const voice: Voice = { you, draw: makeDraw(review.game.id), isLine: false };
   return review.moves.map((move, i) => coachMove(move, explanations[i], badges[i] ?? null, voice));
 }
 
 /**
- * The comment on one move, without a badge. It draws from fresh decks, so it is the same every time it is
+ * The comment on one move of a line beside the game, without a badge. It draws from fresh decks, so it is the same every time it is
  * asked; a line's review has an id of its own, so its words differ from one line move to the next.
  */
 export function coachMoveAt(review: GameReview, index: number, explanation: Explanation, you: Color | null): Coach {
-  return coachMove(review.moves[index], explanation, null, { you, draw: makeDraw(review.game.id) });
+  const voice: Voice = { you, draw: makeDraw(review.game.id), isLine: true };
+  return coachMove(review.moves[index], explanation, null, voice);
 }
 
 const RESULT_WORD: Record<string, Record<Color, string>> = {

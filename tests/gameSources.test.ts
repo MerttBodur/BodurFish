@@ -63,8 +63,9 @@ test.each([
     '"Quiet" has no recent standard games on Chess.com.'],
   ['busy', 'chesscom', 'Some', status(429), 'Chess.com is busy. Wait a minute and try again.'],
   ['unreachable', 'lichess', 'Some', fakeFetch({}).mockRejectedValue(new TypeError('Failed to fetch')),
-    'Lichess could not be reached. You can paste the game as PGN instead.'],
-  ['unreachable', 'lichess', 'Some', status(500), 'Lichess could not be reached. You can paste the game as PGN instead.'],
+    'Lichess could not be reached. You can load the game as a PGN on the Analyze page instead.'],
+  ['unreachable', 'lichess', 'Some', status(500),
+    'Lichess could not be reached. You can load the game as a PGN on the Analyze page instead.'],
 ] as const)('%s on %s', async (code, site, player, fetchFn, message) => {
   await expect(recentGames(site, player, fetchFn as typeof fetch)).rejects.toMatchObject({ code, message });
 });

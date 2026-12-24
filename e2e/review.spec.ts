@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { pastePgn as review } from './support';
+import { button, openPgnDialog, pastePgn as review } from './support';
 
 const fixture = (name: string) => readFileSync(new URL(`../tests/fixtures/${name}`, import.meta.url), 'utf8');
 const game = (white: string, black: string, moves: string, result = '*') =>
@@ -501,7 +501,7 @@ test('the review header fits a phone', async ({ page }) => {
 });
 
 test('the coach speaks once per action', async ({ page }) => {
-  await page.locator('.coach-title').waitFor({ state: 'attached' });
+  await openPgnDialog(page);                                  // the analysis board has its own first words
   // Everything written to the live region since the last call, as [class of the node, text].
   await page.evaluate(() => {
     const w = window as unknown as { said: [string, string][] };
@@ -522,7 +522,8 @@ test('the coach speaks once per action', async ({ page }) => {
     expect(nodes, 'a node was written twice').toEqual([...new Set(nodes)]);
     return Object.fromEntries(written);
   };
-  await review(page, SHORT);
+  await page.getByLabel('Paste a PGN').fill(SHORT);
+  await button(page, 'Review game').click();
   await expect(moves(page)).toHaveCount(4);
   expect(await said()).toMatchObject({ 'coach-tag': 'Game start', 'coach-title': 'Which side were you?' });
   await answerSide(page, 'Ann');
@@ -755,23 +756,6 @@ test('the current move stays visible in a long move list', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await expect(currentMove(page)).toHaveAttribute('data-ply', '1');
   expect(await outside()).toBeLessThanOrEqual(1);
-});
-
-test('a file with two games asks which one to review', async ({ page }) => {
-  const text = game('Ann', 'Bob', '1. e4 e5', '1-0') + '\n' + game('Cat', 'Dan', '1. d4 d5', '0-1');
-  await page.getByLabel('Choose a PGN file').setInputFiles({ name: 'two.pgn', mimeType: 'text/plain', buffer: Buffer.from(text) });
-  await expect(page.getByRole('button', { name: /Ann vs Bob/ })).toBeVisible();
-  await page.getByRole('button', { name: /Cat vs Dan/ }).click();
-  await expect(moves(page)).toHaveCount(2);
-  await expect(playerNames(page)).toContainText(['Cat']);
-  await expect(page.locator('[data-ply="1"]')).toContainText('d4');
-});
-
-test('a bad PGN shows its message and keeps the pasted text', async ({ page }) => {
-  const bad = '1. e4 e5 2. Ke3 *';
-  await review(page, bad);
-  await expect(page.getByRole('alert')).toHaveText('This game could not be read. Check that it is a complete PGN.');
-  await expect(page.getByLabel('Paste a PGN')).toHaveValue(bad);
 });
 
 test('New game during analysis stops it', async ({ page }) => {

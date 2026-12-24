@@ -6,7 +6,7 @@ import { createGameView } from './review/gameView';
 
 export interface ReviewScreen {
   readonly element: HTMLElement;
-  /** The opening name and `New game`, for the page header. */
+  /** The opening name and `New game`, or `Load a PGN` in an analysis, for the page header. */
   readonly head: HTMLElement;
   showProgress(game: ParsedGame): void;
   setProgress(done: number, total: number): void;
@@ -45,24 +45,33 @@ function createProgress() {
 
 export interface ReviewScreenHandlers {
   onNewGame(): void;
+  /** The button an analysis has in place of `New game`. */
+  onLoadPgn(): void;
   /** Another position for the analysis on screen. */
   onLoadFen(fen: string): void;
 }
 
-export function createReviewScreen({ onNewGame, onLoadFen }: ReviewScreenHandlers, analyst: LineAnalyst): ReviewScreen {
+export function createReviewScreen(handlers: ReviewScreenHandlers, analyst: LineAnalyst): ReviewScreen {
+  const { onNewGame, onLoadPgn, onLoadFen } = handlers;
   let sideChanged: (you: Color | null) => void = () => {};
   const opening = el('p', { className: 'opening' });
   const newGame = el('button', { type: 'button', className: 'secondary' }, 'New game');
   newGame.addEventListener('click', onNewGame);
+  const loadPgn = el('button', { type: 'button', className: 'secondary', hidden: true }, 'Load a PGN');
+  loadPgn.addEventListener('click', onLoadPgn);
   const analysis = createProgress();
   const view = createGameView({ onSide: you => sideChanged(you), onLoadFen }, analyst);
-  const head = el('div', { className: 'review-head' }, opening, newGame);
+  const head = el('div', { className: 'review-head' }, opening, newGame, loadPgn);
   const element = el('section', { className: 'review-screen' }, analysis.element, view.element);
   listenForSteps(() => !element.hidden && !view.element.hidden, view.step);
 
-  function showView(title: string, review: GameReview, playerRating: number | null, isGame: boolean) {
+  function setHead(title: string, isGame: boolean) {
     opening.textContent = title;
     newGame.hidden = !isGame;
+    loadPgn.hidden = isGame;
+  }
+  function showView(title: string, review: GameReview, playerRating: number | null, isGame: boolean) {
+    setHead(title, isGame);
     analysis.element.hidden = true;
     view.element.hidden = false;
     view.show(review, playerRating);
@@ -72,8 +81,7 @@ export function createReviewScreen({ onNewGame, onLoadFen }: ReviewScreenHandler
     element,
     head,
     showProgress(game) {
-      opening.textContent = '';
-      newGame.hidden = false;
+      setHead('', true);
       analysis.start(game);
       analysis.element.hidden = false;
       view.element.hidden = true;

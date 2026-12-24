@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, click, fen, holdEngine, pastePgn, play, playAll, recordCommands } from './support';
+import { button, click, fen, holdEngine, openPgnDialog, pastePgn, play, playAll, recordCommands } from './support';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const BAD_FEN = 'This position cannot be analyzed. Check that it is a complete FEN.';
@@ -191,6 +191,82 @@ test('leaving while the engine thinks stops it', async ({ page }) => {
   await expect(page.locator('[data-ply="1"]')).toHaveAttribute('data-label', 'Book');
   await expect(page.getByRole('heading', { name: 'Who was winning' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Move summary' })).toBeVisible();
+});
+
+const dialog = (page: Page) => page.getByRole('dialog', { name: 'Load a PGN' });
+const gameMoves = (page: Page) => page.locator('[data-ply]:visible');
+const chooseFile = (page: Page, text: string) => page.getByLabel('Choose a PGN file')
+  .setInputFiles({ name: 'games.pgn', mimeType: 'text/plain', buffer: Buffer.from(text) });
+
+test('a pasted PGN opens as a full review', async ({ page }) => {
+  await pastePgn(page, GAME);
+  await expect(dialog(page)).toBeHidden();
+  await expect(gameMoves(page)).toHaveCount(4);
+  await expect(page.getByRole('heading', { name: 'Who was winning' })).toBeVisible();
+  await expect(button(page, 'New game')).toBeVisible();
+  await expect(button(page, 'Load a PGN')).toBeHidden();
+  await expect(button(page, 'Analyze')).not.toHaveAttribute('aria-current', /./);
+  await openPgnDialog(page);                                   // for the next game it is empty again
+  await expect(page.getByLabel('Paste a PGN')).toHaveValue('');
+});
+
+test('a bad PGN keeps the dialog and the text', async ({ page }) => {
+  const bad = '1. e4 e5 2. Ke3 *';
+  await pastePgn(page, bad);
+  await expect(dialog(page).getByRole('alert')).toHaveText('This game could not be read. Check that it is a complete PGN.');
+  await expect(page.getByLabel('Paste a PGN')).toHaveValue(bad);
+  await button(page, 'Close').click();
+  await button(page, 'Load a PGN').click();
+  await expect(dialog(page).getByRole('alert')).toHaveCount(0);
+  await expect(page.getByLabel('Paste a PGN')).toHaveValue(bad);
+});
+
+test('a file with two games asks which one to review', async ({ page }) => {
+  const other = '[White "Cat"]\n[Black "Dan"]\n[Date "2024.01.02"]\n[Result "0-1"]\n\n1. d4 d5 0-1\n';
+  await openPgnDialog(page);
+  await chooseFile(page, `${GAME}\n${other}`);
+  await expect(page.getByRole('button', { name: /Ann vs Bob/ })).toBeVisible();
+  await page.getByRole('button', { name: /Cat vs Dan/ }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(gameMoves(page)).toHaveCount(2);
+  await expect(page.locator('.player-name')).toContainText(['Cat']);
+  await expect(page.locator('[data-ply="1"]')).toContainText('d4');
+});
+
+test('a list of many games scrolls inside the dialog on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openPgnDialog(page);
+  await chooseFile(page, Array.from({ length: 60 }, (_, i) => GAME.replace('Ann', `Ann${i}`)).join('\n'));
+  await expect(dialog(page).locator('.games li')).toHaveCount(50);
+  await button(page, 'Show more games').click();
+  await expect(dialog(page).locator('.games li')).toHaveCount(60);
+  const box = (await dialog(page).boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(360);
+  expect(box.y + box.height).toBeLessThanOrEqual(640);
+  await page.getByRole('button', { name: /^Ann59 vs Bob/ }).click();
+  await expect(gameMoves(page)).toHaveCount(4);
+});
+
+test('Escape closes the dialog and keeps the analysis', async ({ page }) => {
+  await analyze(page);
+  await playAll(page, 'e2e4');
+  await button(page, 'Load a PGN').click();
+  await expect(page.getByLabel('Paste a PGN')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toBeHidden();
+  await expect(lineMoves(page)).toHaveText(['1. e4']);
+  await expect(button(page, 'Load a PGN')).toBeFocused();
+});
+
+test('keys in the dialog do not step the board', async ({ page }) => {
+  await analyze(page);
+  await playAll(page, 'e2e4');
+  const before = await fen(page).inputValue();
+  await button(page, 'Load a PGN').click();
+  await button(page, 'Review game').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(fen(page)).toHaveValue(before);
 });
 
 test('the page fits a phone', async ({ page }) => {

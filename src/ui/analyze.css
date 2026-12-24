@@ -11,3 +11,19 @@ h1 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .fen-form { display: flex; gap: 8px; min-width: 0; }
 .fen-form input { flex: 1; }
 .position-text .error { grid-column: 2; margin: 0; }
+
+.pgn-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  border: 0;
+  border-radius: 24px;
+  padding: 24px;
+  background: var(--card);
+  color: var(--ink);
+}
+.pgn-dialog::backdrop { background: rgb(29 35 33 / 0.55); }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.dialog-head h2 { margin: 0; }
+.pgn-dialog h3 { margin: 20px 0 8px; font-size: 1.05rem; }
+.dialog-head button, .review-head button { flex: none; }

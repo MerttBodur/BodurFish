@@ -4,7 +4,14 @@ import { expect, type Page } from '@playwright/test';
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 export const fen = (page: Page) => page.getByLabel('FEN');
 
+/** Opens the dialog on the analysis board, from any page. */
+export async function openPgnDialog(page: Page) {
+  await button(page, 'Analyze').click();
+  await button(page, 'Load a PGN').click();
+}
+
 export async function pastePgn(page: Page, text: string) {
+  await openPgnDialog(page);
   await page.getByLabel('Paste a PGN').fill(text);
   await button(page, 'Review game').click();
 }

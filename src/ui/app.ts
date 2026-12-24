@@ -26,6 +26,7 @@ import { loadProfile, saveProfile, type Profile } from '../storage/profile';
 import { openStore } from '../storage/store';
 import { createHeader, type Page } from './header';
 import { createLoadScreen, el } from './loadScreen';
+import { createPgnDialog } from './pgnDialog';
 import { addName } from './ratingForm';
 import { createReviewScreen } from './reviewScreen';
 
@@ -208,16 +209,31 @@ async function main(root: HTMLElement) {
     }
   }
 
+  const reviewPgn = (pgn: string) => {
+    const game = parseGame(pgn);            // throws before the dialog closes, so its message shows there
+    dialog.close();
+    void startReview(game);
+  };
   const openText = (text: string) => {
-    load.showError(null);
+    dialog.showError(null);
     try {
       const games = listGames(text);
-      if (games.length > 1) load.showGames(games);
-      else void startReview(parseGame(games[0]?.pgn ?? text));
+      dialog.showGames(games.length > 1 ? games : []);
+      if (games.length <= 1) reviewPgn(games[0]?.pgn ?? text);
     } catch (e) {
-      load.showError(messageOf(e));
+      dialog.showError(messageOf(e));
     }
   };
+  const dialog = createPgnDialog({
+    onText: openText,
+    async onFile(file) {
+      if (file.size > MAX_FILE_BYTES) return dialog.showError(new GameError('file-too-big').message);
+      try { openText(await file.text()); } catch (e) { dialog.showError(messageOf(e)); }
+    },
+    onPickGame(summary) {
+      try { reviewPgn(summary.pgn); } catch (e) { dialog.showError(messageOf(e)); }
+    },
+  });
 
   // The games are shown as soon as they arrive; the ratings are asked for next and filled in.
   async function findGames(site: Site, player: string) {
@@ -245,11 +261,6 @@ async function main(root: HTMLElement) {
   }
 
   const load = createLoadScreen({
-    onText: openText,
-    async onFile(file) {
-      if (file.size > MAX_FILE_BYTES) return load.showError(new GameError('file-too-big').message);
-      try { openText(await file.text()); } catch (e) { load.showError(messageOf(e)); }
-    },
     onFindGames: findGames,
     onPickGame(summary, color) {
       try { void startReview(parseGame(summary.pgn), color); } catch (e) { load.showError(messageOf(e)); }
@@ -274,7 +285,7 @@ async function main(root: HTMLElement) {
       load.showReviews(await store.listReviews());
     },
   });
-  const review = createReviewScreen({ onNewGame: showLoad, onLoadFen: showAnalysis }, analyst);
+  const review = createReviewScreen({ onNewGame: showLoad, onLoadPgn: dialog.open, onLoadFen: showAnalysis }, analyst);
   const header = createHeader({
     onHome: showLoad,
     onAnalyze: () => { if (page !== 'analyze') showAnalysis(); },    // a line on the board is not thrown away
@@ -289,7 +300,7 @@ async function main(root: HTMLElement) {
   const notice = el('p', { className: 'notice', hidden: store.persistent }, 'Reviews cannot be saved in this browser window.');
   root.replaceChildren(
     header.element,
-    el('main', {}, notice, load.element, review.element),
+    el('main', {}, notice, load.element, review.element, dialog.element),
     footer());
   load.showRating(profile);
   showLoad();

@@ -255,16 +255,6 @@ test('a slow search cannot be overtaken by a second one', async ({ page }) => {
   await expect(bars(page)).toHaveCount(3);
 });
 
-test('a PGN file with several games takes the place of the found games', async ({ page }) => {
-  await mockLichess(page);
-  await find(page);
-  await expect(bars(page)).toHaveCount(3);
-  await page.getByLabel('Paste a PGN').fill(series('Ann', 2, '60+0', 'Bob').join('\n'));
-  await page.getByRole('button', { name: 'Review game' }).click();
-  await expect(page.getByRole('button', { name: /Ann vs Bob1/ })).toBeVisible();
-  await expect(bars(page).first()).toBeHidden();
-});
-
 test('the list fits a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await mockLichess(page, 'magnus', series('magnus', 3, '180+2', 'a-very-long-opponent-name-without-any-break'));

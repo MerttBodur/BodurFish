@@ -25,7 +25,6 @@ test.beforeEach(async ({ page }) => {
 const openForm = (page: Page) => page.getByRole('button', { name: 'Set', exact: true }).click();
 
 test('a first visit opens on Review a game', async ({ page }) => {
-  await expect(page.getByLabel('Paste a PGN')).toBeVisible();
   await expect(page.getByText('Rating for other games: not set')).toBeVisible();
   await openForm(page);
   await page.getByLabel('Or pick a level').selectOption({ label: 'Club player' });
@@ -72,7 +71,6 @@ test('a rating out of range is refused', async ({ page }) => {
   await ratingField(page).fill('5000');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Enter a whole number from 400 to 3300.')).toBeVisible();
-  await expect(page.getByLabel('Paste a PGN')).toBeVisible();
   await page.reload();
   await expect(page.getByText('Rating for other games: not set')).toBeVisible();
 });

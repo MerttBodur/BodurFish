@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { evaluateCached } from '../src/core/review';
+import type { PositionEval } from '../src/core/types';
 import { EngineClient, EngineError, type UciPort } from '../src/engine/engineClient';
 import { nodePort } from './support/nodePort';
 
@@ -125,4 +127,39 @@ test('close rejects a running evaluate and any later one', async () => {
   client.close();
   await expect(evaluating).rejects.toBeInstanceOf(EngineError);
   await expect(client.evaluate(FEN)).rejects.toBeInstanceOf(EngineError);
+});
+
+test('onProgress gets each complete line of the best move, in order, before the answer', async () => {
+  const { port } = fakePort([
+    'info depth 1 seldepth 2 multipv 1 score cp 10 nodes 10 pv e2e4 e7e5',
+    'info depth 1 seldepth 2 multipv 2 score cp 5 nodes 10 pv c2c4',
+    'info depth 2 seldepth 3 multipv 1 score cp 90 lowerbound nodes 20 pv g1f3',
+    'info depth 2 seldepth 3 multipv 1 score cp -90 upperbound nodes 20 pv g1f3',
+    'info depth 2 seldepth 3 multipv 1 score mate -3 nodes 30 pv d2d4',
+    'bestmove d2d4',
+  ]);
+  const client = await EngineClient.start(port);
+  const seen: Array<PositionEval | 'answer'> = [];
+  await client.evaluate(FEN, undefined, undefined, ev => seen.push(ev)).then(() => seen.push('answer'));
+  expect(seen).toEqual([
+    { depth: 1, bestDepth: 1, lines: [{ move: 'e2e4', score: { type: 'cp', value: 10 }, pv: ['e2e4', 'e7e5'] }] },
+    { depth: 2, bestDepth: 2, lines: [{ move: 'd2d4', score: { type: 'mate', value: -3 }, pv: ['d2d4'] }] },
+    'answer',
+  ]);
+});
+
+test('evaluateCached reports progress for a search, but not for a cached result', async () => {
+  const { port } = fakePort(['info depth 5 multipv 1 score cp 1 pv a2a3', 'bestmove a2a3']);
+  const engine = await EngineClient.start(port);
+  const stored = new Map<string, PositionEval>();
+  const cache = {
+    get: async (key: string) => stored.get(key),
+    put: async (key: string, value: PositionEval) => { stored.set(key, value); },
+  };
+  const seen: PositionEval[] = [];
+  const run = () => evaluateCached(FEN, { engine, cache }, new AbortController().signal, undefined, ev => seen.push(ev));
+  await run();
+  expect(seen).toHaveLength(1);
+  await run();
+  expect(seen).toHaveLength(1);
 });

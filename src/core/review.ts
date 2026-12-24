@@ -9,7 +9,10 @@ import type {
   EngineLine, EvalCache, GameReview, ParsedGame, ParsedMove, PositionEval, ReviewedMove, Score,
 } from './types';
 
-export interface Evaluator { evaluate(fen: string, signal?: AbortSignal, searchMoves?: readonly string[]): Promise<PositionEval> }
+export interface Evaluator {
+  evaluate(fen: string, signal?: AbortSignal, searchMoves?: readonly string[],
+    onProgress?: (ev: PositionEval) => void): Promise<PositionEval>;
+}
 
 // Near the 50-move limit, the half-move clock changes the result, so it becomes part of the key.
 const cacheKey = (fen: string, searchMoves?: readonly string[]) =>
@@ -17,11 +20,11 @@ const cacheKey = (fen: string, searchMoves?: readonly string[]) =>
   + (searchMoves ? '|' + [...searchMoves].sort().join(' ') : '');
 
 export async function evaluateCached(fen: string, deps: { engine: Evaluator; cache: EvalCache }, signal: AbortSignal,
-  searchMoves?: readonly string[]): Promise<PositionEval> {
+  searchMoves?: readonly string[], onProgress?: (ev: PositionEval) => void): Promise<PositionEval> {
   const key = cacheKey(fen, searchMoves);
   let ev = await deps.cache.get(key).catch(() => undefined);
   if (!ev) {
-    ev = await deps.engine.evaluate(fen, signal, searchMoves);
+    ev = await deps.engine.evaluate(fen, signal, searchMoves, onProgress);
     await deps.cache.put(key, ev).catch(() => {});
   }
   return ev;

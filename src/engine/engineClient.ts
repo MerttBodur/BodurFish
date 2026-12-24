@@ -66,8 +66,10 @@ export class EngineClient {
     }
   }
 
-  evaluate(fen: string, signal?: AbortSignal, searchMoves?: readonly string[]): Promise<PositionEval> {
-    const result = this.queue.then(() => this.run(fen, signal, searchMoves));
+  /** `onProgress` gets the best line each time the running search completes it anew. */
+  evaluate(fen: string, signal?: AbortSignal, searchMoves?: readonly string[],
+    onProgress?: (ev: PositionEval) => void): Promise<PositionEval> {
+    const result = this.queue.then(() => this.run(fen, signal, searchMoves, onProgress));
     this.queue = result.catch(() => {});
     return result;
   }
@@ -77,7 +79,8 @@ export class EngineClient {
     this.port.close();
   }
 
-  private async run(fen: string, signal?: AbortSignal, searchMoves: readonly string[] = []): Promise<PositionEval> {
+  private async run(fen: string, signal?: AbortSignal, searchMoves: readonly string[] = [],
+    onProgress?: (ev: PositionEval) => void): Promise<PositionEval> {
     signal?.throwIfAborted();
     this.port.send(`setoption name MultiPV value ${searchMoves.length || 2}`);
     this.port.send('ucinewgame');
@@ -97,7 +100,9 @@ export class EngineClient {
         const info = parseInfo(line);
         if (!info) return false;
         best.set(info[0], info[1]);
-        if (info[0] === 1) history.push({ depth: Number(/\bdepth (\d+)/.exec(line)![1]), move: info[1].move });
+        if (info[0] !== 1) return false;
+        history.push({ depth: Number(/\bdepth (\d+)/.exec(line)![1]), move: info[1].move });
+        onProgress?.({ lines: [info[1]], ...depths(history) });
         return false;
       });
     } finally {

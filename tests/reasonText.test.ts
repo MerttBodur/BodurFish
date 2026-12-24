@@ -15,6 +15,8 @@ test.each<[Reason, string]>([
   [{ kind: 'threatensMate', san: 'Qxf7#' }, 'threatens Qxf7#'],
   [{ kind: 'escapes', piece: 'knight' }, 'gets the knight out of danger'],
   [{ kind: 'defends', target: PAWN_E5 }, 'defends the pawn on e5'],
+  [{ kind: 'protects', target: PAWN_E5 }, 'protects the pawn on e5'],
+  [{ kind: 'stalemates' }, 'ends the game in stalemate'],
   [{ kind: 'answersCheck', how: 'king' }, 'gets the king out of check'],
   [{ kind: 'answersCheck', how: 'capture' }, 'stops the check'],
   [{ kind: 'answersCheck', how: 'block' }, 'blocks the check'],

@@ -1,3 +1,4 @@
+import { Chess } from 'chess.js';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { explainGame, type Explanation } from '../src/core/explain';
@@ -39,6 +40,43 @@ test('a nice side that is the thing that fails is not said', () => {
   expect(allows).toBeNull();
 });
 
+/** The same for a move in a position of its own. */
+function explainIn(fenBefore: string, uci: string, engine: Engine): Explanation {
+  const chess = new Chess(fenBefore);
+  const { san, color, captured } = chess.move(uci);
+  const move: ParsedMove = { ply: 59, color, san, uci, captured: captured !== undefined, fenBefore, fenAfter: chess.fen() };
+  return explainGame({
+    game: GAME, opening: null, moves: [reviewed(move, engine)], accuracy: { w: null, b: null }, engineId: 'test', createdAt: 0,
+  })[0];
+}
+
+test('defending a piece that is then taken is not a nice side', () =>
+  expect(explainIn('3rr1k1/5ppp/8/8/3N4/8/5PPP/R5K1 w - - 0 30', 'a1d1',
+    { label: 'Blunder', lineAfter: ['d8d4', 'd1d4', 'e8e1'], bestLine: ['d4f3'] }).reasons)
+    .toEqual([{ kind: 'openFile', file: 'd', isHalf: false }]));
+
+test('defending a piece that holds is still said', () =>
+  expect(explainIn('3rr1k1/5ppp/8/8/3N4/8/5PPP/R5K1 w - - 0 30', 'a1d1',
+    { label: 'Inaccuracy', lineAfter: ['h7h6'], bestLine: ['d4f3'] }).reasons)
+    .toEqual([{ kind: 'defends', target: { piece: 'knight', square: 'd4' } }]));
+
+test('what the better move allows too is not what is wrong', () =>
+  expect(explain(18, { label: 'Inaccuracy', lineAfter: ['d3e2'], bestLine: ['c8g4', 'd3e2'] }).allows).toBeNull());
+
+test('what only the played move allows is said', () =>
+  expect(explain(18, { label: 'Inaccuracy', lineAfter: ['d3e2'], bestLine: ['d4f3'] }).allows).toEqual(
+    { reply: 'Be2', reason: { kind: 'opensAttack', target: { piece: 'knight', square: 'd4' } } }));
+
+test('a knight that went home is not developed a second time', () => {
+  const { moves } = parseGame('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7');
+  const said = explainGame({
+    game: GAME, opening: null, moves: moves.map((move) => reviewed(move, { label: 'Good', lineAfter: [], bestLine: [] })),
+    accuracy: { w: null, b: null }, engineId: 'test', createdAt: 0,
+  }).map(({ reasons }) => reasons.map(({ kind }) => kind));
+  expect(said[3]).toContain('develops');
+  expect(said[19]).not.toContain('develops');
+});
+
 test('a good move: everything it does, and nothing about other moves', () =>
   expect(explain(15, { label: 'Excellent', lineAfter: ['f5g7', 'd1d2'], bestLine: ['d1d2', 'e7e5'] })).toEqual({
     fact: null,
@@ -63,6 +101,12 @@ test('the better move does not repeat what the played move does too', () => {
   const same = explain(19, { ...LATE_CASTLE, bestLine: ['e1g1'] });
   expect(same.better).toEqual([]);
 });
+
+// Black threatens the pawn on b2. Bd4 defends it, d4 blocks the line to it.
+test('looking after the same piece in another way is not better', () =>
+  expect(explainIn('5r2/6pk/5bnp/p7/1p2Q3/1B1PB3/PP3P1P/5RK1 w - - 9 28', 'e3d4',
+    { label: 'Inaccuracy', lineAfter: ['f6d4', 'e4d4', 'f8f4', 'd4d7'], bestLine: ['d3d4'] }).better)
+    .toEqual([{ kind: 'passedPawn', isNew: false }]));
 
 test('a missed mate already names the best move', () => {
   const moves = parseGame('1. f3 e5 2. g4 d6').moves;

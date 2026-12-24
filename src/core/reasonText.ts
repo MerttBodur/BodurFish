@@ -17,6 +17,7 @@ function tradeText(piece: PieceName, taker: PieceName): string {
 /** `others` is "your", "White's" or "Black's", for the side that did not make the move. */
 export function reasonText(reason: Reason, others: string): string {
   switch (reason.kind) {
+    case 'stalemates': return 'ends the game in stalemate';
     case 'onlyMove': return 'is the only legal move';
     case 'promotes': return `promotes to a ${reason.piece}`;
     case 'forks': return `forks ${others} ${reason.targets.join(' and ')}`;
@@ -28,6 +29,7 @@ export function reasonText(reason: Reason, others: string): string {
     case 'attacks': return `attacks ${others} ${reason.targets.map(on).join(' and ')}`;
     case 'escapes': return `gets the ${reason.piece} out of danger`;
     case 'defends': return `defends the ${on(reason.target)}`;
+    case 'protects': return `protects the ${on(reason.target)}`;
     case 'opensAttack': return `opens an attack on ${others} ${on(reason.target)}`;
     case 'answersCheck': return CHECK_ANSWER[reason.how];
     case 'checks': return 'gives check';

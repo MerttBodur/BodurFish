@@ -25,6 +25,8 @@ const summary = (page: Page) => page.getByRole('region', { name: 'Move summary' 
 const summaryCounts = (page: Page, name: string) => page.locator('.move-summary tbody tr')
   .filter({ has: page.getByRole('rowheader', { name, exact: true, includeHidden: true }) }).locator('.count').allTextContents();
 const mistakes = (page: Page) => page.locator('.mistake');
+// The label above the better move; the coach's own sentence can say "Better was" too.
+const betterLabel = (page: Page) => page.locator('.better-label');
 const jump = (page: Page) => page.getByRole('button', { name: 'Jump to next mistake' });
 const arrow = (page: Page) => page.locator('.cg-shapes line');
 const playerNames = (page: Page) => page.locator('.player-name');
@@ -148,11 +150,11 @@ test('an arrow shows the better move after a mistake', async ({ page }) => {
   await expect(moves(page)).toHaveCount(3);
   await expect(arrow(page)).toHaveCount(0);                   // the start position
   await page.locator('[data-ply="3"]').click();               // 2. Ba6 hangs the bishop
-  await expect(page.getByText('Better was')).toBeVisible();
+  await expect(betterLabel(page)).toBeVisible();
   await expect(arrow(page)).toHaveCount(1);
   await page.getByRole('button', { name: 'First move' }).click();
   await expect(arrow(page)).toHaveCount(0);
-  await expect(page.getByText('Better was')).toBeHidden();
+  await expect(betterLabel(page)).toBeHidden();
 });
 
 test('Hide arrow lasts until the next step', async ({ page }) => {
@@ -259,6 +261,33 @@ test('a long mistakes list scrolls inside its card and the step buttons stay in 
   expect(await scrolled()).toBeGreaterThan(0);
   await page.keyboard.press('Home');
   expect(await scrolled()).toBe(0);                           // the start position shows the list from its top
+});
+
+// The longest comment of four real games, with the longest badge sentence.
+const LONG_COMMENT = {
+  '.coach-tag': '26. Bf1: blunder · Growth chance',
+  '.coach-title': 'This loses a rook',
+  '.coach-text': "This attacks Black's queen on g2, but it gives up a rook after Qxh1. Your rook on h1 was left undefended. " +
+    "Nd5 was stronger: it attacks Black's knight on f6 and gets the knight out of danger. " +
+    'Nd5 was the move that held. It is above your level today, and worth learning.',
+};
+
+test('a long comment leaves the step buttons in place on a laptop screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });     // three columns
+  await review(page, game('Ann', 'Bob', '1. e4 e5 2. Ba6 bxa6'));
+  await expect(moves(page)).toHaveCount(4);
+  await answerSide(page, 'Ann');
+  await mistakesPage(page).click();
+  const nextTop = () => page.getByRole('button', { name: 'Next move' }).evaluate(b => b.getBoundingClientRect().top + window.scrollY);
+  const start = await nextTop();
+  await mistakes(page).click();
+  await expect(betterLabel(page)).toBeVisible();
+  // Read in one go, so that ratings that arrive cannot put the real comment back in between.
+  const top = await page.getByRole('button', { name: 'Next move' }).evaluate((button, texts) => {
+    for (const [selector, text] of Object.entries(texts)) document.querySelector(selector)!.textContent = text;
+    return button.getBoundingClientRect().top + window.scrollY;
+  }, LONG_COMMENT);
+  expect(Math.abs(top - start)).toBeLessThanOrEqual(1);
 });
 
 const LABELS = ['Brilliant', 'Great', 'Tricky', 'Book', 'Best', 'Excellent', 'Good', 'Inaccuracy', 'Mistake', 'Miss', 'Blunder'];

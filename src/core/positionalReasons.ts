@@ -7,6 +7,8 @@ const DEVELOPING_PLIES = 30;
 const CENTER_PLIES = 20;
 const CENTER: readonly Square[] = ['d4', 'e4', 'd5', 'e5'];
 const MIN_EXTRA_MOVES = 2;
+/** The files a knight and a bishop start on. */
+const HOME_FILES = { n: 'bg', b: 'cf' } as const;
 const RANKS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 const isMinor = (type: string): type is 'n' | 'b' => type === 'n' || type === 'b';
@@ -26,8 +28,9 @@ function castles({ move }: Scene): Reason | null {
 
 function develops({ move, mover, context }: Scene): Reason | null {
   if (!isMinor(move.piece) || move.captured || context.ply > DEVELOPING_PLIES) return null;
-  const isHome = 'bcfg'.includes(move.from[0]) && move.from[1] === (mover === 'w' ? '1' : '8');
-  return isHome ? { kind: 'develops', piece: minorName(move.piece) } : null;
+  const isHome = HOME_FILES[move.piece].includes(move.from[0]) && move.from[1] === (mover === 'w' ? '1' : '8');
+  // A piece that went back home was developed before.
+  return isHome && !context.visited.has(move.from) ? { kind: 'develops', piece: minorName(move.piece) } : null;
 }
 
 /** An even trade the opponent can accept: a piece of the same value that can take the moved one, and be taken. */
@@ -65,9 +68,12 @@ function isPassed(chess: Chess, square: Square, color: Color): boolean {
   return true;
 }
 
-function passedPawn({ after, move, mover }: Scene): Reason | null {
+function passedPawn({ before, after, move, mover }: Scene): Reason | null {
   if (move.piece !== 'p' || move.promotion || !isPassed(after, move.to, mover)) return null;
-  return { kind: 'passedPawn', isNew: move.captured !== undefined };
+  if (after.moves({ verbose: true }).some((reply) => reply.isEnPassant())) return null;
+  const isNew = !isPassed(before, move.from, mover);
+  // A passed pawn that takes something is not "pushed", and the capture says enough.
+  return isNew || !move.captured ? { kind: 'passedPawn', isNew } : null;
 }
 
 /** How far a square is from the middle of the board, by its larger distance. */
@@ -104,9 +110,11 @@ function keepsOut({ before, after, move, mover, theirTurn }: Scene): Reason | nu
 }
 
 /** The mover's next move in the engine line, when only this move made it possible. */
-function prepares({ fenBefore, after, move, context }: Scene): Reason | null {
+function prepares({ fenBefore, after, move, moveAgain, context }: Scene): Reason | null {
   const [reply, next] = context.lineAfter;
-  if (!reply || !next || tryMove(new Chess(fenBefore), next)) return null;
+  if (!reply || !next || !moveAgain || tryMove(new Chess(fenBefore), next)) return null;
+  // Not possible without the reply: then the reply made it possible.
+  if (!tryMove(new Chess(moveAgain.fen()), next)) return null;
   const line = new Chess(after.fen());
   const follow = tryMove(line, reply) && tryMove(line, next);
   return follow && follow.from !== move.to && !follow.captured ? { kind: 'prepares', san: follow.san } : null;

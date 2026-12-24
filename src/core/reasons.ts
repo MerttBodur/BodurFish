@@ -9,6 +9,7 @@ import { positionalReasons, quietReasons } from './positionalReasons';
 export interface Target { piece: PieceName; square: Square }
 
 export type Reason =
+  | { kind: 'stalemates' }
   | { kind: 'onlyMove' }
   | { kind: 'promotes'; piece: PieceName }
   | { kind: 'forks'; targets: [PieceName, PieceName] }
@@ -19,7 +20,8 @@ export type Reason =
   | { kind: 'pins'; target: Target; to: 'king' | 'queen' }
   | { kind: 'attacks'; targets: Target[] }          // 1 or 2, the most valuable win first
   | { kind: 'escapes'; piece: PieceName }
-  | { kind: 'defends'; target: Target }
+  | { kind: 'defends'; target: Target }            // with a piece that can take back
+  | { kind: 'protects'; target: Target }           // in another way, such as blocking the line
   | { kind: 'opensAttack'; target: Target }
   | { kind: 'answersCheck'; how: 'king' | 'capture' | 'block' }
   | { kind: 'checks' }
@@ -40,12 +42,14 @@ export interface MoveContext {
   recaptureOn: Square | null;
   /** The engine's line after the move, in UCI. */
   lineAfter: readonly string[];
+  /** The squares that earlier moves of the game went to. */
+  visited: ReadonlySet<Square>;
 }
 
 /** The order the coach mentions reasons in. */
 export const REASON_ORDER: readonly Reason['kind'][] = [
-  'onlyMove', 'promotes', 'forks', 'recaptures', 'captures', 'stopsMate', 'threatensMate', 'pins', 'attacks',
-  'escapes', 'defends', 'opensAttack', 'answersCheck', 'checks', 'castles', 'develops', 'offersTrade', 'center',
+  'stalemates', 'onlyMove', 'promotes', 'forks', 'recaptures', 'captures', 'stopsMate', 'threatensMate', 'pins', 'attacks',
+  'escapes', 'defends', 'protects', 'opensAttack', 'answersCheck', 'checks', 'castles', 'develops', 'offersTrade', 'center',
   'openFile', 'passedPawn', 'activeKing', 'keepsOut', 'prepares', 'moreRoom',
 ];
 
@@ -164,8 +168,15 @@ function newPin({ before, after, move, dangersAfter }: Scene): Extract<Reason, {
   return pinFrom(before, move.from)?.target.square === pin.target.square ? null : pin;
 }
 
+/** `color` attacks `square` with a piece that did not do so before the move. */
+function hasNewAttacker({ before, after }: Scene, square: Square, color: Color): boolean {
+  const was = before.attackers(square, color);
+  return after.attackers(square, color).some((from) => !was.includes(from));
+}
+
 /** What the mover could now win and could not before: with the moved piece, or on a line the move opened. */
-function attackReasons({ before, after, move, mover, wasInCheck, moveAgain }: Scene, pinned: Square | undefined): Reason[] {
+function attackReasons(scene: Scene, pinned: Square | undefined): Reason[] {
+  const { before, after, move, mover, wasInCheck, moveAgain } = scene;
   if (!moveAgain || wasInCheck) return [];
   const was = winnable(before);
   const gained = [...winnable(moveAgain)]
@@ -177,13 +188,13 @@ function attackReasons({ before, after, move, mover, wasInCheck, moveAgain }: Sc
     const targets = direct.filter((square) => square !== pinned).slice(0, 2).map((square) => targetAt(after, square));
     return targets.length > 0 ? [{ kind: 'attacks', targets }] : [];
   }
-  const opened = gained.find((square) =>
-    after.attackers(square, mover).some((from) => !before.attackers(square, mover).includes(from)));
+  const opened = gained.find((square) => hasNewAttacker(scene, square, mover));
   return opened ? [{ kind: 'opensAttack', target: targetAt(after, opened) }] : [];
 }
 
 /** The moved piece, or another one, that was in danger and is not any more. */
-function safetyReasons({ after, move, givesCheck, theirTurn, dangersAfter }: Scene): Reason[] {
+function safetyReasons(scene: Scene): Reason[] {
+  const { after, move, mover, givesCheck, theirTurn, dangersAfter } = scene;
   if (!theirTurn || move.captured || givesCheck) return [];
   const reasons: Reason[] = [];
   const dangersBefore = winnable(theirTurn);
@@ -195,7 +206,7 @@ function safetyReasons({ after, move, givesCheck, theirTurn, dangersAfter }: Sce
   const [saved] = [...dangersBefore.keys()]
     .filter((square) => square !== move.from && after.get(square) && !dangersAfter.has(square))
     .sort((a, b) => worth(b) - worth(a));
-  if (saved) reasons.push({ kind: 'defends', target: targetAt(after, saved) });
+  if (saved) reasons.push({ kind: hasNewAttacker(scene, saved, mover) ? 'defends' : 'protects', target: targetAt(after, saved) });
   return reasons;
 }
 
@@ -233,6 +244,7 @@ function tacticalReasons(scene: Scene, uci: string): Reason[] {
 export function moveReasons(fenBefore: string, uci: string, context: MoveContext): Reason[] {
   const scene = sceneOf(fenBefore, uci, context);
   if (!scene || scene.after.isCheckmate()) return [];
+  if (scene.after.isStalemate()) return [{ kind: 'stalemates' }];
   if (scene.before.moves().length === 1) return [{ kind: 'onlyMove' }];
   const tactical = tacticalReasons(scene, uci);
   const attacked = tactical.flatMap((reason) => (reason.kind === 'attacks' ? reason.targets.map((t) => t.square) : []));

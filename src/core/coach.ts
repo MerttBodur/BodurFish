@@ -1,7 +1,7 @@
 // Chess.com-style coach comments: one template sentence per move, built from the confirmed fact.
 import { badgeText, type Badge } from './badges';
 import { TEMPLATES, type Situation } from './coachTemplates';
-import { BAD_LABELS, findFact, type Fact } from './facts';
+import { BAD_LABELS, type Fact } from './facts';
 import type { Color, GameReview, ReviewedMove } from './types';
 
 export interface Coach { tag: string; title: string; text: string }
@@ -61,7 +61,7 @@ const opponent = (color: Color): Color => (color === 'w' ? 'b' : 'w');
 function sideNames(side: Color, you: Color | null) {
   const isYou = side === you;
   const name = COLOR_NAME[side];
-  return { Owner: isYou ? 'You' : name, owners: isYou ? 'your' : `${name}'s`, Owners: isYou ? 'Your' : `${name}'s` };
+  return { owner: isYou ? 'you' : name, Owner: isYou ? 'You' : name, owners: isYou ? 'your' : `${name}'s`, Owners: isYou ? 'Your' : `${name}'s` };
 }
 
 function thingText(thing: string): string {
@@ -76,7 +76,7 @@ function factPick(fact: Fact, move: ReviewedMove, you: Color | null): Pick {
     case 'mateAllowed':
       return fact.n === 1 && fact.reply !== null
         ? { situation: 'mateAllowedInOne', values: { reply: fact.reply } }
-        : { situation: 'mateAllowed', values: { n: String(fact.n) } };
+        : { situation: 'mateAllowed', values: { winner: other.owner, n: String(fact.n) } };
     case 'mateMissed':
       return { situation: fact.n === 1 ? 'mateMissedInOne' : 'mateMissed', values: { ...ownerValues, n: String(fact.n), best: fact.best } };
     case 'forkAllowed':
@@ -113,10 +113,8 @@ function moveTag(move: ReviewedMove, badge: Badge | null): string {
   return badge ? `${base} · ${badgeText(badge)}` : base;
 }
 
-function coachMove(review: GameReview, index: number, you: Color | null, badge: Badge | null, draw: Draw): Coach {
+function coachMove(review: GameReview, index: number, you: Color | null, badge: Badge | null, fact: Fact | null, draw: Draw): Coach {
   const move = review.moves[index];
-  const before = index === 0 ? (review.startEval ?? null) : review.moves[index - 1].evalAfter;
-  const fact = findFact(move, before, review.moves[index - 1]);
   const opening = review.opening ? ` ${review.opening.name}.` : '';
   const main = mainPick(fact, move, you, opening);
   const sentences = [fill(draw(main.situation, 'texts'), main.values)];
@@ -132,10 +130,14 @@ function coachMove(review: GameReview, index: number, you: Color | null, badge: 
   return { tag: moveTag(move, badge), title, text: sentences.join(' ') };
 }
 
-/** One comment per move, drawn in ply order so the same game always gets the same words. */
-export function coachGame(review: GameReview, you: Color | null, badges: readonly (Badge | null)[]): Coach[] {
+/**
+ * One comment per move, drawn in ply order so the same game always gets the same words. `facts` are
+ * the review's `gameFacts`: slow to find, so the caller keeps them when only the side or the badges change.
+ */
+export function coachGame(review: GameReview, you: Color | null, badges: readonly (Badge | null)[],
+  facts: readonly (Fact | null)[]): Coach[] {
   const draw = makeDraw(review.game.id);
-  return review.moves.map((_, i) => coachMove(review, i, you, badges[i] ?? null, draw));
+  return review.moves.map((_, i) => coachMove(review, i, you, badges[i] ?? null, facts[i] ?? null, draw));
 }
 
 const RESULT_WORD: Record<string, Record<Color, string>> = {
@@ -145,15 +147,16 @@ const RESULT_WORD: Record<string, Record<Color, string>> = {
 };
 
 export function startCoach(review: GameReview, you: Color | null): Coach {
-  const moves = Math.ceil(review.moves.length / 2);
+  const count = Math.ceil(review.moves.length / 2);
+  const moves = count === 1 ? '1 move' : `${count} moves`;
   const opening = review.opening ? ` ${review.opening.name}.` : '';
   const { white, black, result } = review.game;
-  let text = `${white} vs ${black}, ${moves} moves.${opening}`;
+  let text = `${white} vs ${black}, ${moves}.${opening}`;
   if (you) {
     const outcome = RESULT_WORD[result]?.[you];
     text = outcome
-      ? `You had ${COLOR_NAME[you]} and ${outcome} in ${moves} moves.${opening}`
-      : `You had ${COLOR_NAME[you]} in a game of ${moves} moves.`;
+      ? `You had ${COLOR_NAME[you]} and ${outcome} in ${moves}.${opening}`
+      : `You had ${COLOR_NAME[you]} in a game of ${moves}.${opening}`;
   }
   return { tag: 'Game start', title: 'Ready to look back?', text };
 }

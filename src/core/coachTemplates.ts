@@ -16,10 +16,10 @@ export const TEMPLATES: Record<Situation, Variants> = {
   mateAllowed: {
     titles: ['Checkmate is coming', 'Mate is coming', 'A forced mate'],
     texts: [
-      'This allows checkmate in {n}.',
-      'That lets the opponent force checkmate in {n}.',
-      'This walks into checkmate in {n}.',
-      'After this, the opponent has checkmate in {n}.',
+      'This lets {winner} force checkmate in {n}.',
+      'After this, {winner} can force checkmate in {n}.',
+      'Now {winner} can force checkmate in {n}.',
+      'This allows {winner} a forced checkmate in {n}.',
     ],
   },
   mateAllowedInOne: {

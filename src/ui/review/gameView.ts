@@ -2,6 +2,7 @@
 import type { Square } from 'chess.js';
 import type { Key } from 'chessground/types';
 import { badgeFor, type Badge } from '../../core/badges';
+import { gameFacts, type Fact } from '../../core/facts';
 import { expectedPoints } from '../../core/score';
 import type { Color, GameReview, ReviewedMove, Score, TurnRating } from '../../core/types';
 import { el } from '../loadScreen';
@@ -20,6 +21,8 @@ interface Shown {
   readonly ratings: readonly TurnRating[] | null;
   readonly playerRating: number | null;
   readonly ply: number;
+  /** One per move, found once per review: the slow part of the comments. */
+  readonly facts: readonly (Fact | null)[];
 }
 
 export interface GameView {
@@ -121,10 +124,10 @@ function showEval({ engine, board }: Parts, { review, ply, you = null }: Shown) 
 
 // Everything that depends on the player: their side, their rating and the move ratings.
 function showPlayer(parts: Parts, shown: Shown) {
-  const { review, you, ply } = shown;
+  const { review, you, ply, facts } = shown;
   const badges = badgesOf(shown);
   parts.moveList.setBadges(badges);
-  parts.coach.setGame(review, you, badges);
+  parts.coach.setGame(review, you, badges, facts);
   showPlayers(parts.board, shown);
   showEval(parts, shown);
   parts.graph.show(review, ply, you ?? null);
@@ -174,7 +177,7 @@ export function createGameView(onSide: (you: Color | null) => void): GameView {
   return {
     element: parts.element,
     show(review, playerRating) {
-      shown = { review, you: review.you, ratings: review.ratings ?? null, playerRating, ply: 0 };
+      shown = { review, you: review.you, ratings: review.ratings ?? null, playerRating, ply: 0, facts: gameFacts(review) };
       if (parts.board.orientation() === 'black') parts.board.flip();
       parts.moveList.render(review.moves);
       parts.position.pgn.value = movesText(review);

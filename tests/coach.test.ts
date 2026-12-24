@@ -1,9 +1,14 @@
 import { Chess } from 'chess.js';
 import { expect, test } from 'vitest';
-import { coachGame, startCoach } from '../src/core/coach';
-import { TEMPLATES } from '../src/core/coachTemplates';
+import { coachGame as coachWithFacts, startCoach } from '../src/core/coach';
+import { TEMPLATES, type Situation } from '../src/core/coachTemplates';
+import { gameFacts, type Fact } from '../src/core/facts';
 import { parseGame } from '../src/core/pgn';
-import type { GameReview, Label, ReviewedMove } from '../src/core/types';
+import type { Color, GameReview, Label, ReviewedMove } from '../src/core/types';
+
+type Badges = Parameters<typeof coachWithFacts>[2];
+const coachGame = (review: GameReview, you: Color | null, badges: Badges) =>
+  coachWithFacts(review, you, badges, gameFacts(review));
 
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
 
@@ -120,6 +125,76 @@ test('start of a game you lost', () => expect(startCoach(foolReview, 'w').text).
 test('start of a game with no side known, and of an unfinished one', () => {
   expect(startCoach(foolReview, null).text).toMatch(/^Ann vs Bob, 2 moves\./);
   const unfinished = reviewOf('quiet', '*', [moveFrom(QUIET, 'g2g4', 'Good')]);
-  expect(startCoach(unfinished, 'w').text).toBe('You had White in a game of 1 moves.');
+  expect(startCoach(unfinished, 'w').text).toBe('You had White in a game of 1 move.');
   expect(startCoach(unfinished, 'w').tag).toBe('Game start');
+});
+
+test('the start of an unfinished game names the opening, and one move is not "moves"', () => {
+  const one = reviewOf('one', '*', [moveFrom(QUIET, 'g2g4', 'Good')], { eco: 'C20', name: 'King Pawn' });
+  expect(startCoach(one, 'w').text).toBe('You had White in a game of 1 move. King Pawn.');
+  expect(startCoach(one, null).text).toBe('Ann vs Bob, 1 move. King Pawn.');
+});
+
+test('the facts are the ones for each move', () => expect(gameFacts(bishopReview).map((f) => f?.kind)).toEqual(['materialLost']));
+
+const mateAllowedTexts = (you: Color | null) => {
+  // 7rzcutsf, 32... Rd8: Black's move lets White mate in 3.
+  const move = moveFrom('5r1k/1p2rp2/p1nQ2p1/2p5/2P1P3/2K2P1B/PP6/7R b - - 2 32', 'f8d8', 'Mistake', {
+    ply: 64, lineAfter: ['d6f6', 'h8g8', 'h3d7', 'e7d7', 'f6h8'], evalAfter: { type: 'mate', value: 3 },
+  });
+  const [fact] = gameFacts({ ...reviewOf('one', '1-0', [move]), startEval: { type: 'cp', value: 583 } });
+  const moves = TEMPLATES.mateAllowed.texts.map(() => move);     // every variant is drawn once
+  return coachWithFacts(reviewOf('mate allowed', '1-0', moves), you, [], moves.map(() => fact)).map((c) => c.text);
+};
+
+test.each([['w', 'you'], ['b', 'White'], [null, 'White']] as const)('mate allowed by Black, you = %s: %s can mate', (you, name) => {
+  for (const text of mateAllowedTexts(you)) {
+    expect(text).toMatch(new RegExp(`\\b${name}\\b.*checkmate in 3`));
+    expect(text).not.toMatch(/opponent|Black/);
+  }
+});
+
+const mover = moveFrom(BISHOP_HANGS, 'f1c4', 'Blunder', { bestSan: 'Kd2' });
+const labelled = (label: Label) => ({ ...mover, label });
+const found = (kind: 'Growth' | 'Heroic', isFound: boolean) => ({ kind, found: isFound });
+const FILLED: Record<Situation, { fact?: Fact; move?: ReviewedMove; badge?: Badges[number] }> = {
+  checkmate: { move: moveFrom('rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2', 'd8h4', 'Best') },
+  mateAllowed: { fact: { kind: 'mateAllowed', n: 3, reply: null } },
+  mateAllowedInOne: { fact: { kind: 'mateAllowed', n: 1, reply: 'Qh4#' } },
+  mateMissed: { fact: { kind: 'mateMissed', n: 2, best: 'Qh5+' } },
+  mateMissedInOne: { fact: { kind: 'mateMissed', n: 1, best: 'Qh4#' } },
+  forkAllowed: { fact: { kind: 'forkAllowed', reply: 'Nc2+', targets: ['king', 'rook'] } },
+  fork: { fact: { kind: 'fork', targets: ['king', 'rook'] } },
+  materialLost: { fact: { kind: 'materialLost', thing: 'bishop', undefended: null } },
+  undefended: { fact: { kind: 'materialLost', thing: 'bishop', undefended: { piece: 'bishop', square: 'c4' } } },
+  materialMissed: { fact: { kind: 'materialMissed', thing: 'material', best: 'Rxd5' } },
+  materialWon: { fact: { kind: 'materialWon', thing: 'queen' } },
+  fallbackBad: {},
+  best: { move: labelled('Best') },
+  excellent: { move: labelled('Excellent') },
+  good: { move: labelled('Good') },
+  great: { move: labelled('Great') },
+  brilliant: { move: labelled('Brilliant') },
+  book: { move: labelled('Book') },
+  growthChance: { badge: found('Growth', false) },
+  heroicChance: { badge: found('Heroic', false) },
+  growthFound: { badge: found('Growth', true) },
+  heroicFound: { badge: found('Heroic', true) },
+};
+
+/** Matches a template whose every placeholder is filled with something. */
+const filled = (template: string) => new RegExp(template
+  .split(/\{\w+\}/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(' ?\\S(?:.*\\S)?'));
+
+test.each(Object.entries(FILLED))('every %s template is filled', (situation, { fact, move, badge }) => {
+  const { texts, titles } = TEMPLATES[situation as Situation];
+  const count = texts.length * Math.max(1, titles.length);     // every variant is drawn at least once
+  const moves = Array.from({ length: count }, () => move ?? mover);
+  const review = reviewOf('filled', '*', moves, { eco: 'C20', name: 'King Pawn' });
+  for (const you of ['w', 'b', null] as const) {
+    const said = coachWithFacts(review, you, moves.map(() => badge ?? null), moves.map(() => fact ?? null));
+    for (const text of texts) expect(said.some((c) => filled(text).test(c.text)), text).toBe(true);
+    for (const title of titles) expect(said.some((c) => filled(title).test(c.title)), title).toBe(true);
+    for (const c of said) expect(`${c.tag}|${c.title}|${c.text}`).not.toMatch(/[{}]| {2}| [.,]|undefined|null/);
+  }
 });

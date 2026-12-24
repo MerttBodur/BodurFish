@@ -2,7 +2,7 @@
 import type { Square } from 'chess.js';
 import type { Key } from 'chessground/types';
 import { badgeFor, type Badge } from '../../core/badges';
-import { gameFacts, type Fact } from '../../core/facts';
+import { explainGame, type Explanation } from '../../core/explain';
 import { expectedPoints } from '../../core/score';
 import type { Color, GameReview, ReviewedMove, Score, TurnRating } from '../../core/types';
 import { el } from '../loadScreen';
@@ -24,7 +24,7 @@ interface Shown {
   readonly playerRating: number | null;
   readonly ply: number;
   /** One per move, found once per review: the slow part of the comments. */
-  readonly facts: readonly (Fact | null)[];
+  readonly explanations: readonly Explanation[];
 }
 
 export interface GameView {
@@ -127,10 +127,10 @@ function showEval({ engine, board }: Parts, { review, ply, you = null }: Shown) 
 
 // Everything that depends on the player: their side, their rating and the move ratings.
 function showPlayer(parts: Parts, shown: Shown) {
-  const { review, you, ply, facts, ratings, playerRating } = shown;
+  const { review, you, ply, explanations, ratings, playerRating } = shown;
   const badges = badgesOf(shown);
   parts.moveList.setBadges(badges);
-  parts.coach.setGame(review, you, badges, facts);
+  parts.coach.setGame(review, you, badges, explanations);
   parts.summary.show({ review, you, badges, hasRatings: ratings !== null, hasPlayerRating: playerRating !== null });
   showPlayers(parts.board, shown);
   showEval(parts, shown);
@@ -185,7 +185,7 @@ export function createGameView(onSide: (you: Color | null) => void): GameView {
   return {
     element: parts.element,
     show(review, playerRating) {
-      shown = { review, you: review.you, ratings: review.ratings ?? null, playerRating, ply: 0, facts: gameFacts(review) };
+      shown = { review, you: review.you, ratings: review.ratings ?? null, playerRating, ply: 0, explanations: explainGame(review) };
       if (parts.board.orientation() === 'black') parts.board.flip();
       parts.moveList.render(review.moves);
       parts.position.pgn.value = movesText(review);

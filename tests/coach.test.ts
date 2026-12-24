@@ -1,16 +1,19 @@
 import { Chess } from 'chess.js';
 import { expect, test } from 'vitest';
-import { coachGame as coachWithFacts, startCoach } from '../src/core/coach';
+import { coachGame as coachWith, startCoach } from '../src/core/coach';
 import { TEMPLATES, type Situation } from '../src/core/coachTemplates';
+import { explainGame, type Explanation } from '../src/core/explain';
 import { gameFacts, type Fact } from '../src/core/facts';
 import { parseGame } from '../src/core/pgn';
 import type { Color, GameReview, Label, ReviewedMove } from '../src/core/types';
 
-type Badges = Parameters<typeof coachWithFacts>[2];
+type Badges = Parameters<typeof coachWith>[2];
 const coachGame = (review: GameReview, you: Color | null, badges: Badges) =>
-  coachWithFacts(review, you, badges, gameFacts(review));
+  coachWith(review, you, badges, explainGame(review));
+const only = (fact: Fact | null): Explanation => ({ fact, reasons: [], allows: null, better: [] });
 
-const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
+// {san} is known for every move, so a variant may use it freely.
+const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).filter((p) => p !== '{san}').sort();
 
 const BISHOP_HANGS = '4k3/8/8/3q4/8/8/8/4KB2 w - - 0 1';
 const QUIET = 'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2';
@@ -47,6 +50,13 @@ test('every variant keeps the placeholders of its first sentence', () => {
     for (const v of t.texts) expect(placeholders(v), key).toEqual(want);
     expect(t.texts.length, key).toBeGreaterThanOrEqual(3);
     expect(t.texts.length, key).toBeLessThanOrEqual(5);
+    if (t.clauses) {
+      // A clause stands inside a sentence, so "{Owner}" is "{owner}" there.
+      for (const v of t.clauses) expect(placeholders(v), key).toEqual(placeholders(t.texts[0].toLowerCase()));
+      for (const v of t.clauses) expect(v, key).not.toMatch(/\.$|\{Owner/);
+      expect(t.clauses.length, key).toBeGreaterThanOrEqual(3);
+      expect(t.clauses.length, key).toBeLessThanOrEqual(5);
+    }
     if (t.titles.length === 0) continue;
     const wantTitle = placeholders(t.titles[0]);
     for (const v of t.titles) expect(placeholders(v), key).toEqual(wantTitle);
@@ -113,11 +123,71 @@ test.each([
   expect(TEMPLATES.checkmate.texts).toContain(c.text);
 });
 
-test('book move names the opening when known', () => {
-  const book = moveFrom(QUIET, 'g2g4', 'Book');
-  const named = coachGame(reviewOf('book', '*', [book], { eco: 'A00', name: 'Fool Opening' }), 'w', [])[0];
-  expect(named.text).toContain('Fool Opening.');
-  expect(coachGame(reviewOf('book', '*', [book]), 'w', [])[0].text).not.toMatch(/\s$/);
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const RUY_LOPEZ = { eco: 'C60', name: 'Ruy Lopez' };
+
+test('a book move names the opening of its own position, not the one the game became', () => {
+  const said = coachGame(reviewOf('book', '*', [moveFrom(START, 'e2e4', 'Book')], RUY_LOPEZ), 'w', [])[0].text;
+  expect(said).toMatch(/puts a pawn in the center\. King's Pawn Game\.$/);
+  expect(said).not.toContain('Ruy Lopez');
+});
+
+test('a book move whose position has no name says only what it does', () => {
+  const said = coachGame(reviewOf('book', '*', [moveFrom(QUIET, 'g2g4', 'Book')], RUY_LOPEZ), 'w', [])[0].text;
+  expect(said).not.toMatch(/\s$|Ruy Lopez/);
+});
+
+// 4. Nxe5 in the Blackburne Shilling trap: it takes a pawn, but Qg5 hits the knight and g2. Nxd4 takes the knight.
+const TRAP = 'r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
+const trapped = moveFrom(TRAP, 'f3e5', 'Mistake', { ply: 7, lineAfter: ['d8g5'], bestLine: ['f3d4', 'e5d4'], bestSan: 'Nxd4' });
+
+test('a bad move: what it does, what it allows, and why the better move is better', () => {
+  const { text } = coachGame(reviewOf('trap', '*', [trapped]), 'w', [])[0];
+  expect(text).toMatch(/^(This|Nxe5|This move) takes the pawn on e5, but .*Qg5.* attacks your knight on e5 and pawn on g2\./);
+  expect(text).toMatch(/Nxd4.*: it takes the knight on d4\.$/);
+  expect(text.match(/\.(\s|$)/g)).toHaveLength(2);
+});
+
+test('with no side known, a bad move is told in color names', () => {
+  const { text } = coachGame(reviewOf('trap', '*', [trapped]), null, [])[0];
+  expect(text).toContain("White's knight on e5");
+  expect(text).not.toMatch(/\byour?\b/i);
+});
+
+const say = (move: ReviewedMove, explanation: Partial<Explanation>) =>
+  coachWith(reviewOf('say', '*', [move]), 'w', [], [{ ...only(null), ...explanation }])[0].text;
+const quietMove = (label: Label) => moveFrom(QUIET, 'g2g4', label, { bestSan: 'Nc3' });
+
+test('a Great move says what it does, then why it is great', () => {
+  const text = say(quietMove('Great'), { reasons: [{ kind: 'castles' }] });
+  expect(text).toMatch(/castles to get the king out of the center\. /);
+  expect(TEMPLATES.great.texts.some((t) => text.endsWith(t))).toBe(true);
+});
+
+test('a Best move with reasons names the first two and does not talk about its label', () => {
+  const text = say(quietMove('Best'), { reasons: [{ kind: 'checks' }, { kind: 'castles' }, { kind: 'center' }] });
+  expect(text).toMatch(/ gives check and castles to get the king out of the center\.$/);
+  expect(text).not.toMatch(/best/i);
+});
+
+test('won material comes first and replaces the capture', () => {
+  const text = say(quietMove('Best'), {
+    fact: { kind: 'materialWon', thing: 'knight' },
+    reasons: [{ kind: 'captures', target: { piece: 'knight', square: 'f6' } }, { kind: 'checks' }],
+  });
+  expect(text).toMatch(/ wins a knight and gives check\.$/);
+});
+
+test('a bad move with nothing wrong found is set against the better move', () => {
+  const text = say(quietMove('Inaccuracy'), { reasons: [{ kind: 'center' }], better: [{ kind: 'castles' }] });
+  expect(text).toMatch(/ puts a pawn in the center, but .*Nc3.*: it castles to get the king out of the center\.$/);
+  expect(text.match(/Nc3/g)).toHaveLength(1);
+});
+
+test('a missed mate names the best move once', () => {
+  const text = say(quietMove('Miss'), { fact: { kind: 'mateMissed', n: 2, best: 'Qh5+' }, reasons: [{ kind: 'checks' }] });
+  expect(text).toMatch(/ gives check, but you .*mate in 2.*Qh5\+.*\.$/);
+  expect(text).not.toContain('Nc3');
 });
 
 test('start of a game you lost', () => expect(startCoach(foolReview, 'w').text).toMatch(/^You had White and lost in 2 moves\./));
@@ -144,7 +214,7 @@ const mateAllowedTexts = (you: Color | null) => {
   });
   const [fact] = gameFacts({ ...reviewOf('one', '1-0', [move]), startEval: { type: 'cp', value: 583 } });
   const moves = TEMPLATES.mateAllowed.texts.map(() => move);     // every variant is drawn once
-  return coachWithFacts(reviewOf('mate allowed', '1-0', moves), you, [], moves.map(() => fact)).map((c) => c.text);
+  return coachWith(reviewOf('mate allowed', '1-0', moves), you, [], moves.map(() => only(fact))).map((c) => c.text);
 };
 
 test.each([['w', 'you'], ['b', 'White'], [null, 'White']] as const)('mate allowed by Black, you = %s: %s can mate', (you, name) => {
@@ -162,18 +232,24 @@ test('a Tricky comment never calls the reply good', () => {
 const mover = moveFrom(BISHOP_HANGS, 'f1c4', 'Blunder', { bestSan: 'Kd2' });
 const labelled = (label: Label) => ({ ...mover, label });
 const found = (kind: 'Growth' | 'Heroic', isFound: boolean) => ({ kind, found: isFound });
-const FILLED: Record<Situation, { fact?: Fact; move?: ReviewedMove; badge?: Badges[number] }> = {
+const PIN = { kind: 'pins', target: { piece: 'knight', square: 'f3' }, to: 'queen' } as const;
+interface Filled extends Partial<Explanation> { move?: ReviewedMove; badge?: Badges[number] }
+const FILLED: Record<Situation, Filled> = {
+  reasons: { reasons: [{ kind: 'castles' }], move: labelled('Best') },
+  allows: { allows: { reply: 'Bg4', reason: PIN } },
+  better: { better: [{ kind: 'castles' }] },
+  betterPlain: { allows: { reply: 'Bg4', reason: PIN } },
   checkmate: { move: moveFrom('rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2', 'd8h4', 'Best') },
   mateAllowed: { fact: { kind: 'mateAllowed', n: 3, reply: null } },
   mateAllowedInOne: { fact: { kind: 'mateAllowed', n: 1, reply: 'Qh4#' } },
   mateMissed: { fact: { kind: 'mateMissed', n: 2, best: 'Qh5+' } },
   mateMissedInOne: { fact: { kind: 'mateMissed', n: 1, best: 'Qh4#' } },
   forkAllowed: { fact: { kind: 'forkAllowed', reply: 'Nc2+', targets: ['king', 'rook'] } },
-  fork: { fact: { kind: 'fork', targets: ['king', 'rook'] } },
+  fork: { fact: { kind: 'fork', targets: ['king', 'rook'] }, move: labelled('Best') },
   materialLost: { fact: { kind: 'materialLost', thing: 'bishop', reply: 'Qxc4', undefended: null } },
   undefended: { fact: { kind: 'materialLost', thing: 'bishop', reply: 'Qxc4', undefended: { piece: 'bishop', square: 'c4' } } },
   materialMissed: { fact: { kind: 'materialMissed', thing: 'material', best: 'Rxd5' } },
-  materialWon: { fact: { kind: 'materialWon', thing: 'queen' } },
+  materialWon: { fact: { kind: 'materialWon', thing: 'queen' }, move: labelled('Best') },
   fallbackBad: {},
   best: { move: labelled('Best') },
   excellent: { move: labelled('Excellent') },
@@ -181,7 +257,7 @@ const FILLED: Record<Situation, { fact?: Fact; move?: ReviewedMove; badge?: Badg
   tricky: { move: labelled('Tricky') },
   great: { move: labelled('Great') },
   brilliant: { move: labelled('Brilliant') },
-  book: { move: labelled('Book') },
+  book: { move: moveFrom(START, 'e2e4', 'Book') },
   growthChance: { badge: found('Growth', false) },
   heroicChance: { badge: found('Heroic', false) },
   growthFound: { badge: found('Growth', true) },
@@ -192,14 +268,22 @@ const FILLED: Record<Situation, { fact?: Fact; move?: ReviewedMove; badge?: Badg
 const filled = (template: string) => new RegExp(template
   .split(/\{\w+\}/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(' ?\\S(?:.*\\S)?'));
 
-test.each(Object.entries(FILLED))('every %s template is filled', (situation, { fact, move, badge }) => {
-  const { texts, titles } = TEMPLATES[situation as Situation];
+test.each(Object.entries(FILLED))('every %s template is filled', (situation, { move, badge, ...extra }) => {
+  const { texts, titles, clauses = [] } = TEMPLATES[situation as Situation];
   const count = texts.length * Math.max(1, titles.length);     // every variant is drawn at least once
+  const explanation = { ...only(null), ...extra };
   const moves = Array.from({ length: count }, () => move ?? mover);
   const review = reviewOf('filled', '*', moves, { eco: 'C20', name: 'King Pawn' });
   for (const you of ['w', 'b', null] as const) {
-    const said = coachWithFacts(review, you, moves.map(() => badge ?? null), moves.map(() => fact ?? null));
-    for (const text of texts) expect(said.some((c) => filled(text).test(c.text)), text).toBe(true);
+    const speak = (explained: Explanation) => coachWith(review, you, moves.map(() => badge ?? null), moves.map(() => explained));
+    const plain = speak(explanation);
+    const joined = clauses.length > 0 ? speak({ ...explanation, reasons: [{ kind: 'castles' }] }) : [];
+    const said = [...plain, ...joined];
+    for (const text of texts) expect(plain.some((c) => filled(text).test(c.text)), text).toBe(true);
+    // `better` and `betterPlain` are clauses only when nothing else is wrong; that case has its own tests.
+    if (situation !== 'betterPlain') {
+      for (const clause of clauses) expect(joined.some((c) => filled(`, but ${clause}`).test(c.text)), clause).toBe(true);
+    }
     for (const title of titles) expect(said.some((c) => filled(title).test(c.title)), title).toBe(true);
     for (const c of said) expect(`${c.tag}|${c.title}|${c.text}`).not.toMatch(/[{}]| {2}| [.,]|undefined|null/);
   }

@@ -4,7 +4,13 @@ BodurFish is a free website that reviews your chess games. Load a game and it sh
 
 Everything runs in your browser: the Stockfish engine, the analysis and the saved reviews. There is no server, no account and no limit.
 
-This is stage 2 of the [project design](Documentations/Human-style%20chess%20analyzer%20project%20design.md). Opening plans and comments come in later stages.
+This is stage 2 of the [project design](Documentations/Human-style%20chess%20analyzer%20project%20design.md). Opening plans come in a later stage.
+
+## The coach
+
+Every move gets a short comment. On a good move the coach says what it does: "This attacks Black's knight on f5 and puts a pawn in the center." On an inaccuracy, mistake, miss or blunder it says what the move does, what is wrong with it, and what the better move would have done.
+
+The comments are rules and templates, not a language model. Each reason (a fork, a pin, a threat, a defended piece, an open file and so on) is checked on the board or in the engine's line, and when nothing can be confirmed the coach only names the label.
 
 ## Move ratings
 

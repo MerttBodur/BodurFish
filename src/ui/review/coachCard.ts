@@ -2,7 +2,7 @@
 // two pages below them: the count of every move type and the player's mistakes.
 import type { Badge } from '../../core/badges';
 import { coachGame, startCoach, type Coach } from '../../core/coach';
-import type { Fact } from '../../core/facts';
+import type { Explanation } from '../../core/explain';
 import type { Color, GameReview, ReviewedMove } from '../../core/types';
 import { el, svg } from '../loadScreen';
 import { betterMove, nextMistake, playerMistakes } from './format';
@@ -18,7 +18,8 @@ export interface CoachHandlers {
 export interface CoachColumn {
   readonly element: HTMLElement;
   /** Writes every comment and the mistakes list again; `refresh` or `select` then shows them. */
-  setGame(review: GameReview, you: Color | null | undefined, badges: readonly (Badge | null)[], facts: readonly (Fact | null)[]): void;
+  setGame(review: GameReview, you: Color | null | undefined, badges: readonly (Badge | null)[],
+    explanations: readonly Explanation[]): void;
   /** Shows the comment on a move, with its arrow turned on. */
   select(ply: number): void;
   /** Shows the current comment again, leaving the arrow and an open side question as they are. */
@@ -210,9 +211,9 @@ export function createCoachColumn({ onPick, onArrow, onSide }: CoachHandlers, su
   return {
     element: el('div', { className: 'coach-column' },
       el('div', { className: 'card coach-card' }, speech.element, ...side.elements, better.element, ...pages.elements, jump)),
-    setGame(review, you, badges, facts) {
+    setGame(review, you, badges, explanations) {
       const isNew = game?.review !== review;
-      game = { review, you, comments: coachGame(review, you ?? null, badges, facts) };
+      game = { review, you, comments: coachGame(review, you ?? null, badges, explanations) };
       side.setNames(review);
       mistakes.setGame(review, you);
       pages.setGame(isNew, you, mistakes.plies().length);

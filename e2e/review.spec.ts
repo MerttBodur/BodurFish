@@ -206,6 +206,15 @@ test('the coach explains a hung bishop and lists it as a mistake', async ({ page
   await expect(mistakes(page)).not.toHaveAttribute('aria-current');
 });
 
+test('the coach says what a move does', async ({ page }) => {
+  await review(page, SHORT);
+  await expect(moves(page)).toHaveCount(4);
+  await answerSide(page, 'Ann');
+  await page.keyboard.press('End');
+  await expect(selected(page)).toContainText('2… Nc6');
+  await expect(coachText(page)).toContainText('defends the pawn on e5 and develops a knight');
+});
+
 test('Jump to next mistake goes through the list and wraps to the first', async ({ page }) => {
   await review(page, game('Ann', 'Bob', '1. e4 e5 2. Ba6 bxa6 3. Nf3 Qg5 4. Nc3 Qxg2'));   // 4. Nc3 leaves the queen on g5
   await expect(moves(page)).toHaveCount(8);

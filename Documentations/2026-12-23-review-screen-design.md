@@ -97,6 +97,8 @@ The layout, sizes, colors, font, card shapes and behavior are as written in [HAN
 
 ## The coach
 
+> **Changed on 2026-12-24** by [the coach reasons plan](2026-12-24-coach-reasons-plan.md): a comment is no longer one fact. It says what the move does, what is wrong with it and why the better move is better, which adds comment group B (threats, defending, pins, discoveries) and part of group C. The facts below are still found the same way; the fallback sentences are now used only when there is no reason to give.
+
 ### Data each move needs
 
 Today a saved review keeps per move the label, expected points before and after, loss and the best move in SAN. The engine already computes more, and the screen needs it, so each reviewed move also keeps:

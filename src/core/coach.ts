@@ -1,13 +1,17 @@
-// Chess.com-style coach comments: one template sentence per move, built from the confirmed fact.
+// The coach's comments: what a move does, what is wrong with it and what was better, in template sentences.
 import { badgeText, type Badge } from './badges';
 import { TEMPLATES, type Situation } from './coachTemplates';
+import type { Explanation } from './explain';
 import { BAD_LABELS, type Fact } from './facts';
-import type { Color, GameReview, ReviewedMove } from './types';
+import { openingAt } from './openings';
+import { reasonText } from './reasonText';
+import type { Reason } from './reasons';
+import type { Color, GameReview, Label, ReviewedMove } from './types';
 
 export interface Coach { tag: string; title: string; text: string }
 
 type Values = Record<string, string>;
-type Draw = (situation: Situation, part: 'titles' | 'texts') => string;
+type Draw = (situation: Situation, part: 'titles' | 'texts' | 'clauses') => string;
 interface Pick { situation: Situation; values: Values }
 
 const FNV_OFFSET = 0x811c9dc5;
@@ -47,7 +51,7 @@ function makeDraw(gameId: string): Draw {
     const key = `${situation}|${part}`;
     const deck = decks.get(key) ?? { random: prng(fnv1a(`${gameId}|${key}`)), left: [] };
     decks.set(key, deck);
-    if (deck.left.length === 0) deck.left = shuffled(TEMPLATES[situation][part], deck.random);
+    if (deck.left.length === 0) deck.left = shuffled(TEMPLATES[situation][part] ?? [], deck.random);
     return deck.left.shift() ?? '';
   };
 }
@@ -71,7 +75,7 @@ function thingText(thing: string): string {
 function factPick(fact: Fact, move: ReviewedMove, you: Color | null): Pick {
   const mover = sideNames(move.color, you);
   const other = sideNames(opponent(move.color), you);
-  const ownerValues = { Owner: mover.Owner, owners: mover.owners, others: other.owners };
+  const ownerValues = { Owner: mover.Owner, owner: mover.owner, owners: mover.owners, others: other.owners };
   switch (fact.kind) {
     case 'mateAllowed':
       return fact.n === 1 && fact.reply !== null
@@ -84,7 +88,7 @@ function factPick(fact: Fact, move: ReviewedMove, you: Color | null): Pick {
     case 'fork':
       return { situation: 'fork', values: { ...ownerValues, piece1: fact.targets[0], piece2: fact.targets[1] } };
     case 'materialLost':
-      return { situation: 'materialLost', values: { thing: thingText(fact.thing) } };
+      return { situation: 'materialLost', values: { thing: thingText(fact.thing), reply: fact.reply } };
     case 'materialMissed':
       return { situation: 'materialMissed', values: { ...ownerValues, thing: thingText(fact.thing), best: fact.best } };
     case 'materialWon':
@@ -92,13 +96,17 @@ function factPick(fact: Fact, move: ReviewedMove, you: Color | null): Pick {
   }
 }
 
-/** Checkmate first, then the fact for the move, or the label's own sentence when there is none. */
-function mainPick(fact: Fact | null, move: ReviewedMove, you: Color | null, opening: string): Pick {
-  if (move.san.endsWith('#')) return { situation: 'checkmate', values: {} };
-  if (fact) return factPick(fact, move, you);
-  if (BAD_LABELS.has(move.label)) return { situation: 'fallbackBad', values: { Label: move.label, best: move.bestSan } };
-  if (move.label === 'Book') return { situation: 'book', values: { opening } };
+/** The label's own sentence. */
+function labelPick(move: ReviewedMove): Pick {
+  if (BAD_LABELS.has(move.label)) return { situation: 'fallbackBad', values: { best: move.bestSan, Label: move.label } };
+  if (move.label === 'Book') return { situation: 'book', values: { opening: openingName(move) } };
   return { situation: move.label.toLowerCase() as Situation, values: {} };
+}
+
+/** The name of the position after `move`, not of what the game became later; empty when it has none. */
+function openingName(move: ReviewedMove): string {
+  const opening = openingAt(move.fenAfter);
+  return opening ? ` ${opening.name}.` : '';
 }
 
 const BADGE_SITUATION: Record<Badge['kind'], { found: Situation; chance: Situation }> = {
@@ -113,31 +121,100 @@ function moveTag(move: ReviewedMove, badge: Badge | null): string {
   return badge ? `${base} · ${badgeText(badge)}` : base;
 }
 
-function coachMove(review: GameReview, index: number, you: Color | null, badge: Badge | null, fact: Fact | null, draw: Draw): Coach {
-  const move = review.moves[index];
-  const opening = review.opening ? ` ${review.opening.name}.` : '';
-  const main = mainPick(fact, move, you, opening);
-  const sentences = [fill(draw(main.situation, 'texts'), main.values)];
-  if (fact?.kind === 'materialLost' && fact.undefended) {
-    const owner = sideNames(move.color, you).Owners;
-    sentences.push(fill(draw('undefended', 'texts'), { Owners: owner, piece: fact.undefended.piece, square: fact.undefended.square }));
-  }
-  if (badge) {
-    const situation = BADGE_SITUATION[badge.kind][badge.found ? 'found' : 'chance'];
-    sentences.push(fill(draw(situation, 'texts'), { best: move.bestSan }));
-  }
-  const title = fill(draw(main.situation, 'titles'), { ...main.values, Label: move.label });
-  return { tag: moveTag(move, badge), title, text: sentences.join(' ') };
+/** What the comments of one game have in common. */
+interface Voice { you: Color | null; draw: Draw }
+
+const say = ({ draw }: Voice, { situation, values }: Pick, part: 'titles' | 'texts' | 'clauses' = 'texts') =>
+  fill(draw(situation, part), values);
+
+const MAX_REASONS = 2;
+/** The labels whose own sentence adds something to what the move does. */
+const PRAISED: ReadonlySet<Label> = new Set<Label>(['Great', 'Brilliant', 'Tricky']);
+
+/** What a good move does, in up to two phrases. Won material replaces the capture that won it. */
+function goodPhrases({ fact, reasons }: Explanation, others: string): string[] {
+  if (fact?.kind !== 'materialWon') return reasons.slice(0, MAX_REASONS).map((reason) => reasonText(reason, others));
+  const rest = reasons.filter(({ kind }) => kind !== 'captures' && kind !== 'recaptures').map((reason) => reasonText(reason, others));
+  return rest.length > 0 ? [`wins ${thingText(fact.thing)}`, ...rest].slice(0, MAX_REASONS) : [];
+}
+
+function goodText(move: ReviewedMove, explanation: Explanation, voice: Voice): string {
+  const phrases = goodPhrases(explanation, sideNames(opponent(move.color), voice.you).owners);
+  const { fact } = explanation;
+  if (phrases.length === 0 && !fact) return say(voice, labelPick(move));
+  const main = phrases.length > 0
+    ? say(voice, { situation: 'reasons', values: { san: move.san, reasons: phrases.join(' and ') } })
+    : say(voice, factPick(fact!, move, voice.you));
+  if (move.label === 'Book') return main + openingName(move);
+  return PRAISED.has(move.label) ? `${main} ${say(voice, labelPick(move))}` : main;
+}
+
+/** The better move, with what it does when that is known; null when the fact's sentence already names it. */
+function betterPick(move: ReviewedMove, { fact, better }: Explanation, others: string): Pick | null {
+  if (fact?.kind === 'mateMissed' || fact?.kind === 'materialMissed') return null;
+  if (better.length === 0) return { situation: 'betterPlain', values: { best: move.bestSan } };
+  const reasons = better.map((reason: Reason) => reasonText(reason, others)).join(' and ');
+  return { situation: 'better', values: { best: move.bestSan, reasons } };
+}
+
+function problemPick(move: ReviewedMove, { fact, allows }: Explanation, you: Color | null): Pick | null {
+  if (fact) return factPick(fact, move, you);
+  if (!allows) return null;
+  const reason = reasonText(allows.reason, sideNames(move.color, you).owners);
+  return { situation: 'allows', values: { reply: allows.reply, reason } };
+}
+
+function undefendedPick(move: ReviewedMove, fact: Fact | null, you: Color | null): Pick | null {
+  if (fact?.kind !== 'materialLost' || !fact.undefended) return null;
+  return { situation: 'undefended', values: { Owners: sideNames(move.color, you).Owners, ...fact.undefended } };
+}
+
+/** "This {reason}, but {what is wrong}." and then the better move, which is what is wrong when nothing else is found. */
+function badText(move: ReviewedMove, explanation: Explanation, voice: Voice): string {
+  const others = sideNames(opponent(move.color), voice.you).owners;
+  const reason = explanation.reasons[0];
+  const problem = problemPick(move, explanation, voice.you);
+  const better = betterPick(move, explanation, others);
+  const wrong = problem ?? better;
+  if (!wrong || (!reason && !problem && explanation.better.length === 0)) return say(voice, labelPick(move));
+  const first = reason
+    ? say(voice, { situation: 'reasons', values: { san: move.san, reasons: `${reasonText(reason, others)}, but ${say(voice, wrong, 'clauses')}` } })
+    : say(voice, wrong);
+  const rest = [undefendedPick(move, explanation.fact, voice.you), problem && better];
+  return [first, ...rest.filter((pick) => pick !== null).map((pick) => say(voice, pick))].join(' ');
+}
+
+function moveText(move: ReviewedMove, explanation: Explanation, voice: Voice): string {
+  if (move.san.endsWith('#')) return say(voice, { situation: 'checkmate', values: {} });
+  return BAD_LABELS.has(move.label) ? badText(move, explanation, voice) : goodText(move, explanation, voice);
+}
+
+function moveTitle(move: ReviewedMove, fact: Fact | null, voice: Voice): string {
+  const pick = move.san.endsWith('#') ? { situation: 'checkmate' as const, values: {} }
+    : fact ? factPick(fact, move, voice.you) : labelPick(move);
+  return say(voice, pick, 'titles');
+}
+
+function coachMove(move: ReviewedMove, explanation: Explanation, badge: Badge | null, voice: Voice): Coach {
+  const text = moveText(move, explanation, voice);
+  const badgeLine = badge && say(voice, {
+    situation: BADGE_SITUATION[badge.kind][badge.found ? 'found' : 'chance'], values: { best: move.bestSan },
+  });
+  return {
+    tag: moveTag(move, badge),
+    title: moveTitle(move, explanation.fact, voice),
+    text: badgeLine ? `${text} ${badgeLine}` : text,
+  };
 }
 
 /**
- * One comment per move, drawn in ply order so the same game always gets the same words. `facts` are
- * the review's `gameFacts`: slow to find, so the caller keeps them when only the side or the badges change.
+ * One comment per move, drawn in ply order so the same game always gets the same words. `explanations` are
+ * the review's `explainGame`: slow to find, so the caller keeps them when only the side or the badges change.
  */
 export function coachGame(review: GameReview, you: Color | null, badges: readonly (Badge | null)[],
-  facts: readonly (Fact | null)[]): Coach[] {
-  const draw = makeDraw(review.game.id);
-  return review.moves.map((_, i) => coachMove(review, i, you, badges[i] ?? null, facts[i] ?? null, draw));
+  explanations: readonly Explanation[]): Coach[] {
+  const voice: Voice = { you, draw: makeDraw(review.game.id) };
+  return review.moves.map((move, i) => coachMove(move, explanations[i], badges[i] ?? null, voice));
 }
 
 const RESULT_WORD: Record<string, Record<Color, string>> = {

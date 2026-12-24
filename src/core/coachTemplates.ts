@@ -1,14 +1,47 @@
 // Sentence data for the coach. Each variant states only what its fact states and uses the same
-// placeholders as the first variant of its situation. A situation with no titles never sets one.
+// placeholders as the first variant of its situation, except {san}, the move itself. A situation with no titles never sets one.
 export type Situation =
+  | 'reasons' | 'allows' | 'better' | 'betterPlain'
   | 'checkmate' | 'mateAllowed' | 'mateAllowedInOne' | 'mateMissed' | 'mateMissedInOne'
   | 'forkAllowed' | 'fork' | 'materialLost' | 'materialMissed' | 'materialWon' | 'undefended'
   | 'fallbackBad' | 'best' | 'excellent' | 'good' | 'great' | 'brilliant' | 'tricky' | 'book'
   | 'growthChance' | 'heroicChance' | 'growthFound' | 'heroicFound';
 
-export interface Variants { titles: string[]; texts: string[] }
+export interface Variants {
+  titles: string[];
+  texts: string[];
+  /** The wording after ", but ": no capital and no period. */
+  clauses?: string[];
+}
 
 export const TEMPLATES: Record<Situation, Variants> = {
+  reasons: {
+    titles: [],
+    texts: ['This {reasons}.', '{san} {reasons}.', 'This move {reasons}.'],
+  },
+  allows: {
+    titles: [],
+    texts: ['This allows {reply}, which {reason}.', 'After this, {reply} {reason}.', 'Now {reply} {reason}.'],
+    clauses: ['it allows {reply}, which {reason}', 'now {reply} {reason}', 'after it, {reply} {reason}'],
+  },
+  better: {
+    titles: [],
+    texts: [
+      '{best} was better: it {reasons}.',
+      'Better was {best}: it {reasons}.',
+      '{best} was stronger: it {reasons}.',
+    ],
+    clauses: [
+      '{best} was better: it {reasons}',
+      '{best} was stronger: it {reasons}',
+      'better was {best}: it {reasons}',
+    ],
+  },
+  betterPlain: {
+    titles: [],
+    texts: ['{best} was better.', 'Better was {best}.', '{best} was stronger.'],
+    clauses: ['{best} was better', '{best} was stronger', 'better was {best}'],
+  },
   checkmate: {
     titles: ['Checkmate', 'Checkmate!', 'That is mate'],
     texts: ['This is checkmate.', 'Checkmate. The game is over.', 'Checkmate, and the game ends here.'],
@@ -21,6 +54,11 @@ export const TEMPLATES: Record<Situation, Variants> = {
       'Now {winner} can force checkmate in {n}.',
       'This allows {winner} a forced checkmate in {n}.',
     ],
+    clauses: [
+      'it lets {winner} force checkmate in {n}',
+      'now {winner} can force checkmate in {n}',
+      'it allows {winner} a forced checkmate in {n}',
+    ],
   },
   mateAllowedInOne: {
     titles: ['Checkmate is coming', 'Mate is coming', 'Checkmate next move'],
@@ -28,6 +66,11 @@ export const TEMPLATES: Record<Situation, Variants> = {
       'This allows {reply}, checkmate.',
       'That allows checkmate with {reply}.',
       'After this, {reply} is checkmate.',
+    ],
+    clauses: [
+      'it allows {reply}, checkmate',
+      'it allows checkmate with {reply}',
+      'now {reply} is checkmate',
     ],
   },
   mateMissed: {
@@ -37,6 +80,11 @@ export const TEMPLATES: Record<Situation, Variants> = {
       '{Owner} could have forced mate in {n} with {best}.',
       '{Owner} had mate in {n}, starting with {best}, and missed it.',
     ],
+    clauses: [
+      '{owner} missed mate in {n}, starting with {best}',
+      '{owner} could have forced mate in {n} with {best}',
+      '{owner} had mate in {n}, starting with {best}, and missed it',
+    ],
   },
   mateMissedInOne: {
     titles: ['A missed mate', 'Mate was there', 'Mate was available'],
@@ -45,6 +93,11 @@ export const TEMPLATES: Record<Situation, Variants> = {
       '{Owner} could have played {best}, checkmate.',
       '{Owner} had checkmate with {best} and missed it.',
     ],
+    clauses: [
+      '{owner} missed mate with {best}',
+      '{owner} could have played {best}, checkmate',
+      '{owner} had checkmate with {best} and missed it',
+    ],
   },
   forkAllowed: {
     titles: ['Watch the fork', 'A fork is coming', 'This allows a fork'],
@@ -52,6 +105,11 @@ export const TEMPLATES: Record<Situation, Variants> = {
       'This lets {reply} fork {owners} {piece1} and {piece2}.',
       '{reply} can now fork {owners} {piece1} and {piece2}.',
       'This allows {reply}, a fork of {owners} {piece1} and {piece2}.',
+    ],
+    clauses: [
+      'it lets {reply} fork {owners} {piece1} and {piece2}',
+      'now {reply} can fork {owners} {piece1} and {piece2}',
+      'it allows {reply}, a fork of {owners} {piece1} and {piece2}',
     ],
   },
   fork: {
@@ -65,10 +123,15 @@ export const TEMPLATES: Record<Situation, Variants> = {
   materialLost: {
     titles: ['This loses {thing}', 'That drops {thing}', 'This gives up {thing}'],
     texts: [
-      'This loses {thing}.',
-      'That drops {thing}.',
-      'This gives up {thing}.',
-      'This move costs {thing}.',
+      'This loses {thing} after {reply}.',
+      'That drops {thing} after {reply}.',
+      'This gives up {thing} after {reply}.',
+      'This move costs {thing} after {reply}.',
+    ],
+    clauses: [
+      'it loses {thing} after {reply}',
+      'it drops {thing} after {reply}',
+      'it gives up {thing} after {reply}',
     ],
   },
   undefended: {
@@ -85,6 +148,11 @@ export const TEMPLATES: Record<Situation, Variants> = {
       '{Owner} missed a chance to win {thing} with {best}.',
       '{Owner} could have won {thing} with {best}.',
       '{Owner} could have picked up {thing} with {best}.',
+    ],
+    clauses: [
+      '{owner} missed a chance to win {thing} with {best}',
+      '{owner} could have won {thing} with {best}',
+      '{owner} could have picked up {thing} with {best}',
     ],
   },
   materialWon: {

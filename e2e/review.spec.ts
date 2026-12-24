@@ -23,10 +23,12 @@ const board = (page: Page) => page.evaluate(() => Object.fromEntries(
     .map(p => [(p as HTMLElement & { cgKey: string }).cgKey, p.className.replace(/\b(anim|dragging)\b/g, '').trim()]),
 )) as Promise<Record<string, string | undefined>>;
 
-const ratings = (page: Page) => page.locator('[data-ply] .move-rating');
-const RATING = /^(≤600|\d{3,4}|2600\+|2900\+)$/;
-const RATING_SENTENCE = /Move rating (\d{3,4}: about half of players rated \d{3,4} find a good move here|600 or less: almost every player finds a good move here|2600\+: very hard, but a super GM would probably find it|2900\+: a super GM would probably miss it)\./;
-const ratingProgress = (page: Page) => page.getByText(/^Finding move ratings… \d+ of \d+$/);
+const currentMove = (page: Page) => page.locator('[data-ply][aria-current="step"]');
+const engineSwitch = (page: Page) => page.getByRole('switch', { name: 'Engine' });
+const graph = (page: Page) => page.getByRole('img', { name: /^White's winning chance/ });
+const ratingProgress = (page: Page) => page.getByText(/^Finding Growth moves… \d+ of \d+$/);
+// A move rating: a level such as 1400, or one of the open-ended bands. Accuracy percentages are fine.
+const RATING_NUMBER = /≤\s*600|2600\+|2900\+|\b\d{3,4}\b(?!%)/;
 
 type SavedReview = { game: { white: string }; ratings?: unknown[]; you?: string | null; version?: number };
 
@@ -40,6 +42,10 @@ const savedReviews = (page: Page) => page.evaluate(() => new Promise<SavedReview
     request.onsuccess = () => { open.result.close(); resolve(request.result); };
   };
 }));
+
+// Ratings are never shown, so the saved review tells when the rating pass is done.
+const ratingsSaved = (page: Page, white: string, count: number, timeout = 60_000) =>
+  expect.poll(async () => (await savedReviews(page)).find(r => r.game.white === white)?.ratings?.length, { timeout }).toBe(count);
 
 const removeSavedRatings = (page: Page) => page.evaluate(() => new Promise<void>((resolve, reject) => {
   const open = indexedDB.open('bodurfish');
@@ -78,10 +84,10 @@ const makeOld = (page: Page, you: string) => page.evaluate(y => new Promise<void
   };
 }), you);
 
-// Plies (1 = White's first move) whose move shows a badge, with the badge text.
+// Plies (1 = White's first move) whose move shows a badge, with the badge's name.
 const badges = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-ply]')]
   .filter(b => b.querySelector('.badge'))
-  .map(b => ({ ply: Number(b.dataset.ply), text: b.querySelector('.badge')!.textContent ?? '' })));
+  .map(b => ({ ply: Number(b.dataset.ply), text: b.querySelector('.badge')!.getAttribute('aria-label') ?? '' })));
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
@@ -95,7 +101,8 @@ test('reviews a pasted game', async ({ page }) => {
   await expect(moves(page)).toHaveCount(33);
   const nxb5 = page.locator('[data-ply="19"]');
   await expect(nxb5).toContainText('Nxb5');
-  await expect(nxb5).toContainText('Brilliant');
+  await expect(nxb5).toHaveAttribute('data-label', 'Brilliant');
+  await expect(nxb5).toContainText('!!');
 });
 
 test('shows castling, en passant and promotion on the board', async ({ page }) => {
@@ -130,7 +137,7 @@ test('an arrow shows the better move after a mistake', async ({ page }) => {
   await page.locator('[data-ply="3"]').click();               // 2. Ba6 hangs the bishop
   await expect(selected(page)).toContainText('Best was');
   await expect(arrow).toHaveCount(1);
-  await page.getByRole('button', { name: 'First' }).click();
+  await page.getByRole('button', { name: 'First move' }).click();
   await expect(arrow).toHaveCount(0);
 });
 
@@ -164,6 +171,112 @@ test('arrow keys move through the game', async ({ page }) => {
   await expect(selected(page)).toContainText('1... e5');
   await page.keyboard.press('ArrowLeft');
   await expect(selected(page)).toContainText('1. e4');
+});
+
+test('the step buttons move through the game and stop at both ends', async ({ page }) => {
+  await review(page, SHORT);
+  await expect(moves(page)).toHaveCount(4);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await expect(button('First move')).toBeDisabled();
+  await expect(button('Previous move')).toBeDisabled();
+  await button('Next move').click();
+  await expect(currentMove(page)).toHaveAttribute('data-ply', '1');
+  await button('Last move').click();
+  await expect(currentMove(page)).toHaveAttribute('data-ply', '4');
+  await expect(button('Next move')).toBeDisabled();
+  await expect(button('Last move')).toBeDisabled();
+  await button('Previous move').click();
+  await expect(currentMove(page)).toHaveAttribute('data-ply', '3');
+  await button('First move').click();
+  await expect(currentMove(page)).toHaveCount(0);
+});
+
+test('the engine card shows the evaluation and the best line', async ({ page }) => {
+  await review(page, game('Ann', 'Bob', '1. f3 e5 2. g4 Qh4#', '0-1'));
+  await expect(moves(page)).toHaveCount(4);
+  await expect(page.locator('.engine-line')).toHaveText(/^Best line: \S+( \S+){5}$/);   // six moves from the start position
+  await page.locator('[data-ply="3"]').click();               // 2. g4 allows mate
+  await expect(page.locator('.engine-number')).toHaveText('−M1');
+  await expect(page.locator('.engine-words')).toHaveText('Black mates next move');
+  await expect(page.locator('.engine-line')).toHaveText('Best line: Qh4#');
+  await page.locator('[data-ply="4"]').click();
+  await expect(page.locator('.engine-number')).toHaveText('0–1');
+  await expect(page.locator('.engine-words')).toHaveText('Black won');
+  await expect(page.locator('.engine-line')).toHaveText('The game is over.');
+});
+
+test('the Engine switch hides the evaluation until it is on again', async ({ page }) => {
+  await review(page, game('Ann', 'Bob', '1. e4 e5 2. Ba6'));
+  await expect(moves(page)).toHaveCount(3);
+  await page.locator('[data-ply="3"]').click();
+  await expect(engineSwitch(page)).toHaveAttribute('aria-checked', 'true');
+  const number = page.locator('.engine-number');
+  await expect(number).toHaveText(/^−\d+\.\d$/);
+
+  const expectOff = async () => {
+    await expect(number).toHaveText('Off');
+    await expect(page.getByText('Engine is paused')).toBeVisible();
+    await expect(page.getByText('Switch the engine on to see its best line.')).toBeVisible();
+    await expect(evalBar(page)).toHaveAttribute('aria-label', 'Evaluation: off');
+    await expect(evalBar(page).locator('div')).toHaveAttribute('style', /height: 50%/);
+  };
+  await engineSwitch(page).click();
+  await expect(engineSwitch(page)).toHaveAttribute('aria-checked', 'false');
+  await expectOff();
+  await expect(page.locator('.cg-shapes line')).toHaveCount(1);  // the arrow stays
+  await page.keyboard.press('ArrowLeft');
+  await expectOff();
+  await page.getByRole('radio', { name: 'Ann' }).check();
+  await expectOff();
+
+  await page.keyboard.press('End');
+  await page.locator('[data-ply="3"]').click();
+  await engineSwitch(page).click();
+  await expect(number).toHaveText(/^−\d+\.\d$/);
+  await expect(evalBar(page)).toHaveAttribute('aria-label', /^Evaluation: −\d/);
+});
+
+test('clicking the graph goes to the nearest move', async ({ page }) => {
+  await review(page, SHORT);
+  await expect(moves(page)).toHaveCount(4);
+  const box = (await graph(page).boundingBox())!;
+  await graph(page).click({ position: { x: box.width / 2, y: 20 } });
+  await expect(currentMove(page)).toHaveAttribute('data-ply', '2');
+  await expect(selected(page)).toContainText('1... e5');
+  await expect(page.locator('.graph-now')).toHaveAttribute('d', 'M146.0 0V150');
+  await graph(page).click({ position: { x: box.width - 2, y: 20 } });
+  await expect(currentMove(page)).toHaveAttribute('data-ply', '4');
+});
+
+test('the graph marks only the mistakes of the chosen side', async ({ page }) => {
+  await review(page, game('Ann', 'Bob', '1. e4 e5 2. Ba6'));
+  await expect(moves(page)).toHaveCount(3);
+  const dots = page.locator('.graph-dots');
+  await expect(dots).toHaveAttribute('d', '');                 // the side is not known
+  await page.getByRole('radio', { name: 'Ann' }).check();
+  await expect(dots).toHaveAttribute('d', /^M279\.0 [^M]+$/);   // one dot, at the last move
+  await page.getByRole('radio', { name: 'Bob' }).check();
+  await expect(dots).toHaveAttribute('d', '');
+});
+
+test('the current move stays visible in a long move list', async ({ page }) => {
+  test.setTimeout(180_000);
+  await review(page, fixture('opera.pgn'));
+  await expect(moves(page)).toHaveCount(33, { timeout: 170_000 });
+  // How far the current move sticks out of the list's own scroll area, in pixels.
+  const outside = () => page.evaluate(() => {
+    const list = document.querySelector('.move-list')!.getBoundingClientRect();
+    const move = document.querySelector('[data-ply][aria-current="step"]')!.getBoundingClientRect();
+    return Math.max(0, list.top - move.top, move.bottom - list.bottom);
+  });
+  expect(await page.locator('.move-list').evaluate(l => l.scrollHeight - l.clientHeight)).toBeGreaterThan(100);
+  await page.keyboard.press('End');
+  await expect(currentMove(page)).toHaveAttribute('data-ply', '33');
+  expect(await outside()).toBeLessThanOrEqual(1);
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowRight');
+  await expect(currentMove(page)).toHaveAttribute('data-ply', '1');
+  expect(await outside()).toBeLessThanOrEqual(1);
 });
 
 test('a file with two games asks which one to review', async ({ page }) => {
@@ -205,7 +318,7 @@ test('a finished review reopens after a page reload without running the engine',
   let engineRequests = 0;
   page.on('request', r => { if (/stockfish|maia/.test(r.url())) engineRequests++; });   // Stockfish or Maia-3
   await review(page, SHORT);
-  await expect(ratings(page)).toHaveCount(4);                // finished: labels and ratings
+  await ratingsSaved(page, 'Ann', 4);                        // finished: labels and ratings
   expect(engineRequests).toBeGreaterThan(0);                 // proves the counter sees the engine
 
   engineRequests = 0;
@@ -213,7 +326,6 @@ test('a finished review reopens after a page reload without running the engine',
   const saved = page.locator('.reviews li', { hasText: 'Ann vs Bob' });
   await saved.getByRole('button', { name: 'Open' }).click();
   await expect(moves(page)).toHaveCount(4);
-  await expect(ratings(page)).toHaveCount(4);
   await expect(page.getByRole('progressbar')).toHaveCount(0);
   await expect(ratingProgress(page)).toBeHidden();
   await page.keyboard.press('End');
@@ -224,8 +336,7 @@ test('a finished review reopens after a page reload without running the engine',
 test('a review saved before this version is reviewed again and keeps its side', async ({ page }) => {
   test.setTimeout(240_000);
   await review(page, SHORT);
-  await expect(ratings(page)).toHaveCount(4);
-  await expect.poll(async () => (await savedReviews(page))[0]?.ratings?.length).toBe(4);
+  await ratingsSaved(page, 'Ann', 4);
   await makeOld(page, 'b');
 
   await page.reload();
@@ -240,17 +351,17 @@ test('ratings appear after the labels', async ({ page }) => {
   test.setTimeout(360_000);
   await review(page, fixture('opera.pgn'));
   await expect(page.getByText('C41 Philidor Defense')).toBeVisible({ timeout: 170_000 });
-  await expect(page.locator('[data-ply="19"]')).toContainText('Brilliant');
+  await expect(page.locator('[data-ply="19"]')).toHaveAttribute('data-label', 'Brilliant');
   await expect(ratingProgress(page)).toBeVisible();
+  await expect(ratingProgress(page)).toBeHidden({ timeout: 300_000 });
+  await ratingsSaved(page, 'Morphy', 33);
 
-  await expect(ratings(page)).toHaveCount(33, { timeout: 300_000 });
-  for (const text of await ratings(page).allTextContents()) expect(text).toMatch(RATING);
-  await expect(ratingProgress(page)).toBeHidden();
-  await expect(page.getByText('Move ratings use the Lichess blitz scale. Slow games may look slightly harder than they were.'))
-    .toBeVisible();
-  await page.locator('[data-ply="19"]').click();
-  await expect(selected(page)).toContainText('10. Nxb5');
-  await expect(selected(page)).toContainText(RATING_SENTENCE);
+  // Ratings are background work: no rating number shows, whichever move is selected.
+  await page.getByRole('radio', { name: 'Morphy' }).check();
+  for (const ply of [1, 19, 33]) {
+    await page.locator(`[data-ply="${ply}"]`).click();
+    expect(await page.locator('.review-screen').innerText()).not.toMatch(RATING_NUMBER);
+  }
 });
 
 test('badges follow the side', async ({ page }) => {
@@ -259,7 +370,7 @@ test('badges follow the side', async ({ page }) => {
   await page.getByLabel('Rating (Lichess blitz)', { exact: true }).fill('800');
   await page.getByRole('button', { name: 'Save' }).click();
   await review(page, fixture('opera.pgn'));
-  await expect(ratings(page)).toHaveCount(33, { timeout: 340_000 });
+  await ratingsSaved(page, 'Morphy', 33, 340_000);
   const hint = page.getByText('Choose your side to see badges.');
   await expect(page.getByRole('radio', { name: 'Neither' })).toBeChecked();
   await expect(hint).toBeVisible();
@@ -270,7 +381,8 @@ test('badges follow the side', async ({ page }) => {
   await expect.poll(async () => (await badges(page)).length).toBeGreaterThan(0);
   const shown = await badges(page);
   expect(shown.filter(b => b.ply % 2 === 0)).toEqual([]);
-  expect(shown.some(b => /^🌱 Growth/.test(b.text))).toBe(true);
+  expect(shown.some(b => /^Growth/.test(b.text))).toBe(true);
+  await expect(page.locator('[data-ply] .badge', { hasText: '🌱' }).first()).toHaveAttribute('title', /^Growth/);
 
   // The choice is saved with the review.
   await expect.poll(async () => (await savedReviews(page))[0]?.you).toBe('w');
@@ -288,9 +400,9 @@ test('a side picked by hand uses the rating in the game file', async ({ page }) 
   test.setTimeout(360_000);
   const tags = '[Site "https://lichess.org/abcd1234"]\n[WhiteElo "800"]\n[BlackElo "800"]\n';
   await review(page, tags + fixture('opera.pgn'));
-  await expect(ratings(page)).toHaveCount(33, { timeout: 340_000 });
+  await ratingsSaved(page, 'Morphy', 33, 340_000);
   await page.getByRole('radio', { name: 'Morphy' }).check();
-  await expect.poll(async () => (await badges(page)).some(b => /^🌱 Growth/.test(b.text))).toBe(true);
+  await expect.poll(async () => (await badges(page)).some(b => /^Growth/.test(b.text))).toBe(true);
 });
 
 test('New game during the rating pass stops it', async ({ page }) => {
@@ -299,13 +411,13 @@ test('New game during the rating pass stops it', async ({ page }) => {
   await expect(moves(page)).toHaveCount(33, { timeout: 170_000 });
   await page.getByRole('button', { name: 'New game' }).click();
   await review(page, fixture('special-moves.pgn'));
-  await expect(ratings(page)).toHaveCount(15, { timeout: 170_000 });
+  await ratingsSaved(page, 'Test White', 15, 170_000);
   await expect(playerNames(page)).toContainText(['Test White']);
 
   // Longer than the rest of an Opera rating pass would take, so a pass that was not stopped would save.
   await page.waitForTimeout(60_000);
   await expect(playerNames(page)).toContainText(['Test White']);
-  await expect(ratings(page)).toHaveCount(15);
+  await expect(moves(page)).toHaveCount(15);
   const opera = (await savedReviews(page)).find(r => r.game.white === 'Morphy');
   expect(opera).toBeDefined();
   expect(opera?.ratings).toBeUndefined();
@@ -314,8 +426,7 @@ test('New game during the rating pass stops it', async ({ page }) => {
 test('a saved review without ratings gets them when opened', async ({ page }) => {
   test.setTimeout(240_000);
   await review(page, fixture('special-moves.pgn'));
-  await expect(ratings(page)).toHaveCount(15, { timeout: 170_000 });
-  await expect.poll(async () => (await savedReviews(page))[0]?.ratings?.length).toBe(15);
+  await ratingsSaved(page, 'Test White', 15, 170_000);
   await removeSavedRatings(page);
   expect((await savedReviews(page))[0]?.ratings).toBeUndefined();
 
@@ -324,8 +435,7 @@ test('a saved review without ratings gets them when opened', async ({ page }) =>
   await expect(moves(page)).toHaveCount(15);
   await expect(page.getByRole('progressbar')).toHaveCount(0);
   await expect(ratingProgress(page)).toBeVisible();
-  await expect(ratings(page)).toHaveCount(15, { timeout: 170_000 });
-  await expect.poll(async () => (await savedReviews(page))[0]?.ratings?.length).toBe(15);
+  await ratingsSaved(page, 'Test White', 15, 170_000);
 });
 
 test('ratings that cannot start leave the labels', async ({ page }) => {
@@ -335,8 +445,10 @@ test('ratings that cannot start leave the labels', async ({ page }) => {
   await expect(page.locator('.accuracy')).toHaveCount(2);
   await expect(page.getByText('Move ratings could not start in this browser. Labels and accuracy are still correct.'))
     .toBeVisible();
-  await expect(ratings(page)).toHaveCount(0);
   await expect(ratingProgress(page)).toBeHidden();
+  await page.getByRole('radio', { name: 'Test White' }).check();   // the side still matters for the graph
+  await expect(playerNames(page)).toHaveText(['Test Black', 'Test White (You)']);
+  expect(await badges(page)).toEqual([]);
   await expect(page.locator('[data-ply="9"]')).toContainText('cxb8=Q');
 });
 
@@ -360,7 +472,7 @@ test('no request leaves the site origin', async ({ page }) => {
   });
   await page.reload();
   await review(page, SHORT);
-  await expect(ratings(page)).toHaveCount(4);
+  await ratingsSaved(page, 'Ann', 4);
   expect(foreign).toEqual([]);
 });
 

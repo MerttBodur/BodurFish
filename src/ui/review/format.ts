@@ -1,7 +1,7 @@
 // Text and numbers the review screen shows. Pure: no DOM.
 import type { Square } from 'chess.js';
 import type { Color as Orientation } from 'chessground/types';
-import type { Color, Label, ReviewedMove, Score } from '../../core/types';
+import type { Color, GameReview, Label, ReviewedMove, Score } from '../../core/types';
 
 const MINUS = '\u2212';
 const DASH = '\u2013';
@@ -10,6 +10,11 @@ const GAME_OVER: Record<string, string> = { '1-0': 'White won', '0-1': 'Black wo
 
 // Pawns rounded to one decimal, so the words agree with the number shown.
 const pawns = (cp: number) => Math.round(cp / 10) / 10;
+
+/** The evaluation after `ply` moves, from White's side; null when the game is over there. */
+export function scoreAt(review: GameReview, ply: number): Score | null {
+  return ply === 0 ? review.startEval ?? null : review.moves[ply - 1].evalAfter;
+}
 
 /** The evaluation as a number from White's side: +1.3, −0.4, +M3; the result when the game is over. */
 export function evalText(s: Score | null, result: string): string {
@@ -71,4 +76,52 @@ export function betterMove(move: ReviewedMove | undefined): string | null {
   if (!move || !HAS_BETTER.has(move.label)) return null;
   const best = move.bestLine[0];
   return best && best !== move.uci ? best : null;
+}
+
+const MISTAKES: ReadonlySet<Label> = new Set<Label>(['Mistake', 'Miss', 'Blunder']);
+
+/** The plies of one side's Mistake, Miss and Blunder moves; none when the side is unknown or Neither. */
+export function playerMistakes(moves: readonly ReviewedMove[], you: Color | null): number[] {
+  return moves.filter(m => m.color === you && MISTAKES.has(m.label)).map(m => m.ply);
+}
+
+/** White's expected points at the start and after each move. */
+export function whitePoints(review: GameReview): number[] {
+  const first = review.moves[0];
+  return [first.color === 'w' ? first.before : 1 - first.before,
+    ...review.moves.map(m => (m.color === 'w' ? m.after : 1 - m.after))];
+}
+
+/** The graph's view box, and where its first and last points are. */
+export const GRAPH = { width: 292, height: 150, left: 8, right: 284 };
+const DOT_RADIUS = 5;
+const LOWEST_DOT = 141;
+
+const stepWidth = (count: number) => (GRAPH.right - GRAPH.left) / Math.max(1, count - 1);
+
+/** SVG paths for the graph: White's area, the line at the current ply, and a dot on each ply in `dots`. */
+export function graphPaths(points: readonly number[], ply: number, dots: readonly number[]): { area: string; now: string; dots: string } {
+  const x = (i: number) => GRAPH.left + i * stepWidth(points.length);
+  const y = (i: number) => 146 - 1.4 * points[i] * 100;
+  const r = DOT_RADIUS;
+  const dot = (i: number) => `M${(x(i) - r).toFixed(1)} ${Math.min(LOWEST_DOT, y(i)).toFixed(1)}`
+    + `a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1 ${-2 * r} 0Z`;
+  return {
+    area: `M${GRAPH.left} ${GRAPH.height}${points.map((_, i) => `L${x(i).toFixed(1)} ${y(i).toFixed(1)}`).join('')}`
+      + `L${GRAPH.right} ${GRAPH.height}Z`,
+    now: `M${x(ply).toFixed(1)} 0V${GRAPH.height}`,
+    dots: dots.map(dot).join(''),
+  };
+}
+
+/** The ply nearest to `x` in the graph's view box, when the graph has `count` points. */
+export function graphPly(x: number, count: number): number {
+  return Math.max(0, Math.min(count - 1, Math.round((x - GRAPH.left) / stepWidth(count))));
+}
+
+/** The graph in words, for screen readers. */
+export function graphLabel(points: readonly number[], ply: number): string {
+  const percent = (i: number) => `${Math.round(points[i] * 100)}%`;
+  return `White's winning chance: ${percent(0)} at the start, ${percent(ply)} at the current move, `
+    + `${percent(points.length - 1)} at the end`;
 }

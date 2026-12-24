@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import type { Label, ReviewedMove } from '../src/core/types';
-import { betterMove, evalText, evalWords, stickerAt } from '../src/ui/review/format';
+import type { GameReview, Label, ReviewedMove } from '../src/core/types';
+import { betterMove, evalText, evalWords, graphLabel, graphPaths, graphPly, playerMistakes, stickerAt, whitePoints } from '../src/ui/review/format';
 import { pieceCss } from '../src/ui/review/pieces';
 
 test.each([
@@ -29,3 +29,39 @@ test('betterMove is null when the best move was played', () => expect(betterMove
 test('betterMove is null at the start position', () => expect(betterMove(undefined)).toBeNull());
 
 test('pieceCss has 12 pieces', () => expect(pieceCss().match(/background-image/g)).toHaveLength(12));
+
+const reviewOf = (...moves: Partial<ReviewedMove>[]): GameReview => ({
+  game: { id: '', white: 'Ann', black: 'Bob', date: '', result: '*', moves: [] }, opening: null,
+  accuracy: { w: null, b: null }, engineId: '', createdAt: 0,
+  moves: moves.map((m, i) => ({ ...played('Good', 'f3e5', 'f3d4'), ply: i + 1, color: i % 2 ? 'b' : 'w', ...m })),
+});
+const rounded = (points: number[]) => points.map(p => Number(p.toFixed(4)));
+test("whitePoints turns Black moves to White's side", () =>
+  expect(rounded(whitePoints(reviewOf({ before: 0.55, after: 0.6 }, { before: 0.4, after: 0.7 })))).toEqual([0.55, 0.6, 0.3]));
+test("whitePoints starts from White's side when Black moves first", () =>
+  expect(rounded(whitePoints(reviewOf({ color: 'b', before: 0.4, after: 0.3 })))).toEqual([0.6, 0.7]));
+
+test('graph with one move has two points and no NaN', () => {
+  const g = graphPaths([0.5, 0.6], 1, []);
+  expect(g.area).not.toMatch(/NaN|Infinity/);
+  expect(g.area).toBe('M8 150L8.0 76.0L284.0 62.0L284 150Z');
+  expect(g.now).toBe('M284.0 0V150');
+});
+test('graph marker at the start', () => expect(graphPaths([0.5, 0.6, 0.4], 0, []).now).toBe('M8.0 0V150'));
+test('graph dots sit on their moves and stay inside the graph', () => {
+  expect(graphPaths([0.5, 0.6, 0], 0, []).dots).toBe('');
+  expect(graphPaths([0.5, 0.6, 0], 0, [1, 2]).dots)
+    .toBe('M141.0 62.0a5 5 0 1 1 10 0a5 5 0 1 1 -10 0ZM279.0 141.0a5 5 0 1 1 10 0a5 5 0 1 1 -10 0Z');
+});
+test.each([[0, 0], [8, 0], [76, 0], [78, 1], [146, 1], [216, 2], [292, 2]])('graph x %d is nearest to ply %d', (x, ply) =>
+  expect(graphPly(x, 3)).toBe(ply));
+test('graphLabel puts the graph in words', () => expect(graphLabel([0.52, 0.6, 0.004], 1))
+  .toBe("White's winning chance: 52% at the start, 60% at the current move, 0% at the end"));
+
+test('playerMistakes lists the Mistake, Miss and Blunder moves of one side', () => {
+  const { moves } = reviewOf({ label: 'Mistake' }, { label: 'Blunder' }, { label: 'Miss' }, { label: 'Miss' },
+    { label: 'Blunder' }, {}, { label: 'Inaccuracy' });
+  expect(playerMistakes(moves, 'w')).toEqual([1, 3, 5]);
+  expect(playerMistakes(moves, 'b')).toEqual([2, 4]);
+  expect(playerMistakes(moves, null)).toEqual([]);
+});

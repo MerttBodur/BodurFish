@@ -14,6 +14,16 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+/** The same for SVG, which needs its own namespace and attributes instead of properties. */
+export function svg<K extends keyof SVGElementTagNameMap>(
+  tag: K, attributes: Record<string, string>, ...children: Node[]
+): SVGElementTagNameMap[K] {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  node.append(...children);
+  return node;
+}
+
 const knownDate = (date: string) => (/^[?.]*$/.test(date) ? '' : date);
 const title = (g: { white: string; black: string }) => `${g.white} vs ${g.black}`;
 

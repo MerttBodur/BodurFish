@@ -18,7 +18,7 @@ export interface BoardView {
   setArrow(uci: string | null): void;
   setSticker(square: Square | null, label: Label | null): void;
   /** `label` is the bar's accessible name, such as "Evaluation: +1.3, White is better". */
-  setEval(percentWhite: number, label?: string): void;
+  setEval(percentWhite: number, label: string): void;
   setPlayers(top: PlayerInfo, bottom: PlayerInfo): void;
   flip(): Color;
   orientation(): Color;
@@ -113,7 +113,7 @@ export function createBoard(): BoardView {
       cg.setAutoShapes(uci ? [{ orig: uci.slice(0, 2) as Key, dest: uci.slice(2, 4) as Key, brush: 'best' }] : []);
     },
     setSticker: (square, label) => sticker.set(square, label, orientation()),
-    setEval: (percentWhite, label = 'Evaluation') => evalBar.set(percentWhite, label),
+    setEval: evalBar.set,
     setPlayers: players.set,
     flip() {
       cg.toggleOrientation();

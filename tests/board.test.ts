@@ -1,6 +1,6 @@
 import { DEFAULT_POSITION as START } from 'chess.js';
 import { describe, expect, test } from 'vitest';
-import { lineToSan, materialBalance, nameThing, playQuiet, uciToSan } from '../src/core/board';
+import { lineToSan, materialBalance, nameThing, passTurn, playQuiet, uciToSan } from '../src/core/board';
 
 const TEN_QUIET_PLIES = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'e1g1', 'g8f6', 'd2d3', 'd7d6'];
 // Plies 1-5 quiet, then captures at plies 6 and 7, a quiet move at ply 8, then more quiet moves.
@@ -52,3 +52,12 @@ describe('board helpers', () => {
     [['p', 'p'], 2, 'material'],
   ] as const)('nameThing(%j, %d) is %s', (c, net, thing) => expect(nameThing(c, net)).toBe(thing));
 });
+
+test('passing the turn clears en passant, and keeps the position when it is already that side to move', () => {
+  const fen = '4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 30';
+  expect(passTurn(fen, 'b')?.fen()).toBe('4k3/8/8/3pP3/8/8/8/4K3 b - - 0 30');
+  expect(passTurn(fen, 'w')?.fen()).toBe(fen);
+});
+
+test('a side in check cannot pass its turn', () =>
+  expect(passTurn('4k3/8/8/8/8/8/4r3/4K3 w - - 0 30', 'b')).toBeNull());

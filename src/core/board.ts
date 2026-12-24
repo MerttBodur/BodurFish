@@ -37,7 +37,8 @@ function parseUci(uci: string): { from: Square; to: Square; promotion?: string }
   };
 }
 
-function tryMove(chess: Chess, uci: string) {
+/** Plays `uci` on `chess`; null when it is illegal. */
+export function tryMove(chess: Chess, uci: string) {
   try {
     return chess.move(parseUci(uci));
   } catch {
@@ -47,6 +48,18 @@ function tryMove(chess: Chess, uci: string) {
 
 export function uciToSan(fen: string, uci: string): string | null {
   return tryMove(new Chess(fen), uci)?.san ?? null;
+}
+
+/**
+ * The position with `color` to move, as if the other side passed; null when that side is in check,
+ * because it cannot pass.
+ */
+export function passTurn(fen: string, color: Color): Chess | null {
+  const chess = new Chess(fen);
+  if (chess.turn() === color) return chess;
+  if (chess.inCheck()) return null;
+  const [pieces, , castling, , ...clocks] = fen.split(' ');
+  return new Chess([pieces, color, castling, '-', ...clocks].join(' '));
 }
 
 export function lineToSan(fen: string, line: readonly string[], max: number): string[] {
@@ -71,7 +84,7 @@ export function materialBalance(fen: string, color: Color): number {
 }
 
 /** The square of the captured piece (the pawn sits beside the destination for en passant). */
-function capturedSquare(to: Square, flags: string, mover: Color): Square {
+export function capturedSquare(to: Square, flags: string, mover: Color): Square {
   if (!flags.includes('e')) return to;
   const rank = Number(to[1]) + (mover === 'w' ? -1 : 1);
   return `${to[0]}${rank}` as Square;
@@ -89,7 +102,7 @@ function cheapestCapture(chess: Chess, to: Square) {
 }
 
 /** What the side to move wins by taking on `to`, counting the recaptures there; 0 when it is better not to. */
-function captureGain(chess: Chess, to: Square): number {
+export function captureGain(chess: Chess, to: Square): number {
   const move = cheapestCapture(chess, to);
   if (!move?.captured) return 0;
   const promoted = move.promotion ? VALUES[move.promotion] - VALUES.p : 0;

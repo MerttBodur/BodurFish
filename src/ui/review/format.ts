@@ -14,6 +14,12 @@ const pawns = (cp: number) => Math.round(cp / 10) / 10;
 /** A move with its number: 4. Ng5, or 5… Nxd5 for Black. */
 export const notation = ({ ply, color, san }: ParsedMove): string => `${Math.ceil(ply / 2)}${color === 'w' ? '.' : '…'} ${san}`;
 
+/** The moves as a PGN writes them: 1. e4 e5 2. Nf3, or 23... Kd7 when Black moves first. */
+export const movesText = (moves: readonly ParsedMove[]): string => moves.map(({ ply, color, san }, i) => {
+  if (color === 'w') return `${Math.ceil(ply / 2)}. ${san}`;
+  return i === 0 ? `${Math.ceil(ply / 2)}... ${san}` : san;
+}).join(' ');
+
 /** The evaluation after `ply` moves, from White's side; null when the game is over there. */
 export function scoreAt(review: GameReview, ply: number): Score | null {
   return ply === 0 ? review.startEval ?? null : review.moves[ply - 1].evalAfter;

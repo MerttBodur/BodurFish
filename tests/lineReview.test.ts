@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { describe, expect, test } from 'vitest';
+import { createAnalysis } from '../src/core/analysis';
 import { coachMoveAt, type Coach } from '../src/core/coach';
 import { TEMPLATES } from '../src/core/coachTemplates';
 import { explainAt } from '../src/core/explain';
@@ -112,6 +113,13 @@ describe('neededFens', () => {
   test('is empty without lines', async () => {
     const game = await review(ITALIAN);
     expect(neededFens(game, [], at(3), new Map())).toEqual([]);
+  });
+
+  test('in an analysis asks for the start position first', () => {
+    const start = parseGame(ITALIAN).moves[0].fenBefore;
+    const analysis = createAnalysis(start);
+    expect(neededFens(analysis, [], at(0), new Map())).toEqual([start]);
+    expect(neededFens(analysis, [], at(0), known([start]))).toEqual([]);
   });
 });
 

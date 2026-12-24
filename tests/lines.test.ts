@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { createAnalysis } from '../src/core/analysis';
 import { fenAt, isPromotion, legalMoves, lineBlocks, lineStart, pathTo, playAt, removeFrom, stepFrom } from '../src/core/lines';
 import type { Lines, Place, Step } from '../src/core/lines';
 import { parseGame } from '../src/core/pgn';
@@ -237,4 +238,30 @@ describe('isPromotion', () => {
   test('is true for a pawn reaching the last rank', () => expect(isPromotion(PROMOTION, 'a7', 'a8')).toBe(true));
   test('is false for a king reaching the last rank', () =>
     expect(isPromotion('8/K6k/8/8/8/8/8/8 w - - 0 1', 'a7', 'a8')).toBe(false));
+});
+
+describe('in an analysis', () => {
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const analysis = createAnalysis(START).game;
+
+  test('starts on its own position and plays from there', () => {
+    const { lines, place } = play(['e2e4', 'e7e5'], at(0), [], analysis);
+    expect(fenAt(analysis, [], at(0))).toBe(START);
+    expect(place).toEqual(at(0, 2));
+    expect(lines[1]).toMatchObject({ from: 0, parent: 1, move: { ply: 2, san: 'e5' } });
+  });
+
+  test('counts on from the move number of the position', () => {
+    const late = createAnalysis('4k3/8/8/8/8/8/8/4K2R b K - 5 23').game;
+    const { lines } = play(['e8d7', 'e1g1'], at(0), [], late);
+    expect(lines.map((l) => l.move.ply)).toEqual([46, 47]);
+  });
+
+  test('Next and Last go into the first line from the start', () => {
+    const { lines } = play(['e2e4', 'e7e5'], at(0), [], analysis);
+    expect(stepFrom(analysis, lines, at(0), 'next')).toEqual(at(0, 1));
+    expect(stepFrom(analysis, lines, at(0), 'last')).toEqual(at(0, 2));
+    expect(stepFrom(analysis, lines, at(0), 'previous')).toEqual(at(0));
+    expect(stepFrom(analysis, [], at(0), 'next')).toEqual(at(0));
+  });
 });

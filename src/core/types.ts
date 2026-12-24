@@ -21,6 +21,7 @@ export interface ParsedGame {
   whiteElo?: number;      // only when the tag is a whole number
   blackElo?: number;
   timeControl?: string;   // the TimeControl tag, unless unknown
+  startFen?: string;      // where an analysis starts; a game leaves it out
 }
 export interface GameSummary {
   white: string;

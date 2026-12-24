@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { GameReview, Label, ReviewedMove } from '../src/core/types';
-import { betterMove, evalText, evalWords, graphLabel, graphPaths, graphPly, nextMistake, playerMistakes, stickerAt, whitePoints } from '../src/ui/review/format';
+import { betterMove, evalText, evalWords, graphLabel, graphPaths, graphPly, movesText, nextMistake, playerMistakes, stickerAt, whitePoints } from '../src/ui/review/format';
 import { pieceCss } from '../src/ui/review/pieces';
 
 test.each([
@@ -72,4 +72,12 @@ test('nextMistake is the first one after the current ply, else the first of all'
   expect(nextMistake([3, 7, 13], 8)).toBe(13);
   expect(nextMistake([3, 7, 13], 13)).toBe(3);
   expect(nextMistake([], 5)).toBeNull();
+});
+
+test('movesText numbers the moves as in a PGN', () => {
+  const { moves } = reviewOf({ san: 'e4' }, { san: 'e5' }, { san: 'Nf3' });
+  expect(movesText(moves)).toBe('1. e4 e5 2. Nf3');
+  const late = reviewOf({ ply: 46, color: 'b', san: 'Kd7' }, { ply: 47, color: 'w', san: 'O-O' });
+  expect(movesText(late.moves)).toBe('23... Kd7 24. O-O');
+  expect(movesText([])).toBe('');
 });

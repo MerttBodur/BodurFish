@@ -1,4 +1,4 @@
-import { Chess, type Square } from 'chess.js';
+import { Chess, DEFAULT_POSITION, type Square } from 'chess.js';
 import { tryMove } from './board';
 import type { ParsedGame, ParsedMove } from './types';
 
@@ -20,9 +20,18 @@ const moveOf = (lines: Lines, id: number) => lines.find((l) => l.id === id)!;
 /** The line moves played from `place`, the first played first. */
 const movesFrom = (lines: Lines, { ply, line }: Place) => lines.filter((l) => l.from === ply && l.parent === line);
 
+/** The position before the first move of the game, or the one an analysis starts on. */
+export const startFenOf = (game: ParsedGame): string => game.moves[0]?.fenBefore ?? game.startFen ?? DEFAULT_POSITION;
+
 export function fenAt(game: ParsedGame, lines: Lines, place: Place): string {
   if (place.line !== null) return moveOf(lines, place.line).move.fenAfter;
-  return place.ply === 0 ? game.moves[0].fenBefore : game.moves[place.ply - 1].fenAfter;
+  return place.ply === 0 ? startFenOf(game) : game.moves[place.ply - 1].fenAfter;
+}
+
+/** The moves played before a position, as its move number counts them. */
+function pliesBefore(fen: string): number {
+  const [, turn, , , , fullmove] = fen.split(' ');
+  return (Number(fullmove) - 1) * 2 + (turn === 'b' ? 1 : 0);
 }
 
 // The same shape parseGame gives a move of the game.
@@ -37,7 +46,7 @@ function readMove(fen: string, uci: string, ply: number): ParsedMove | null {
 /** Plays `uci` at `place`, stepping to the move when it is already there; null when it is illegal. */
 export function playAt(game: ParsedGame, lines: Lines, place: Place,
   uci: string): { lines: Lines; place: Place } | null {
-  const played = place.line === null ? place.ply : moveOf(lines, place.line).move.ply;
+  const played = place.line === null ? pliesBefore(startFenOf(game)) + place.ply : moveOf(lines, place.line).move.ply;
   const move = readMove(fenAt(game, lines, place), uci, played + 1);
   if (!move) return null;
   if (place.line === null && game.moves[place.ply]?.uci === move.uci) {
@@ -59,11 +68,11 @@ export function stepFrom(game: ParsedGame, lines: Lines, place: Place, step: Ste
   const { ply, line } = place;
   const end = game.moves.length;
   if (step === 'first') return { ply: 0, line: null };
-  if (line === null) {
+  if (line === null && end > 0) {      // an analysis has only lines to follow
     const to = { previous: Math.max(0, ply - 1), next: Math.min(end, ply + 1), last: end }[step];
     return { ply: to, line: null };
   }
-  if (step === 'previous') return { ply, line: moveOf(lines, line).parent };
+  if (step === 'previous') return line === null ? place : { ply, line: moveOf(lines, line).parent };
   if (step === 'last') return endOfLine(lines, place);
   const [next] = movesFrom(lines, place);
   return next ? { ply, line: next.id } : place;

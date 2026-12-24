@@ -1,7 +1,7 @@
 import { Chess, DEFAULT_POSITION } from 'chess.js';
 import type { GameSummary, ParsedGame } from './types';
 
-export type GameErrorCode = 'empty' | 'unreadable' | 'variant' | 'custom-start' | 'no-moves' | 'too-long' | 'file-too-big';
+export type GameErrorCode = 'empty' | 'unreadable' | 'variant' | 'custom-start' | 'no-moves' | 'too-long' | 'file-too-big' | 'bad-fen';
 
 const MESSAGES: Record<GameErrorCode, string> = {
   'empty': 'Paste a game or choose a PGN file first.',
@@ -11,6 +11,7 @@ const MESSAGES: Record<GameErrorCode, string> = {
   'no-moves': 'This game has no moves.',
   'too-long': 'This game is longer than 300 moves.',
   'file-too-big': 'This file is larger than 5 MB. Export fewer games and try again.',
+  'bad-fen': 'This position cannot be analyzed. Check that it is a complete FEN.',
 };
 
 export class GameError extends Error {

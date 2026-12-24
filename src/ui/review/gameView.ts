@@ -14,7 +14,7 @@ import { createBoard, type BoardHandlers, type BoardView, type PlayerInfo } from
 import { createCoachColumn, type CoachHandlers } from './coachCard';
 import { createControls } from './controls';
 import { createEngineCard, type EvalView } from './engineCard';
-import { evalText, evalWords, notation, scoreAt, whitePercent } from './format';
+import { evalText, evalWords, movesText, notation, scoreAt, whitePercent } from './format';
 import { createGraph } from './graph';
 import { createLineEngine, scoreOf, type Known, type LineEngine } from './lineEngine';
 import { createLineMenu, type LineMenuHandlers } from './lineMenu';
@@ -54,9 +54,6 @@ export interface GameView {
 const RESULT_PERCENT: Record<string, number> = { '1-0': 100, '0-1': 0 };
 const barPercent = (s: Score | null, result: string) =>
   (s ? whitePercent(expectedPoints(s)) : RESULT_PERCENT[result] ?? 50);
-
-const movesText = (r: GameReview) =>
-  [...r.moves.map(m => (m.color === 'w' ? `${Math.ceil(m.ply / 2)}. ${m.san}` : m.san)), r.game.result].join(' ');
 
 const ENGINE_STOPPED = 'The engine stopped, so your moves have no evaluation.';
 
@@ -268,7 +265,7 @@ function showReview(parts: Parts, shown: Shown) {
   parts.lineMenu.close();
   parts.board.setOrientation(sideUp(you));
   parts.moveList.render(review.moves);
-  parts.position.pgn.value = movesText(review);
+  parts.position.pgn.value = `${movesText(review.moves)} ${review.game.result}`;
   showPlayer(parts, shown);
   showMove(parts, shown);
 }

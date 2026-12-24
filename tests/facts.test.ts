@@ -43,7 +43,7 @@ test('fork allowed', () => expect(findFact(
   { type: 'cp', value: -300 }, undefined)).toEqual({ kind: 'forkAllowed', reply: 'Nc2+', targets: ['king', 'rook'] }));
 
 test('material lost, with the undefended piece', () => expect(findFact(
-  reviewed(BISHOP_HANGS, 'f1c4', 'Blunder', { lineAfter: ['d5c4', 'e1d2'], evalAfter: { type: 'cp', value: -1200 } }),
+  reviewed(BISHOP_HANGS, 'f1c4', 'Blunder', { lineAfter: ['d5c4', 'e1d2'], bestLine: ['f1e2'], evalAfter: { type: 'cp', value: -1200 } }),
   { type: 'cp', value: -900 }, undefined)).toEqual({ kind: 'materialLost', thing: 'bishop', undefended: { piece: 'bishop', square: 'c4' } }));
 
 test('material missed', () => expect(findFact(
@@ -73,7 +73,7 @@ test('a finished exchange is not blamed on the next move', () => {
 
 test('a loss counts from before the move even after a capture', () => {
   const [, , exd5, bh3] = parseGame('1. e4 d5 2. exd5 Bh3 *').moves;
-  const move = reviewed(bh3.fenBefore, bh3.uci, 'Blunder', { lineAfter: ['g2h3', 'g8f6'], evalAfter: { type: 'cp', value: 400 } });
+  const move = reviewed(bh3.fenBefore, bh3.uci, 'Blunder', { lineAfter: ['g2h3', 'g8f6'], bestLine: ['d8d5'], evalAfter: { type: 'cp', value: 400 } });
   expect(findFact(move, { type: 'cp', value: 60 }, exd5))
     .toEqual({ kind: 'materialLost', thing: 'bishop', undefended: { piece: 'bishop', square: 'h3' } });
 });
@@ -162,4 +162,67 @@ test('a missed win after a trade names the piece that was not traded', () => {
   // Qxd4 takes the knight back, then Qxa4 wins the bishop.
   const move = reviewed(prev.fenAfter, 'h2h3', 'Miss', { bestLine: ['d1d4', 'h7h6', 'd4a4'], lineAfter: ['h7h6'] });
   expect(findFact(move, { type: 'cp', value: 500 }, prev)).toEqual({ kind: 'materialMissed', thing: 'bishop', best: 'Qxd4' });
+});
+
+const line = (uci: string) => uci.split(' ');
+
+// Real engine lines whose first plies win or lose material that comes back later in the same line.
+test('a pawn taken and given back later in the line is not won', () => {
+  const spanish = reviewed('r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3', 'a7a6', 'Book', {
+    lineAfter: line('b5a4 g8f6 e1g1 f6e4 d2d4 b7b5 a4b3 d7d5 d4e5 c8e6 b1d2 e4c5 c2c3 c5b3 d2b3 f8e7 f3d4 c6d4 c3d4 a6a5 d1c2 e8g8 b3c5 d8c8 c5e6 f7e6'),
+    evalAfter: { type: 'cp', value: 29 },
+  });
+  expect(findFact(spanish, { type: 'cp', value: 28 }, undefined)).toBeNull();
+  const reti = reviewed('rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1', 'd7d5', 'Book', {
+    lineAfter: line('d2d4 e7e6 c2c4 g8f6 c1g5 d5c4 e2e4 f8e7 e4e5 f6d5 g5e7 d8e7 f1c4 e8g8'),
+    evalAfter: { type: 'cp', value: 27 },
+  });
+  expect(findFact(reti, { type: 'cp', value: 17 }, undefined)).toBeNull();
+});
+
+test('a pawn lost and won back later in the line is not lost', () => {
+  // Opera, 6... Nf6: Bxf7+ takes a pawn, and Nxe4 takes one back.
+  const move = reviewed('rn1qkbnr/ppp2ppp/8/4p3/2B1P3/5Q2/PPP2PPP/RNB1K2R b KQkq - 1 6', 'g8f6', 'Inaccuracy', {
+    lineAfter: line('f3b3 f8c5 c4f7 e8e7 f7d5 b8d7 e1g1 c7c6 d5c4 f6e4 b1c3 e4f6 c3a4 b7b5 a4c5 d7c5 b3e3'),
+    bestLine: line('d8d7 b1c3 g8f6 c1g5 b8c6 c4b5 f8e7 a1d1 d7e6 c3d5 e8c8 b5c6 b7c6 d5e7 e6e7 e1g1 e7e6 g5f6 e6f6 f3f6 g7f6'),
+    evalAfter: { type: 'cp', value: 261 },
+  });
+  expect(findFact(move, { type: 'cp', value: 138 }, undefined)).toBeNull();
+});
+
+test('a missed pawn that the best line gives back is not missed', () => {
+  const move = reviewed('2k1rr2/pp1n1qp1/2p1n1p1/3pP3/1P4PP/P1NQ1NR1/2P2P2/1K2R3 w - - 3 26', 'b4b5', 'Mistake', {
+    lineAfter: line('d7c5 d3e3 c8b8 b5c6 b7c6 b1a1 b8a8 e1b1 e8b8 b1b4 b8b7 f3d4 e6d4 e3d4 c5e6 d4d3'),
+    bestLine: line('c3e2 d7b6 e2d4 b6c4 b1a2 f7c7 d3g6 e6f4 g6g5 c6c5 d4b5 c7b6 b5d6 c4d6 e5d6 b6d6 e1e8 f8e8 g5f5 e8e6'),
+    evalAfter: { type: 'cp', value: -37 },
+  });
+  expect(findFact(move, { type: 'cp', value: 80 }, undefined)).toBeNull();
+});
+
+test('a loss that the best line has too is not blamed on the move', () => {
+  // z2ncoii6, 28... Bh4: Black loses a pawn in both lines.
+  const move = reviewed('5r2/6pk/5bnp/p7/1p1BQ3/1B1P4/PP3P1P/5RK1 b - - 10 28', 'f6h4', 'Inaccuracy', {
+    lineAfter: line('d4a7 a5a4 b3a4 f8f4 e4b7 h4f6 d3d4 f6d4 a7d4 f4d4 a4c2 d4g4 g1h1 h6h5 f1g1 h7h6 g1g4'),
+    bestLine: line('f6d4 e4d4 f8f4 d4d7 a5a4 b3a4 g6h4 d3d4 h4f3 g1h1 h6h5'),
+    evalAfter: { type: 'cp', value: 998 },
+  });
+  expect(findFact(move, { type: 'cp', value: 673 }, undefined)).toBeNull();
+});
+
+test('a thing the played move wins too is not missed', () => expect(findFact(
+  // Both queen moves take a rook; Qxa7+ also gets the pawn on a6.
+  reviewed('3r4/r6k/p7/8/3Q4/8/8/6K1 w - - 0 1', 'd4d8', 'Inaccuracy', {
+    lineAfter: ['a7b7', 'g1f2'], bestLine: ['d4a7', 'h7g6', 'a7a6', 'g6g7'], evalAfter: { type: 'cp', value: 400 },
+  }),
+  { type: 'cp', value: 600 }, undefined)).toBeNull());
+
+test('a bishop lost for a pawn at the end of the line is lost material', () => {
+  // 9opx3qh7, 30. Be4: the bishop goes, and White gets one pawn back.
+  const move = reviewed('6k1/1p3p2/p1p3bQ/2q5/8/P4B2/1P3PP1/7K w - - 1 30', 'f3e4', 'Blunder', {
+    lineAfter: line('g6e4 h6f4 e4g6 b2b4 c5h5 h1g1 h5d1 g1h2 c6c5 f4e5 d1h5 e5h5 g6h5 b4c5'),
+    bestLine: line('h6d2 c5e5 d2b4 a6a5 b4b7 e5e1 h1h2 e1f2 b7b8 g8h7 b8e5 f2h4 h2g1 h4c4 e5e3 c4c2 e3d4 h7g8'),
+    evalAfter: { type: 'cp', value: -500 },
+  });
+  expect(findFact(move, { type: 'cp', value: 0 }, undefined))
+    .toEqual({ kind: 'materialLost', thing: 'material', undefended: { piece: 'bishop', square: 'e4' } });
 });

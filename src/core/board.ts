@@ -105,14 +105,15 @@ export function pendingGain(fen: string): number {
   return Math.max(0, ...targets.map((piece) => captureGain(chess, piece!.square)));
 }
 
-/** Plays `line` for 6 plies, then on (up to 10) while a trade is still going. */
-export function playQuiet(fen: string, line: readonly string[]): Played | null {
+/** Plays `line` until `isDone`, or to its end; null when a move in it is illegal. */
+function play(fen: string, line: readonly string[],
+  isDone: (chess: Chess, plies: number, lastWasCapture: boolean) => boolean): Played | null {
   const chess = new Chess(fen);
   const captured: Played['captured'] = [];
   let plies = 0;
   let lastWasCapture = false;
   for (const uci of line) {
-    if (plies >= MAX_PLIES || (plies >= QUIET_PLIES && !lastWasCapture && pendingGain(chess.fen()) === 0)) break;
+    if (isDone(chess, plies, lastWasCapture)) break;
     const move = tryMove(chess, uci);
     if (!move) return null;
     plies += 1;
@@ -128,9 +129,26 @@ export function playQuiet(fen: string, line: readonly string[]): Played | null {
   return { fen: chess.fen(), plies, captured };
 }
 
+/** Plays `line` for 6 plies, then on (up to 10) while a trade is still going. */
+export function playQuiet(fen: string, line: readonly string[]): Played | null {
+  return play(fen, line, (chess, plies, lastWasCapture) =>
+    plies >= MAX_PLIES || (plies >= QUIET_PLIES && !lastWasCapture && pendingGain(chess.fen()) === 0));
+}
+
+/** Plays the whole `line`. */
+export function playAll(fen: string, line: readonly string[]): Played | null {
+  return play(fen, line, () => false);
+}
+
 export function nameThing(captured: readonly PieceSymbol[], net: number): Thing {
   const fits = captured.filter((p) => VALUES[p] <= net && VALUES[p] > 0);
   const biggest = fits.reduce<PieceSymbol | null>((a, p) => (a === null || VALUES[p] > VALUES[a] ? p : a), null);
   if (biggest && !(biggest === 'p' && net >= 2)) return pieceName(biggest) as Thing;
   return net === 1 ? 'pawn' : 'material';
+}
+
+/** The least material that winning or losing `thing` amounts to. */
+export function thingValue(thing: Thing): number {
+  const piece = (Object.keys(NAMES) as PieceSymbol[]).find((p) => NAMES[p] === thing);
+  return piece ? VALUES[piece] : 1;
 }

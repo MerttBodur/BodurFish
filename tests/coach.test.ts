@@ -28,7 +28,7 @@ function reviewOf(id: string, result: string, moves: ReviewedMove[], opening: Ga
 }
 
 const bishopMove = moveFrom(BISHOP_HANGS, 'f1c4', 'Blunder', {
-  lineAfter: ['d5c4', 'e1d2'], evalAfter: { type: 'cp', value: -1200 }, bestSan: 'Kd2',
+  lineAfter: ['d5c4', 'e1d2'], evalAfter: { type: 'cp', value: -1200 }, bestSan: 'Kd2', bestLine: ['f1e2'],
 });
 const bishopReview = reviewOf('bishop', '*', [bishopMove]);
 

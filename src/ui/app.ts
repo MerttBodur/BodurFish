@@ -12,9 +12,10 @@ import { SourceError, playerRatings, recentGames, type Site } from '../core/game
 import { GameError, MAX_FILE_BYTES, listGames, parseGame } from '../core/pgn';
 import { rateGame } from '../core/rateGame';
 import { playerRating } from '../core/playerRating';
-import { isCurrentReview, reviewGame } from '../core/review';
+import { evaluateCached, isCurrentReview, reviewGame, type Evaluator } from '../core/review';
 import type { Color, GameReview, ParsedGame } from '../core/types';
 import { EngineClient, EngineError } from '../engine/engineClient';
+import { createLineAnalyst } from '../engine/lineAnalyst';
 import { workerPort } from '../engine/workerPort';
 import { Maia, MaiaError } from '../maia/maia';
 import { startWorkerRuntime } from '../maia/workerRuntime';
@@ -85,14 +86,38 @@ async function main(root: HTMLElement) {
   // The worker runtime has no way to close it, so a dropped Maia-3 is only forgotten.
   const maia = lazy(async () => new Maia(await startWorkerRuntime()));
 
+  // The engine starts only when a position is not in the cache.
+  const lineSearch: Evaluator = { evaluate: async (...search) => (await engine.get()).evaluate(...search) };
+  const analyst = createLineAnalyst(async (fen, signal, onProgress) => {
+    try {
+      return await evaluateCached(fen, { engine: lineSearch, cache: store.evals }, signal, undefined, onProgress);
+    } catch (e) {
+      if (e instanceof EngineError) engine.drop();
+      throw e;
+    }
+  });
+  // Rating the game waits while the player's own moves are analyzed.
+  const ratingSearch: Evaluator = {
+    async evaluate(fen, signal, searchMoves) {
+      await analyst.idle();
+      signal?.throwIfAborted();
+      return (await engine.get()).evaluate(fen, signal, searchMoves);
+    },
+  };
+
   const tagline = el('p', { className: 'tagline' }, 'Load a chess game and see where it turned, move by move.');
   const showHeader = (isReview: boolean) => {
     tagline.hidden = isReview;
     review.head.hidden = !isReview;
   };
-  const showLoad = () => {
+  // Stops all work on the review on screen.
+  const leave = () => {
     running?.abort();
     running = null;
+    review.stop();
+  };
+  const showLoad = () => {
+    leave();
     showHeader(false);
     review.element.hidden = true;
     load.element.hidden = false;
@@ -122,7 +147,7 @@ async function main(root: HTMLElement) {
     if (you !== saved.you) void store.saveReview(shown);      // a guess, kept for the next visit
   };
   const begin = () => {
-    running?.abort();
+    leave();
     running = new AbortController();
     return running;
   };
@@ -132,9 +157,9 @@ async function main(root: HTMLElement) {
     const isCurrent = () => running === controller;
     review.setRatingProgress(0, saved.moves.length);
     try {
-      const [client, model] = await Promise.all([engine.get(), maia.get()]);
+      const [, model] = await Promise.all([engine.get(), maia.get()]);
       const onProgress = (done: number, total: number) => { if (isCurrent()) review.setRatingProgress(done, total); };
-      const ratings = await rateGame(saved, { engine: client, maia: model, cache: store.evals }, onProgress, controller.signal);
+      const ratings = await rateGame(saved, { engine: ratingSearch, maia: model, cache: store.evals }, onProgress, controller.signal);
       if (!isCurrent() || !shown) return;
       running = null;
       shown = { ...shown, ratings };      // keeps a side chosen while the ratings were found
@@ -224,8 +249,7 @@ async function main(root: HTMLElement) {
         void startReview(saved.game, saved.you);
         return;
       }
-      running?.abort();
-      running = null;
+      leave();
       showReviewScreen();
       show(saved);
       if (!saved.ratings) void rate(saved, begin());
@@ -240,7 +264,7 @@ async function main(root: HTMLElement) {
       load.showReviews(await store.listReviews());
     },
   });
-  const review = createReviewScreen(showLoad);
+  const review = createReviewScreen(showLoad, analyst);
   review.onSideChange(you => {
     if (!shown) return;
     shown = { ...shown, you };

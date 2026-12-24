@@ -9,14 +9,14 @@ const LINE_MOVES = 6;
 /** What is known about the position on the board. */
 export interface EvalView {
   fen: string;
-  /** White's view; null when the game is over there, and while waiting. */
+  /** White's view; null when the game is over there, and when there is no evaluation. */
   score: Score | null;
   /** The engine's best continuation, in UCI. */
   line: readonly string[];
   result: string;
   you: Color | null;
-  /** The engine has not answered yet. */
-  isWaiting: boolean;
+  /** The engine has not answered yet, or it stopped before it did. */
+  missing?: 'waiting' | 'failed';
 }
 
 export interface EngineCard {
@@ -25,8 +25,8 @@ export interface EngineCard {
   show(view: EvalView): void;
 }
 
-function texts({ fen, score, line, result, you, isWaiting }: EvalView): [number: string, words: string, line: string] {
-  if (isWaiting) return ['…', 'Thinking…', ''];
+function texts({ fen, score, line, result, you, missing }: EvalView): [number: string, words: string, line: string] {
+  if (missing) return missing === 'waiting' ? ['…', 'Thinking…', ''] : ['–', 'No evaluation', ''];
   return [evalText(score, result), evalWords(score, result, you),
     score ? `Best line: ${lineToSan(fen, line, LINE_MOVES).join(' ')}` : 'The game is over.'];
 }

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { Chess } from 'chess.js';
 
 const game = (moves: string, result = '*') =>
   `[White "Ann"]\n[Black "Bob"]\n[Date "2024.01.02"]\n[Result "${result}"]\n\n${moves} ${result}\n`;
@@ -95,11 +96,6 @@ test('a move of your own starts a line', async ({ page }) => {
   expect(ng5).toBeLessThan(bc5);
   await expect(page.locator('.move-row').filter({ has: gameMove(page, 7) })).toHaveText('4d3');
   await expect(page.locator('.move-row').filter({ has: gameMove(page, 8) })).toHaveText('4…Bc5');
-  // The game's comment and marks do not belong to this position.
-  await expect(page.locator('.sticker')).toBeHidden();
-  await expect(page.locator('.engine-number')).toHaveText('…');
-  await expect(page.locator('.engine-words')).toHaveText('Thinking…');
-  await expect(page.locator('.engine-line')).toHaveText('');
 });
 
 test('a piece can be dragged', async ({ page }) => {
@@ -319,17 +315,6 @@ test('the game stays the same', async ({ page }) => {
   expect(await page.locator('.graph-now').getAttribute('d')).toBe(marked);   // where the line starts
 });
 
-test('the better move of the game is not drawn on the position of a line', async ({ page }) => {
-  await review(page, game('1. e4 e5 2. Ba6'), 3);
-  const arrow = page.locator('.cg-shapes line');
-  await page.keyboard.press('End');
-  await expect(arrow).toHaveCount(1);
-  await playAll(page, 'b7a6');
-  await expect(arrow).toHaveCount(0);
-  await backToGame(page).click();
-  await expect(arrow).toHaveCount(1);
-});
-
 test('a new line leaves the keyboard focus where it is in the move list', async ({ page }) => {
   await review(page, GAME, 8);
   await gameMove(page, 6).click();
@@ -444,4 +429,378 @@ test('on a touch screen a tap plays, and a swipe from an empty square scrolls', 
   expect(await swipeUp('d6')).toBeGreaterThan(50);             // empty, beside the pawn on d7
   expect(await swipeUp('d7')).toBe(0);                         // a piece is dragged, not the page
   await expectNg5Line(page);
+});
+
+// From here on: the engine and the coach on your own moves.
+
+const label = (page: Page, id: number) => expect(lineMove(page, id), `line move ${id} is judged`).toHaveAttribute('data-label', /./);
+const bar = (page: Page) => page.getByRole('img', { name: /^Evaluation:/ });
+const barHeight = (page: Page) => bar(page).locator('div').getAttribute('style');
+const coach = (page: Page, part: 'tag' | 'title' | 'text') => page.locator(`.coach-${part}`);
+const engineNumber = (page: Page) => page.locator('.engine-number');
+const arrows = (page: Page) => page.locator('.cg-shapes line');
+const ratingProgress = (page: Page) => page.getByText(/^Finding Growth moves…/);
+const STOPPED = 'The engine stopped, so your moves have no evaluation.';
+const NUMBER = /^[+−](\d+\.\d|M\d+)$/;
+
+interface Look { fen: string; number: string; line: string; arrow: string[] }
+
+/** What the screen says about the position on the board, read in one go. The arrow is its two squares, White at the bottom. */
+const look = (page: Page) => page.evaluate((): Look => {
+  const text = (selector: string) => document.querySelector(selector)!.textContent!;
+  const square = (x: string, y: string) => 'abcdefgh'[Math.round(Number(x) + 3.5)] + (Math.round(3.5 - Number(y)) + 1);
+  const at = (line: Element, name: string) => line.getAttribute(name)!;
+  return {
+    fen: document.querySelector<HTMLInputElement>('#review-fen')!.value, number: text('.engine-number'), line: text('.engine-line'),
+    arrow: [...document.querySelectorAll('.cg-shapes line')]
+      .map(l => square(at(l, 'x1'), at(l, 'y1')) + square(at(l, 'x2'), at(l, 'y2'))),
+  };
+});
+
+/** The first move of the best line, in UCI; throws when it is not legal in the position on the board. */
+const bestMove = ({ fen: position, line }: Look) => new Chess(position).move(line.replace('Best line: ', '').split(' ')[0]).lan;
+
+/** Reviews the game with its ratings, then opens it from the saved reviews: the engine has not started. */
+async function openSaved(page: Page, pgn: string, count: number) {
+  await review(page, pgn, count);
+  await expect(ratingProgress(page)).toBeVisible();
+  await expect(ratingProgress(page)).toBeHidden();
+  await page.reload();
+  await page.locator('.reviews li').first().getByRole('button', { name: 'Open' }).click();
+  await expect(page.locator('[data-ply]')).toHaveCount(count);
+  await expect(ratingProgress(page)).toBeHidden();
+}
+
+/** The engine does not start before the returned function is called. */
+async function holdEngine(page: Page) {
+  let release = () => {};
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/engine/*', async route => { await held; await route.continue(); });
+  return release;
+}
+
+/** Everything sent to the engine from now on, read with the returned function. */
+async function recordCommands(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { sent: string[] };
+    w.sent = [];
+    const post = Worker.prototype.postMessage as (...args: unknown[]) => void;
+    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+      if (typeof args[0] === 'string') w.sent.push(args[0]);
+      post.apply(this, args);
+    };
+  });
+  await page.reload();
+  return () => page.evaluate(() => (window as unknown as { sent: string[] }).sent);
+}
+
+test('the engine follows your move', async ({ page }) => {
+  await review(page, GAME, 8);
+  await gameMove(page, 6).click();
+  const ofGame = await bar(page).getAttribute('aria-label');
+  await playAll(page, 'f3g5');
+  await label(page, 1);
+  const shown = await look(page);
+  expect(shown.number).toMatch(NUMBER);
+  expect(shown.fen.split(' ')[1]).toBe('b');
+  bestMove(shown);
+  await expect(bar(page)).toHaveAttribute('aria-label', new RegExp(`^Evaluation: ${shown.number.replace('+', '\\+')}, `));
+  expect(await bar(page).getAttribute('aria-label')).not.toBe(ofGame);
+});
+
+test('the board and the page work while the engine thinks', async ({ page }) => {
+  await openSaved(page, game('1. e4 e5 2. Ba6'), 3);
+  const release = await holdEngine(page);
+  await page.keyboard.press('End');
+  await expect(arrows(page)).toHaveCount(1);
+  const height = await barHeight(page);
+  await playAll(page, 'b7a6');
+  // Nothing of the game is left, and nothing is claimed yet; the bar stays where it was.
+  await expect(engineNumber(page)).toHaveText('…');
+  await expect(page.locator('.engine-words')).toHaveText('Thinking…');
+  await expect(page.locator('.engine-line')).toHaveText('');
+  await expect(bar(page)).toHaveAttribute('aria-label', 'Evaluation: thinking…');
+  expect(await barHeight(page)).toBe(height);
+  await expect(page.locator('.sticker')).toBeHidden();
+  await expect(arrows(page)).toHaveCount(0);
+  await expect(page.locator('.better')).toBeHidden();
+  await expect(coach(page, 'tag')).toHaveText('2… bxa6');
+  await expect(coach(page, 'title')).toHaveText('Looking at your move');
+  await expect(coach(page, 'text')).toHaveText('');
+
+  // The engine answers while a piece is in the hand.
+  const [from, to] = [await pointOf(page, 'g1'), await pointOf(page, 'f3')];
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x, from.y - 40, { steps: 4 });
+  await expect(page.locator('cg-board piece.dragging')).toHaveCount(1);
+  release();
+  await label(page, 1);
+  await expect(page.locator('cg-board piece.dragging')).toHaveCount(1);
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+  await page.mouse.up();
+  await expect(lineMoves(page)).toHaveCount(2);
+  await label(page, 2);
+});
+
+test('an open promotion and a pressed move survive the answer of the engine', async ({ page }) => {
+  await openSaved(page, PROMOTION, 8);
+  const release = await holdEngine(page);
+  await gameMove(page, 8).click();
+  await playAll(page, 'g1f3 g8f6');
+  await play(page, 'a7', 'b8');
+  await expect(promotion(page)).toBeVisible();
+  release();
+  await label(page, 2);
+  await expect(promotion(page)).toBeVisible();
+  await button(page, 'Queen').click();
+  await expect(lineMoves(page)).toHaveCount(3);
+  await label(page, 3);
+
+  await play(page, 'h7', 'h6');                                // the button is pressed before the mark and let go after it
+  await lineMove(page, 1).scrollIntoViewIfNeeded();
+  const move = (await lineMove(page, 1).boundingBox())!;
+  await page.mouse.move(move.x + 12, move.y + move.height / 2);
+  await page.mouse.down();
+  await label(page, 4);
+  await page.mouse.up();
+  await expect(lineMove(page, 1)).toHaveAttribute('aria-current', 'step');
+});
+
+test('your move gets its mark and a comment', async ({ page }) => {
+  await review(page, game('1. e4 e5 2. Qh5 Nc6'), 4);
+  await page.keyboard.press('End');
+  await playAll(page, 'h5f7');
+  await expect(lineMove(page, 1)).toHaveAttribute('data-label', 'Blunder');
+  await expect(lineMove(page, 1)).toHaveText('3. Qxf7+??');
+  await expect(page.locator('.sticker')).toBeVisible();
+  await expect(page.locator('.sticker')).toHaveText('??');
+  await expect(coach(page, 'tag')).toHaveText('3. Qxf7+: blunder');
+  await expect(coach(page, 'text')).toContainText('Kxf7');
+  await expect(page.locator('.better-label')).toBeVisible();
+  await expect(button(page, 'Hide arrow')).toBeHidden();
+  await expect(button(page, 'Show on board')).toBeHidden();
+  await playAll(page, 'e8f7');
+  await label(page, 2);
+  await lineMove(page, 1).click();                             // known already: no waiting text
+  await expect(coach(page, 'tag')).toHaveText('3. Qxf7+: blunder');
+  await expect(page.locator('.sticker')).toHaveText('??');
+});
+
+test('the arrow shows the best next move in a line', async ({ page }) => {
+  await review(page, game('1. e4 e5 2. Ba6'), 3);
+  await page.keyboard.press('End');
+  await expect(arrows(page)).toHaveCount(1);
+  const ofGame = (await look(page)).arrow;
+  await playAll(page, 'g8f6');
+  await label(page, 1);
+  const shown = await look(page);
+  // The board draws an arrow a frame after it is set.
+  await expect.poll(async () => (await look(page)).arrow).toEqual([bestMove(shown).slice(0, 4)]);
+  expect([bestMove(shown).slice(0, 4)]).not.toEqual(ofGame);
+  await backToGame(page).click();
+  await expect.poll(async () => (await look(page)).arrow).toEqual(ofGame);
+});
+
+test('quick moves all get their marks', async ({ page }) => {
+  await review(page, GAME, 8);
+  await gameMove(page, 6).click();
+  // Everything the engine card says, with the position it says it about.
+  await page.evaluate(() => {
+    const w = window as unknown as { seen: { fen: string; line: string }[] };
+    w.seen = [];
+    const line = document.querySelector('.engine-line')!;
+    new MutationObserver(() => w.seen.push({
+      fen: document.querySelector<HTMLInputElement>('#review-fen')!.value, line: line.textContent!,
+    })).observe(line, { childList: true, characterData: true, subtree: true });
+  });
+  for (const move of ['f3g5', 'd7d5', 'e4d5', 'c6a5']) await play(page, move.slice(0, 2), move.slice(2, 4));
+  await expect(lineMoves(page)).toHaveText([/^4\. Ng5/, /^d5/, /^5\. exd5/, /^Na5/]);
+  await expect(lineMove(page, 4)).toHaveAttribute('aria-current', 'step');
+  for (const id of [4, 3, 2, 1]) await label(page, id);
+  const shown = await look(page);
+  expect(shown.number).toMatch(NUMBER);
+  expect(shown.fen).toContain('r1bqkb1r/ppp2ppp/5n2/n2Pp1N1/2B5/8/PPPP1PPP/RNBQK2R w');
+  const seen = await page.evaluate(() => (window as unknown as { seen: { fen: string; line: string }[] }).seen);
+  const claims = seen.filter(({ line }) => line !== '');
+  expect(claims.length).toBeGreaterThan(0);
+  for (const claim of claims) bestMove({ ...claim, number: '', arrow: [] });     // legal in the position shown
+});
+
+test('every kind of line gets its marks', async ({ page }) => {
+  await review(page, PROMOTION, 8);
+  await playAll(page, 'e2e4 a7a6 e4e5 d7d5 e5d6');             // from the start, with en passant
+  await gameMove(page, 8).click();
+  await playAll(page, 'g1f3 g8f6 g2g3 g7g6 f1g2 f8g7 e1g1');   // after the last move, with castling
+  await play(page, 'e8', 'g8');
+  await play(page, 'a7', 'b8');
+  await button(page, 'Queen').click();
+  await expect(lineMoves(page)).toHaveCount(14);
+  await expect(lineMove(page, 14)).toContainText('axb8=Q');
+  for (let id = 1; id <= 14; id++) await label(page, id);
+  await expect(coach(page, 'tag')).toHaveText(/^9\. axb8=Q: /);
+});
+
+test('checkmate in a line needs no engine', async ({ page }) => {
+  await openSaved(page, GAME, 8);
+  const release = await holdEngine(page);
+  await playAll(page, 'f2f3 e7e5 g2g4 d8h4');
+  await expect(page.locator('.engine-words')).toHaveText('Black won');
+  await expect(page.locator('.engine-line')).toHaveText('The game is over.');
+  await expect(bar(page)).toHaveAttribute('aria-label', /Black won/);
+  release();
+  await label(page, 4);
+  await expect(coach(page, 'tag')).toHaveText(/^2… Qh4#: /);
+  await expect(coach(page, 'text')).toHaveText('This is checkmate.');
+  await expect(arrows(page)).toHaveCount(0);
+});
+
+test('ratings that arrive in a line leave it alone', async ({ page }) => {
+  await button(page, 'Set').click();                           // Growth badges need a rating
+  await page.getByLabel('Rating (Lichess blitz)', { exact: true }).fill('400');
+  await button(page, 'Save').click();
+  await review(page, game('1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#', '1-0'), 7);
+  await page.getByRole('region', { name: 'Coach' }).getByRole('button', { name: 'Bob', exact: true }).click();
+  await gameMove(page, 5).click();
+  await expect(ratingProgress(page)).toBeVisible();
+  await playAll(page, 'd7d5');
+  await label(page, 1);
+  await expect(ratingProgress(page)).toBeVisible();            // still to come
+  const now = async () => ({ ...await look(page), said: await page.locator('.coach-speech').innerText() });
+  const before = await now();
+  expect(before.said).toContain('3… d5: ');
+  await expect(ratingProgress(page)).toBeHidden();
+  await expect(page.locator('[data-ply] .badge').first()).toBeVisible();
+  expect(await now()).toEqual(before);
+  await expect(lineMove(page, 1)).toHaveAttribute('aria-current', 'step');
+  await backToGame(page).click();
+  await expect(page.locator('[data-ply] .badge').first()).toBeVisible();
+});
+
+test('the ratings wait for your moves, and then go on', async ({ page }) => {
+  const sent = await recordCommands(page);
+  await review(page, GAME, 8);
+  await gameMove(page, 6).click();
+  await expect(ratingProgress(page)).toBeVisible();
+  await playAll(page, 'f3g5 d7d5 e4d5 c6a5');
+  const asked = (await sent()).length;
+  for (const id of [1, 2, 3, 4]) await label(page, id);
+  const searches = (await sent()).slice(asked).filter(c => c.startsWith('go '));
+  // At most the one that was running or next in line when the moves were played.
+  expect(searches.filter(c => c.includes('searchmoves')).length).toBeLessThanOrEqual(1);
+  await expect(ratingProgress(page)).toBeHidden();
+});
+
+test('the Engine switch hides the evaluation and the arrow in a line', async ({ page }) => {
+  await review(page, GAME, 8);
+  await gameMove(page, 6).click();
+  await playAll(page, 'f3g5');
+  await label(page, 1);
+  await expect(arrows(page)).toHaveCount(1);
+  const engine = page.getByRole('switch', { name: 'Engine' });
+  await engine.click();
+  await expect(engineNumber(page)).toHaveText('Off');
+  await expect(bar(page)).toHaveAttribute('aria-label', 'Evaluation: off');
+  await expect(arrows(page)).toHaveCount(0);
+  await playAll(page, 'd7d5');
+  await label(page, 2);                                        // the marks and the coach go on
+  await expect(engineNumber(page)).toHaveText('Off');
+  await expect(arrows(page)).toHaveCount(0);
+  await engine.click();
+  await expect(engineNumber(page)).toHaveText(NUMBER);
+  await expect(arrows(page)).toHaveCount(1);
+});
+
+test('an engine that fails leaves the board playable', async ({ page }) => {
+  await openSaved(page, GAME, 8);
+  await page.route('**/engine/*', route => route.abort());
+  await gameMove(page, 6).click();
+  await playAll(page, 'f3g5');
+  await expect(page.getByText(STOPPED)).toBeVisible();
+  await expect(engineNumber(page)).toHaveText('–');
+  await expect(page.locator('.engine-words')).toHaveText('No evaluation');
+  await expect(bar(page)).toHaveAttribute('aria-label', 'Evaluation: none');
+  await expect(coach(page, 'tag')).toHaveText('4. Ng5');
+  await expect(coach(page, 'title')).toHaveText('No evaluation for this move');
+  await playAll(page, 'd7d5');
+  await expect(page.getByText(STOPPED)).toBeVisible();
+  await backToGame(page).click();                              // the game keeps its own
+  await expect(engineNumber(page)).toHaveText(NUMBER);
+
+  await page.unroute('**/engine/*');
+  await lineMove(page, 2).click();
+  await playAll(page, 'e4d5');                                 // the next move tries again
+  for (const id of [1, 2, 3]) await label(page, id);
+  await expect(page.getByText(STOPPED)).toBeHidden();
+  await expect(engineNumber(page)).toHaveText(NUMBER);
+});
+
+test('leaving the review during the analysis of a line', async ({ page }) => {
+  const sent = await recordCommands(page);
+  await review(page, game('1. d4 d5'), 2);
+  await expect(ratingProgress(page)).toBeVisible();
+  await expect(ratingProgress(page)).toBeHidden();
+  await button(page, 'New game').click();
+  await review(page, GAME, 8);
+  await expect(ratingProgress(page)).toBeVisible();
+  await expect(ratingProgress(page)).toBeHidden();
+  await playAll(page, 'b2b4 g8h6 b4b5 h6g4');
+  await button(page, 'New game').click();
+  const searches = async () => (await sent()).filter(c => c.startsWith('go ')).length;
+  await page.locator('.reviews li', { hasText: 'Ann vs Bob' }).last().getByRole('button', { name: 'Open' }).click();
+  await expect(page.locator('[data-ply]')).toHaveCount(2);
+  await expect(arrows(page)).toHaveCount(0);                   // the line's arrow goes with the next frame
+  const asked = await searches();
+  const before = { ...await look(page), said: await page.locator('.coach-speech').innerText() };
+  await page.waitForTimeout(4000);                             // longer than the four searches would take
+  expect(await searches()).toBe(asked);
+  expect({ ...await look(page), said: await page.locator('.coach-speech').innerText() }).toEqual(before);
+  await expect(lineMoves(page)).toHaveCount(0);
+  // The same first position in another review: it is analyzed as usual.
+  await playAll(page, 'b2b4');
+  await label(page, 1);
+  await expect(coach(page, 'tag')).toHaveText(/^1\. b4: /);
+});
+
+test('the coach speaks once per own move', async ({ page }) => {
+  await openSaved(page, GAME, 8);
+  const release = await holdEngine(page);
+  await gameMove(page, 6).click();
+  await page.evaluate(() => {
+    const w = window as unknown as { said: [string, string][] };
+    w.said = [];
+    new MutationObserver(records => w.said.push(...records
+      .filter(r => r.type === 'characterData' || r.addedNodes.length > 0)
+      .map((r): [string, string] => {
+        const node = r.target instanceof Element ? r.target : r.target.parentElement!;
+        return [node.className, node.textContent ?? ''];
+      })))
+      .observe(document.querySelector('.coach-speech')!, { childList: true, characterData: true, subtree: true });
+  });
+  const said = () => page.evaluate(() => (window as unknown as { said: [string, string][] }).said.splice(0));
+  await playAll(page, 'f3g5');
+  expect(await said()).toEqual([['coach-tag', '4. Ng5'], ['coach-title', 'Looking at your move']]);
+  release();
+  await label(page, 1);
+  expect((await said()).map(([node]) => node)).toEqual(['coach-tag', 'coach-title', 'coach-text']);
+  await page.getByRole('switch', { name: 'Engine' }).click();
+  expect(await said()).toEqual([]);
+});
+
+test('the mistakes list and the side go on from a line', async ({ page }) => {
+  await review(page, game('1. e4 e5 2. Ba6 bxa6 3. Nf3 Qg5 4. Nc3 Qxg2'), 8);
+  const answer = (name: string) => page.getByRole('region', { name: 'Coach' }).getByRole('button', { name, exact: true }).click();
+  await playAll(page, 'g2g4');                                 // a line from the start, where the side can be changed
+  await label(page, 1);
+  const comment = await coach(page, 'tag').textContent();
+  await button(page, 'Change side').click();
+  await expect(coach(page, 'title')).toHaveText('Which side were you?');
+  await answer('Ann');
+  await expect(coach(page, 'tag')).toHaveText(comment!);
+  await expect(page.locator('.player-name').last()).toHaveText('Ann (You)');
+
+  await gameMove(page, 4).click();
+  await playAll(page, 'b1c3');
+  await button(page, 'Jump to next mistake').click();
+  await expect(current(page)).toHaveAttribute('data-ply', '7');       // 4. Nc3, not 2. Ba6 again
 });

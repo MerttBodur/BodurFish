@@ -10,21 +10,23 @@ import { keepVisible, markTags } from './moveList';
 
 export interface CoachHandlers {
   onPick(ply: number): void;
-  /** The better move (UCI) to draw on the board, or null for no arrow. */
+  /** The better move (UCI) of the game to draw on the board, or null for no arrow. Not called in a line. */
   onArrow(uci: string | null): void;
   onSide(you: Color | null): void;
 }
 
 export interface CoachColumn {
   readonly element: HTMLElement;
-  /** Writes every comment and the mistakes list again; `refresh` or `select` then shows them. */
+  /** Writes every comment of the game and the mistakes list again; `refresh` or `select` then shows them. */
   setGame(review: GameReview, you: Color | null | undefined, badges: readonly (Badge | null)[],
     explanations: readonly Explanation[]): void;
   /**
-   * Shows the comment on a move, with its arrow turned on. `isOnBoard` is false while the board shows a
-   * line that starts at the move: the arrow would be wrong there.
+   * Goes to a move of the game and shows its comment, with its arrow turned on. `isOnBoard` is false while the
+   * board shows a line that starts at the move: call `showLine` then, for nothing is said about the game.
    */
   select(ply: number, isOnBoard: boolean): void;
+  /** Shows the comment on a move of a line, and its better move as text once it is judged, until the next `select`. */
+  showLine(comment: Coach, move: ReviewedMove | null): void;
   /** Shows the current comment again, leaving the arrow and an open side question as they are. */
   refresh(): void;
 }
@@ -117,12 +119,13 @@ function createBetter(onArrow: (uci: string | null) => void) {
   }
   return {
     element,
-    show(move: ReviewedMove | undefined, isOnBoard: boolean) {
+    /** In a line the better move is text only: the board shows the position after it. */
+    show(move: ReviewedMove | undefined, isInLine: boolean) {
       better = betterMove(move);
       element.hidden = better === null;
       san.textContent = move?.bestSan ?? '';
-      toggle.hidden = !isOnBoard;
-      draw(isOnBoard);
+      toggle.hidden = isInLine;
+      if (!isInLine) draw(true);
     },
   };
 }
@@ -143,6 +146,10 @@ function createMistakes(onPick: (ply: number) => void) {
   return {
     element: list,
     plies: () => plies,
+    jumpFrom(ply: number) {
+      const next = nextMistake(plies, ply);
+      if (next !== null) onPick(next);
+    },
     setGame(review: GameReview, you: Color | null | undefined) {
       if (shown?.review === review && shown.you === you) return;    // new badges must not take the focus from a row
       shown = { review, you };
@@ -191,22 +198,20 @@ function createPages(summary: HTMLElement, mistakes: HTMLElement, onOpen: () => 
 export function createCoachColumn({ onPick, onArrow, onSide }: CoachHandlers, summary: HTMLElement): CoachColumn {
   let game: { review: GameReview; you: Color | null | undefined; comments: readonly Coach[] } | null = null;
   let ply = 0;
+  let line: Coach | null = null;        // the comment on a line's move, in place of the game's
   let isAskingAgain = false;
 
   const speech = createSpeech();
   const better = createBetter(onArrow);
   const mistakes = createMistakes(onPick);
   const pages = createPages(summary, mistakes.element, () => mistakes.select(ply));
-  const jump = button('jump', 'Jump to next mistake', () => {
-    const next = nextMistake(mistakes.plies(), ply);
-    if (next !== null) onPick(next);
-  });
+  const jump = button('jump', 'Jump to next mistake', () => mistakes.jumpFrom(ply));
   const side = createSideChoice(you => { isAskingAgain = false; onSide(you); }, () => { isAskingAgain = true; refresh(); });
 
   function refresh() {
     if (!game) return;
-    const isAsking = ply === 0 && (game.you === undefined || isAskingAgain);
-    speech.say(isAsking ? SIDE_QUESTION : game.comments[ply - 1] ?? startCoach(game.review, game.you ?? null));
+    const isAsking = ply === 0 && (isAskingAgain || (game.you === undefined && !line));
+    speech.say(isAsking ? SIDE_QUESTION : line ?? game.comments[ply - 1] ?? startCoach(game.review, game.you ?? null));
     side.show(ply === 0, isAsking);
     jump.hidden = mistakes.plies().length === 0;
     mistakes.select(ply);
@@ -224,8 +229,15 @@ export function createCoachColumn({ onPick, onArrow, onSide }: CoachHandlers, su
     },
     select(next, isOnBoard) {
       ply = next;
+      line = null;
       isAskingAgain = false;
-      better.show(game?.review.moves[ply - 1], isOnBoard);
+      if (!isOnBoard) return;
+      better.show(game?.review.moves[ply - 1], false);
+      refresh();
+    },
+    showLine(comment, move) {
+      line = comment;
+      better.show(move ?? undefined, true);
       refresh();
     },
     refresh,

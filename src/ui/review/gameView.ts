@@ -2,11 +2,13 @@
 import type { Square } from 'chess.js';
 import type { Key } from 'chessground/types';
 import { badgeFor, type Badge } from '../../core/badges';
-import { explainGame, type Explanation } from '../../core/explain';
-import { resultAt } from '../../core/lineReview';
+import { coachMoveAt, type Coach } from '../../core/coach';
+import { explainAt, explainGame, type Explanation } from '../../core/explain';
+import { lineReview, resultAt } from '../../core/lineReview';
 import { fenAt, legalMoves, playAt, stepFrom, type Lines, type Place, type Step } from '../../core/lines';
 import { expectedPoints } from '../../core/score';
-import type { Color, GameReview, Label, ParsedMove, Score, TurnRating } from '../../core/types';
+import type { Color, GameReview, Label, ParsedMove, ReviewedMove, Score, TurnRating } from '../../core/types';
+import type { LineAnalyst } from '../../engine/lineAnalyst';
 import { el } from '../loadScreen';
 import { createBoard, type BoardHandlers, type BoardView, type PlayerInfo } from './board';
 import { createCoachColumn, type CoachHandlers } from './coachCard';
@@ -14,6 +16,7 @@ import { createControls } from './controls';
 import { createEngineCard, type EvalView } from './engineCard';
 import { evalText, evalWords, notation, scoreAt, whitePercent } from './format';
 import { createGraph } from './graph';
+import { createLineEngine, scoreOf, type Known, type LineEngine } from './lineEngine';
 import { createMoveList, type MoveListHandlers } from './moveList';
 import { createMoveSummary } from './moveSummary';
 import { playSound, soundFor, soundOf, type Sound } from './sounds';
@@ -27,8 +30,12 @@ interface Shown {
   readonly place: Place;
   /** The player's own, beside the game. */
   readonly lines: Lines;
+  /** What the engine found out about the lines. */
+  readonly known: Known;
   /** One per move, found once per review: the slow part of the comments. */
   readonly explanations: readonly Explanation[];
+  /** The line under the move list; null hides it. */
+  readonly status: string | null;
 }
 
 export interface GameView {
@@ -39,6 +46,8 @@ export interface GameView {
   /** A quiet line under the move list; null hides it. */
   setStatus(text: string | null): void;
   step(step: Step): void;
+  /** Ends the analysis of the player's own lines. */
+  stop(): void;
 }
 
 const RESULT_PERCENT: Record<string, number> = { '1-0': 100, '0-1': 0 };
@@ -48,12 +57,14 @@ const barPercent = (s: Score | null, result: string) =>
 const movesText = (r: GameReview) =>
   [...r.moves.map(m => (m.color === 'w' ? `${Math.ceil(m.ply / 2)}. ${m.san}` : m.san)), r.game.result].join(' ');
 
+const ENGINE_STOPPED = 'The engine stopped, so your moves have no evaluation.';
+
 const START: Place = { ply: 0, line: null };
 const isSamePlace = (a: Place, b: Place) => a.ply === b.ply && a.line === b.line;
 
-// Line moves have no label.
-const moveAt = ({ review, lines }: Shown, { ply, line }: Place): (ParsedMove & { label?: Label }) | undefined =>
-  (line === null ? review.moves[ply - 1] : lines.find(l => l.id === line)?.move);
+// A line move has no label until it is judged.
+const moveAt = ({ review, lines, known }: Shown, { ply, line }: Place): (ParsedMove & { label?: Label }) | undefined =>
+  (line === null ? review.moves[ply - 1] : known.judged.get(line) ?? lines.find(l => l.id === line)?.move);
 
 // The sound for going to another place: the move arrived at, or a plain move when going back.
 function soundTo(shown: Shown, to: Place): Sound | null {
@@ -88,6 +99,11 @@ function showPlayers(board: BoardView, { review, you }: Shown) {
   else board.setPlayers(white, black);
 }
 
+function showSticker(board: BoardView, shown: Shown) {
+  const move = moveAt(shown, shown.place);
+  board.setSticker(move ? move.uci.slice(2, 4) as Square : null, move?.label ?? null);
+}
+
 function showPosition(board: BoardView, shown: Shown) {
   const move = moveAt(shown, shown.place);
   const fen = fenAt(shown.review.game, shown.lines, shown.place);
@@ -95,7 +111,7 @@ function showPosition(board: BoardView, shown: Shown) {
   board.show(fen, move ? [move.uci.slice(0, 2) as Key, move.uci.slice(2, 4) as Key] : undefined,
     move && /[+#]$/.test(move.san) ? turn : false);
   board.setMovable(legalMoves(fen), turn);
-  board.setSticker(move ? move.uci.slice(2, 4) as Square : null, move?.label ?? null);
+  showSticker(board, shown);
   board.element.setAttribute('aria-label', move ? `Board after ${notation(move)}` : 'Board at the starting position');
 }
 
@@ -142,25 +158,61 @@ function createParts(handlers: PartHandlers) {
 }
 type Parts = ReturnType<typeof createParts>;
 
-function evalView({ review, lines, place, you = null }: Shown): EvalView {
-  const { game, moves } = review;
-  const fen = fenAt(game, lines, place);
-  if (place.line !== null) {
-    const result = resultAt(fen);
-    return { fen, score: null, line: [], result, you, isWaiting: result === '*' };
-  }
-  const line = place.ply === 0 ? moves[0].bestLine : moves[place.ply - 1].lineAfter;
-  return { fen, score: scoreAt(review, place.ply), line, result: game.result, you, isWaiting: false };
+function lineEvalView(fen: string, known: Known, you: Color | null): EvalView {
+  const result = resultAt(fen);
+  const scored = result === '*' ? scoreOf(known, fen) : null;
+  const view = { fen, score: scored?.whiteScore ?? null, line: scored?.lines[0].pv ?? [], result, you };
+  if (scored || result !== '*') return view;
+  return { ...view, missing: known.hasFailed ? 'failed' : 'waiting' };
 }
 
-// The engine card and the evaluation bar; both hide the evaluation while the switch is off.
+function evalView({ review, lines, place, known, you = null }: Shown): EvalView {
+  const { game, moves } = review;
+  const fen = fenAt(game, lines, place);
+  if (place.line !== null) return lineEvalView(fen, known, you);
+  const line = place.ply === 0 ? moves[0].bestLine : moves[place.ply - 1].lineAfter;
+  return { fen, score: scoreAt(review, place.ply), line, result: game.result, you };
+}
+
+function showBar(board: BoardView, isOn: boolean, { score, result, you, missing }: EvalView) {
+  if (!isOn) return board.setEval(50, 'Evaluation: off');
+  // It stays where it was until the first number arrives: going to the middle on every move would flicker.
+  if (missing === 'waiting') return board.setEval(null, 'Evaluation: thinking…');
+  if (missing === 'failed') return board.setEval(50, 'Evaluation: none');
+  board.setEval(barPercent(score, result), `Evaluation: ${evalText(score, result)}, ${evalWords(score, result, you)}`);
+}
+
+// The engine card, the evaluation bar and, in a line, the arrow of the best next move. The switch hides
+// all three; the arrow of a game move is the coach's, and stays.
 function showEval({ engine, board }: Parts, shown: Shown) {
   const view = evalView(shown);
   engine.show(view);
-  if (!engine.isOn()) return board.setEval(50, 'Evaluation: off');
-  if (view.isWaiting) return board.setEval(50, 'Evaluation: thinking…');
-  const { score, result, you } = view;
-  board.setEval(barPercent(score, result), `Evaluation: ${evalText(score, result)}, ${evalWords(score, result, you)}`);
+  showBar(board, engine.isOn(), view);
+  if (shown.place.line !== null) board.setArrow(engine.isOn() ? view.line[0] ?? null : null);
+}
+
+function showStatus({ status }: Parts, shown: Shown): Shown {
+  const text = shown.known.hasFailed ? ENGINE_STOPPED : shown.status;
+  status.textContent = text ?? '';
+  status.hidden = text === null;
+  return shown;
+}
+
+/** The comment on the line move on the board, and the move itself once it is judged. */
+function lineComment({ review, lines, known, you }: Shown, id: number): { comment: Coach; move: ReviewedMove | null } {
+  const own = lineReview(review, lines, known.judged, id);
+  if (!own) {
+    const title = known.hasFailed ? 'No evaluation for this move' : 'Looking at your move';
+    return { comment: { tag: notation(lines.find(l => l.id === id)!.move), title, text: '' }, move: null };
+  }
+  const last = own.moves.length - 1;
+  return { comment: coachMoveAt(own, last, explainAt(own, last), you ?? null), move: own.moves[last] };
+}
+
+function showLineComment({ coach }: Parts, shown: Shown) {
+  if (shown.place.line === null) return;
+  const { comment, move } = lineComment(shown, shown.place.line);
+  coach.showLine(comment, move);
 }
 
 // Everything that depends on the player: their side, their rating and the move ratings.
@@ -180,11 +232,29 @@ function showMove(parts: Parts, shown: Shown) {
   showPosition(parts.board, shown);
   parts.position.fen.value = fenAt(review.game, lines, place);
   parts.coach.select(place.ply, place.line === null);
+  showLineComment(parts, shown);
   showEval(parts, shown);
   parts.moveList.select(place);
   parts.back.hidden = place.line === null;
   parts.graph.show(review, place.ply, you ?? null);
   parts.controls.update(isSamePlace(place, START), isSamePlace(place, stepFrom(review.game, lines, place, 'next')));
+  showStatus(parts, shown);
+}
+
+// News from the engine, with the position left as it is: the player may be holding a piece.
+function showKnown(parts: Parts, old: Shown, known: Known): Shown {
+  const shown = { ...old, known };
+  const hasNewMarks = known.judged !== old.known.judged;
+  showEval(parts, shown);
+  if (hasNewMarks) {
+    parts.moveList.setLines(shown.lines, known.judged);
+    showSticker(parts.board, shown);
+  }
+  if (hasNewMarks || known.hasFailed !== old.known.hasFailed) {
+    showLineComment(parts, shown);
+    showStatus(parts, shown);
+  }
+  return shown;
 }
 
 function showReview(parts: Parts, shown: Shown) {
@@ -206,27 +276,34 @@ function goTo(parts: Parts, shown: Shown, place: Place): Shown {
 }
 
 /** Plays a move of the player's own on the board. */
-function playOn(parts: Parts, shown: Shown, uci: string): Shown {
+function playOn(parts: Parts, lineEngine: LineEngine, shown: Shown, uci: string): Shown {
   const played = playAt(shown.review.game, shown.lines, shown.place, uci);
   if (!played) {
     showPosition(parts.board, shown);     // the board has moved the piece already: put it back
     return shown;
   }
-  if (played.lines !== shown.lines) parts.moveList.setLines(played.lines, new Map());
-  return goTo(parts, { ...shown, lines: played.lines }, played.place);
+  const { lines, place } = played;
+  const known = lineEngine.follow(shown.review, lines, place, place.line !== null);
+  if (lines !== shown.lines) parts.moveList.setLines(lines, known.judged);
+  return goTo(parts, { ...shown, lines, known }, place);
 }
 
 /** `onSide` must answer with `setPlayerRating`: the rating to use depends on the side, and that shows both. */
-export function createGameView(onSide: (you: Color | null) => void): GameView {
+export function createGameView(onSide: (you: Color | null) => void, analyst: LineAnalyst): GameView {
   let shown: Shown | null = null;
   const change = (next: (now: Shown) => Shown) => { if (shown) shown = next(shown); };
-  const select = (place: Place) => change(now => goTo(parts, now, place));
-  const step = (to: Step) => change(now => goTo(parts, now, stepFrom(now.review.game, now.lines, now.place, to)));
+  const lineEngine = createLineEngine(analyst, known => change(now => showKnown(parts, now, known)));
+  const go = (toPlace: (now: Shown) => Place) => change(now => {
+    const place = toPlace(now);
+    return goTo(parts, { ...now, known: lineEngine.follow(now.review, now.lines, place, false) }, place);
+  });
+  const select = (place: Place) => go(() => place);
+  const step = (to: Step) => go(now => stepFrom(now.review.game, now.lines, now.place, to));
   const parts = createParts({
     onPick: ply => select({ ply, line: null }),
     onPickLine: select,
-    onBack: () => change(now => goTo(parts, now, { ...now.place, line: null })),
-    onMove: uci => change(now => playOn(parts, now, uci)),
+    onBack: () => go(now => ({ ...now.place, line: null })),
+    onMove: uci => change(now => playOn(parts, lineEngine, now, uci)),
     onStep: step,
     onSide(you) {
       change(now => ({ ...now, you }));
@@ -239,7 +316,8 @@ export function createGameView(onSide: (you: Color | null) => void): GameView {
   const update = (news: Partial<Shown>) => change(now => {
     const next = { ...now, ...news };
     showPlayer(parts, next);
-    parts.coach.refresh();
+    if (next.place.line === null) parts.coach.refresh();
+    else showLineComment(parts, next);      // it names the sides
     return next;
   });
 
@@ -247,15 +325,13 @@ export function createGameView(onSide: (you: Color | null) => void): GameView {
     element: parts.element,
     show(review, playerRating) {
       shown = { review, you: review.you, ratings: review.ratings ?? null, playerRating, place: START, lines: [],
-        explanations: explainGame(review) };
+        known: lineEngine.reset(), explanations: explainGame(review), status: null };
       showReview(parts, shown);
     },
     setRatings: ratings => update({ ratings }),
     setPlayerRating: playerRating => update({ playerRating }),
-    setStatus(text) {
-      parts.status.textContent = text ?? '';
-      parts.status.hidden = text === null;
-    },
+    setStatus: status => change(now => showStatus(parts, { ...now, status })),
     step,
+    stop: lineEngine.stop,
   };
 }

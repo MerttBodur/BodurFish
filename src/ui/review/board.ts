@@ -29,8 +29,8 @@ export interface BoardView {
   setMovable(moves: Map<Square, Square[]>, color: Color): void;
   setArrow(uci: string | null): void;
   setSticker(square: Square | null, label: Label | null): void;
-  /** `label` is the bar's accessible name, such as "Evaluation: +1.3, White is better". */
-  setEval(percentWhite: number, label: string): void;
+  /** Null leaves the bar where it is. `label` is its accessible name, such as "Evaluation: +1.3, White is better". */
+  setEval(percentWhite: number | null, label: string): void;
   setPlayers(top: PlayerInfo, bottom: PlayerInfo): void;
   /** Puts that side at the bottom. */
   setOrientation(color: Color): void;
@@ -72,8 +72,8 @@ function createEvalBar() {
   bar.setAttribute('role', 'img');
   return {
     bar,
-    set(percentWhite: number, label: string) {
-      white.style.height = `${Math.max(0, Math.min(100, percentWhite)).toFixed(1)}%`;
+    set(percentWhite: number | null, label: string) {
+      if (percentWhite !== null) white.style.height = `${Math.max(0, Math.min(100, percentWhite)).toFixed(1)}%`;
       bar.setAttribute('aria-label', label);
     },
     turn: (orientation: Color) => bar.classList.toggle('flipped', orientation === 'black'),

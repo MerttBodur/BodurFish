@@ -12,7 +12,10 @@ export interface MoveList {
   render(moves: readonly ReviewedMove[]): void;
   /** One entry per move; null for a move without a badge. */
   setBadges(badges: readonly (Badge | null)[]): void;
-  /** The player's own lines; `judged` has the marks known so far, by line move id. */
+  /**
+   * The player's own lines; `judged` has the marks known so far, by line move id. The same `lines` with new
+   * marks leave the rows alone, so a button that is being pressed still gets its click.
+   */
   setLines(lines: Lines, judged: ReadonlyMap<number, ReviewedMove>): void;
   select(place: Place): void;
 }
@@ -81,26 +84,34 @@ function createLineButtons(onPickLine: (place: Place) => void) {
   function buttonOf({ id, from }: LineMove): HTMLButtonElement {
     const known = buttons.get(id);
     if (known) return known;
-    const button = el('button', { type: 'button', className: 'move line-move' });
+    const button = el('button', { type: 'button', className: 'move line-move' }, el('span', { className: 'san' }));
     button.dataset.line = String(id);
     button.addEventListener('click', () => onPickLine({ ply: from, line: id }));
     buttons.set(id, button);
     return button;
   }
-  function fill(line: LineMove, isFirst: boolean, judged: ReviewedMove | undefined): HTMLButtonElement {
+  function named(line: LineMove, isFirst: boolean): HTMLButtonElement {
     const { move } = line;
     const button = buttonOf(line);
-    button.replaceChildren(el('span', { className: 'san' }, isFirst || move.color === 'w' ? notation(move) : move.san),
-      ...(judged ? markTags(judged.label) : []));
-    if (judged) button.dataset.label = judged.label;
+    button.firstElementChild!.textContent = isFirst || move.color === 'w' ? notation(move) : move.san;
     return button;
+  }
+  function mark(button: HTMLButtonElement, label: Label | undefined) {
+    if (button.dataset.label === label) return;
+    button.querySelector('.mark')?.remove();
+    if (label) {
+      button.append(...markTags(label));
+      button.dataset.label = label;
+    } else {
+      delete button.dataset.label;
+    }
   }
   return {
     get: (id: number) => buttons.get(id),
     clear: () => buttons.clear(),
-    block({ depth, ids }: LineBlock, lines: Lines, judged: ReadonlyMap<number, ReviewedMove>): HTMLElement {
-      const block = el('div', { className: 'line' },
-        ...ids.map((id, i) => fill(lines.find(l => l.id === id)!, i === 0, judged.get(id))));
+    setMarks: (judged: ReadonlyMap<number, ReviewedMove>) => buttons.forEach((button, id) => mark(button, judged.get(id)?.label)),
+    block({ depth, ids }: LineBlock, lines: Lines): HTMLElement {
+      const block = el('div', { className: 'line' }, ...ids.map((id, i) => named(lines.find(l => l.id === id)!, i === 0)));
       block.style.setProperty('--depth', String(depth));
       return block;
     },
@@ -113,6 +124,7 @@ export function createMoveList({ onPick, onPickLine }: MoveListHandlers): MoveLi
   let buttons: HTMLButtonElement[] = [];
   let badgeSlots: HTMLElement[] = [];
   let current: HTMLButtonElement | undefined;
+  let shownLines: Lines = [];
 
   return {
     element,
@@ -127,6 +139,7 @@ export function createMoveList({ onPick, onPickLine }: MoveListHandlers): MoveLi
         return button;
       });
       lineButtons.clear();
+      shownLines = [];
       element.replaceChildren(...moveRows(buttons, () => []));
     },
     setBadges(badges) {
@@ -137,8 +150,12 @@ export function createMoveList({ onPick, onPickLine }: MoveListHandlers): MoveLi
     },
     setLines(lines, judged) {
       // A line stands below the game move it was played instead of, or at the end when there is none.
-      const linesFrom = (from: number) => lineBlocks(lines, from).map(block => lineButtons.block(block, lines, judged));
-      changeRows(element, () => [...moveRows(buttons, ply => linesFrom(ply - 1)), ...linesFrom(buttons.length)]);
+      const linesFrom = (from: number) => lineBlocks(lines, from).map(block => lineButtons.block(block, lines));
+      if (lines !== shownLines) {
+        changeRows(element, () => [...moveRows(buttons, ply => linesFrom(ply - 1)), ...linesFrom(buttons.length)]);
+      }
+      shownLines = lines;
+      lineButtons.setMarks(judged);
     },
     select({ ply, line }) {
       current?.removeAttribute('aria-current');

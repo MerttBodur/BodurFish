@@ -12,6 +12,12 @@ Every move gets a short comment. On a good move the coach says what it does: "Th
 
 The comments are rules and templates, not a language model. Each reason (a fork, a pin, a threat, a defended piece, an open file and so on) is checked on the board or in the engine's line, and when nothing can be confirmed the coach only names the label.
 
+## Trying your own moves
+
+At any position of a review you can play a move of your own, by dragging a piece or by clicking it and then its square. The move starts a line below the game in the move list, and lines can branch. Stockfish follows along: the evaluation and an arrow for the best next move show while it thinks, and then the move gets its mark and a comment from the coach, by the same rules as the game's moves. "Back to game" returns to the move where the line started.
+
+Your lines never change the game's labels, accuracy or mistakes, and they are gone when you leave the review.
+
 ## Finding your games
 
 Type a Lichess or Chess.com name and BodurFish loads the player's last 50 standard games (for Chess.com, from the last 12 months at most). They are grouped into one bar per game type, such as Bullet, Blitz or Rapid, with the player's rating in that type on that site. A bar opens to its games, each with its time control, opponent, color, result and day. You can also paste a PGN or choose a PGN file.

@@ -1,4 +1,5 @@
 import type { Color, GameReview, ParsedGame, TurnRating } from '../core/types';
+import type { LineAnalyst } from '../engine/lineAnalyst';
 import { el } from './loadScreen';
 import { listenForSteps } from './review/controls';
 import { createGameView } from './review/gameView';
@@ -17,6 +18,8 @@ export interface ReviewScreen {
   onSideChange(cb: (you: Color | null) => void): void;
   /** Replaces the rating used for Growth badges, e.g. once the side is known. */
   setPlayerRating(rating: number | null): void;
+  /** Ends the analysis of the player's own lines. Call it when the review is left or another one starts. */
+  stop(): void;
 }
 
 function createProgress() {
@@ -38,13 +41,13 @@ function createProgress() {
   };
 }
 
-export function createReviewScreen(onNewGame: () => void): ReviewScreen {
+export function createReviewScreen(onNewGame: () => void, analyst: LineAnalyst): ReviewScreen {
   let sideChanged: (you: Color | null) => void = () => {};
   const opening = el('p', { className: 'opening' });
   const newGame = el('button', { type: 'button', className: 'secondary' }, 'New game');
   newGame.addEventListener('click', onNewGame);
   const analysis = createProgress();
-  const view = createGameView(you => sideChanged(you));
+  const view = createGameView(you => sideChanged(you), analyst);
   const head = el('div', { className: 'review-head' }, opening, newGame);
   const element = el('section', { className: 'review-screen' }, analysis.element, view.element);
   listenForSteps(() => !element.hidden && !view.element.hidden, view.step);
@@ -63,7 +66,6 @@ export function createReviewScreen(onNewGame: () => void): ReviewScreen {
       opening.textContent = review.opening ? `${review.opening.eco} ${review.opening.name}` : 'Unknown opening';
       analysis.element.hidden = true;
       view.element.hidden = false;
-      view.setStatus(null);
       view.show(review, playerRating);
     },
     setRatingProgress: (done, total) => view.setStatus(`Finding Growth moves… ${done} of ${total}`),
@@ -75,5 +77,6 @@ export function createReviewScreen(onNewGame: () => void): ReviewScreen {
     showRatingError: view.setStatus,
     onSideChange(cb) { sideChanged = cb; },
     setPlayerRating: view.setPlayerRating,
+    stop: view.stop,
   };
 }

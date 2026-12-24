@@ -1,7 +1,7 @@
 // The one confirmed fact a coach comment states about a move. Every fact is checked by
 // playing the moves with chess.js; a fact that cannot be confirmed is dropped.
 import { Chess, type Square } from 'chess.js';
-import { lineToSan, materialBalance, nameThing, pieceName, playQuiet, uciToSan, type PieceName, type Played, type Thing } from './board';
+import { lineToSan, materialBalance, nameThing, pendingGain, pieceName, playQuiet, uciToSan, type PieceName, type Played, type Thing } from './board';
 import { forkBy } from './fork';
 import type { Color, Label, ParsedMove, ReviewedMove, Score } from './types';
 
@@ -44,7 +44,8 @@ interface Change { net: number; next: number }
 function changeSince(startFen: string, end: Played, color: Color): Change {
   const net = materialBalance(end.fen, color) - materialBalance(startFen, color);
   const isToMove = end.fen.split(' ')[1] === color;
-  return { net, next: isToMove ? net + end.pending : net - end.pending };
+  const pending = pendingGain(end.fen);
+  return { net, next: isToMove ? net + pending : net - pending };
 }
 
 /** What a gain amounts to; null when there is none, or when the capture still to come would change the answer. */
@@ -149,7 +150,8 @@ const materialMissed: Check = (move, _before, prev) => {
   const could = changeSince(start.fen, best, move.color);
   const did = changeSince(start.fen, played, move.color);
   if (Math.min(could.net, could.next) - Math.max(did.net, did.next) < 1) return null;
-  const thing = settledThing(piecesOf(best.captured, opponent(move.color)), could);
+  const lead = prev?.captured ? start.captured.slice(0, 1) : [];    // the opponent's capture, without the played move's
+  const thing = settledThing(piecesOf([...lead, ...best.captured], opponent(move.color)), could);
   return thing && { kind: 'materialMissed', thing, best: bestSan };
 };
 

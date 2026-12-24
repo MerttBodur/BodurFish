@@ -143,3 +143,23 @@ test('a traded piece is not named as won', () => {
     { lineAfter: ['d3e3', 'g2h1', 'f1e2', 'h1d1', 'e7g6', 'h8g7', 'a1d1', 'f7g6', 'd1h1', 'f8h8'], evalAfter: { type: 'cp', value: -647 } });
   expect(findFact(move, { type: 'cp', value: -703 }, undefined)).toEqual({ kind: 'materialWon', thing: 'rook' });
 });
+
+test('a square with many attackers is counted quickly', () => {
+  const fen = '3q2k1/pp1r1ppp/1n2pn2/3p4/2P2N2/2N2BP1/PP1R1P1P/3Q2K1 w - - 0 1';
+  const move = reviewed(fen, 'h2h3', 'Mistake', { lineAfter: ['h7h6', 'g1g2'], bestLine: ['a2a3', 'a7a6'] });
+  const start = performance.now();
+  findFact(move, { type: 'cp', value: 0 }, undefined);
+  expect(performance.now() - start).toBeLessThan(2000);    // trying every order of captures takes several times longer
+}, 60_000);
+
+test('a capture still to come that promotes counts the new queen', () => expect(findFact(
+  // Bxe4 takes a knight, but bxa8=Q Bxa8 is still to come and leaves Black a point down.
+  reviewed('r7/1P4k1/8/3b4/4N3/8/8/4K3 b - - 0 1', 'd5e4', 'Good', { lineAfter: ['e1d2', 'g7g6'] }),
+  { type: 'cp', value: 0 }, undefined)).toBeNull());
+
+test('a missed win after a trade names the piece that was not traded', () => {
+  const prev = reviewed('6k1/7p/2n5/8/b2N4/8/7P/3Q2K1 b - - 0 1', 'c6d4', 'Best');
+  // Qxd4 takes the knight back, then Qxa4 wins the bishop.
+  const move = reviewed(prev.fenAfter, 'h2h3', 'Miss', { bestLine: ['d1d4', 'h7h6', 'd4a4'], lineAfter: ['h7h6'] });
+  expect(findFact(move, { type: 'cp', value: 500 }, prev)).toEqual({ kind: 'materialMissed', thing: 'bishop', best: 'Qxd4' });
+});

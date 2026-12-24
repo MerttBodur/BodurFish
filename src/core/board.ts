@@ -23,8 +23,6 @@ export interface Played {
   /** Number of moves played. */
   plies: number;
   captured: { color: Color; piece: PieceSymbol; square: Square }[];
-  /** What the side to move at the end can still win by a capture. */
-  pending: number;
 }
 
 export function pieceName(p: PieceSymbol): PieceName {
@@ -79,27 +77,32 @@ function capturedSquare(to: Square, flags: string, mover: Color): Square {
   return `${to[0]}${rank}` as Square;
 }
 
-/**
- * What the side to move wins by its best capture, counting the recaptures on that square; 0 when no
- * capture wins anything. En passant is not looked at.
- */
-function captureGain(chess: Chess, squares: readonly Square[]): number {
-  let best = 0;
-  for (const to of squares) {
-    for (const from of chess.attackers(to, chess.turn())) {
-      const move = tryMove(chess, from + to) ?? tryMove(chess, `${from}${to}q`);
-      if (!move?.captured) continue;    // a pinned piece attacks but cannot take
-      best = Math.max(best, VALUES[move.captured] - captureGain(chess, [to]));
-      chess.undo();
-    }
+/** Takes on `to` with the least valuable piece that legally can (the king last); null when none can. */
+function cheapestCapture(chess: Chess, to: Square) {
+  const cost = (from: Square) => VALUES[chess.get(from)!.type] || Infinity;
+  const attackers = chess.attackers(to, chess.turn()).sort((a, b) => cost(a) - cost(b));
+  for (const from of attackers) {
+    const move = tryMove(chess, from + to) ?? tryMove(chess, `${from}${to}q`);
+    if (move) return move;    // a pinned piece attacks but cannot take
   }
-  return best;
+  return null;
 }
 
-/** What the side to move in `chess` can still win at once: above 0, a trade is half done. */
-function pendingGain(chess: Chess): number {
+/** What the side to move wins by taking on `to`, counting the recaptures there; 0 when it is better not to. */
+function captureGain(chess: Chess, to: Square): number {
+  const move = cheapestCapture(chess, to);
+  if (!move?.captured) return 0;
+  const promoted = move.promotion ? VALUES[move.promotion] - VALUES.p : 0;
+  const gain = VALUES[move.captured] + promoted - captureGain(chess, to);
+  chess.undo();
+  return Math.max(0, gain);
+}
+
+/** What the side to move can still win by a capture: above 0, a trade is half done. En passant is not looked at. */
+export function pendingGain(fen: string): number {
+  const chess = new Chess(fen);
   const targets = chess.board().flat().filter((piece) => piece !== null && piece.color !== chess.turn());
-  return captureGain(chess, targets.map((piece) => piece!.square));
+  return Math.max(0, ...targets.map((piece) => captureGain(chess, piece!.square)));
 }
 
 /** Plays `line` for 6 plies, then on (up to 10) while a trade is still going. */
@@ -109,7 +112,7 @@ export function playQuiet(fen: string, line: readonly string[]): Played | null {
   let plies = 0;
   let lastWasCapture = false;
   for (const uci of line) {
-    if (plies >= MAX_PLIES || (plies >= QUIET_PLIES && !lastWasCapture && pendingGain(chess) === 0)) break;
+    if (plies >= MAX_PLIES || (plies >= QUIET_PLIES && !lastWasCapture && pendingGain(chess.fen()) === 0)) break;
     const move = tryMove(chess, uci);
     if (!move) return null;
     plies += 1;
@@ -122,7 +125,7 @@ export function playQuiet(fen: string, line: readonly string[]): Played | null {
       });
     }
   }
-  return { fen: chess.fen(), plies, captured, pending: pendingGain(chess) };
+  return { fen: chess.fen(), plies, captured };
 }
 
 export function nameThing(captured: readonly PieceSymbol[], net: number): Thing {

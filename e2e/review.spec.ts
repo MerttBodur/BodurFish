@@ -18,7 +18,12 @@ const coachCard = (page: Page) => page.getByRole('region', { name: 'Coach' });
 const answerSide = (page: Page, name: string) => coachCard(page).getByRole('button', { name, exact: true }).click();
 const sideQuestion = (page: Page) => page.getByRole('heading', { name: 'Which side were you?' });
 const changeSide = (page: Page) => page.getByRole('button', { name: 'Change side' });
-const mistakesHeading = (page: Page) => page.getByRole('heading', { name: /^Your mistakes/ });
+const movesPage = (page: Page) => page.getByRole('button', { name: 'Moves', exact: true });
+const mistakesPage = (page: Page) => page.getByRole('button', { name: /^Mistakes \(\d+\)$/ });
+const summary = (page: Page) => page.getByRole('region', { name: 'Move summary' });
+// The two counts of a move type in the coach card, White's first.
+const summaryCounts = (page: Page, name: string) => page.locator('.move-summary tbody tr')
+  .filter({ has: page.getByRole('rowheader', { name, exact: true, includeHidden: true }) }).locator('.count').allTextContents();
 const mistakes = (page: Page) => page.locator('.mistake');
 const jump = (page: Page) => page.getByRole('button', { name: 'Jump to next mistake' });
 const arrow = (page: Page) => page.locator('.cg-shapes line');
@@ -181,13 +186,14 @@ test('a hidden arrow stays hidden when the ratings arrive', async ({ page }) => 
 test('the coach explains a hung bishop and lists it as a mistake', async ({ page }) => {
   await review(page, game('Ann', 'Bob', '1. e4 e5 2. Ba6 bxa6'));
   await expect(sideQuestion(page)).toBeVisible();
-  await expect(mistakesHeading(page)).toBeHidden();
+  await expect(mistakesPage(page)).toBeHidden();
   await expect(jump(page)).toBeHidden();
   await answerSide(page, 'Ann');
   await expect(sideQuestion(page)).toHaveCount(0);
   await expect(coachText(page)).toContainText('You had White');
 
-  await expect(mistakesHeading(page)).toHaveText('Your mistakes (1)');
+  await expect(mistakesPage(page)).toHaveText('Mistakes (1)');
+  await mistakesPage(page).click();
   await expect(mistakes(page)).toHaveCount(1);
   await expect(mistakes(page)).toContainText('Move 2, Ba6');
   await mistakes(page).click();
@@ -204,6 +210,7 @@ test('Jump to next mistake goes through the list and wraps to the first', async 
   await review(page, game('Ann', 'Bob', '1. e4 e5 2. Ba6 bxa6 3. Nf3 Qg5 4. Nc3 Qxg2'));   // 4. Nc3 leaves the queen on g5
   await expect(moves(page)).toHaveCount(8);
   await answerSide(page, 'Ann');
+  await mistakesPage(page).click();
   const count = await mistakes(page).count();
   expect(count).toBeGreaterThan(1);
   const listed = page.locator('.mistake[aria-current="true"]');
@@ -220,6 +227,7 @@ test('a long mistakes list scrolls inside its card and the step buttons stay in 
   await review(page, fixture('amateur/lichess-7rzcutsf.pgn'));
   await expect(moves(page)).toHaveCount(73, { timeout: 200_000 });
   await answerSide(page, 'manos68');
+  await mistakesPage(page).click();
   const count = await mistakes(page).count();
   expect(count).toBeGreaterThan(4);
   const top = () => page.getByRole('button', { name: 'Next move' })
@@ -233,6 +241,9 @@ test('a long mistakes list scrolls inside its card and the step buttons stay in 
       return Math.max(0, list.top - row.top, row.bottom - list.bottom);
     });
     expect(outside).toBeLessThanOrEqual(1);
+    const [list, card] = [(await page.locator('.mistake-list').boundingBox())!, (await page.locator('.coach-card').boundingBox())!];
+    expect(list.height).toBeGreaterThanOrEqual(150);
+    expect(list.y + list.height).toBeLessThan(card.y + card.height);
     expect(Math.abs(await top() - start)).toBeLessThanOrEqual(1);
   }
   const scrolled = () => page.locator('.mistake-list').evaluate(list => list.scrollTop);
@@ -241,18 +252,92 @@ test('a long mistakes list scrolls inside its card and the step buttons stay in 
   expect(await scrolled()).toBe(0);                           // the start position shows the list from its top
 });
 
-test('Neither has no mistakes card, and a side without mistakes says so', async ({ page }) => {
+const LABELS = ['Brilliant', 'Great', 'Tricky', 'Book', 'Best', 'Excellent', 'Good', 'Inaccuracy', 'Mistake', 'Miss', 'Blunder'];
+
+test('the coach card counts every move type', async ({ page }) => {
+  await review(page, game('Ann', 'Bob', '1. e4 e5 2. Ba6 bxa6'));
+  await expect(moves(page)).toHaveCount(4);
+  await expect(summary(page).getByRole('rowheader')).toHaveText(['Heroic', 'Growth', ...LABELS]);
+  const labels = await moves(page).evaluateAll(nodes => nodes.map(n => (n as HTMLElement).dataset.label));
+  for (const label of LABELS) {
+    const count = (first: number) => String(labels.filter((l, i) => i % 2 === first && l === label).length);
+    expect(await summaryCounts(page, label), label).toEqual([count(0), count(1)]);
+  }
+  // Heroic and Growth are the player's own, so they need a side and the move ratings; Growth needs a rating too.
+  for (const kind of ['Heroic', 'Growth']) expect(await summaryCounts(page, kind)).toEqual(['–', '–']);
+  await ratingsSaved(page, 'Ann', 4);
+  await answerSide(page, 'Ann');
+  await expect.poll(() => summaryCounts(page, 'Heroic')).toEqual([expect.stringMatching(/^\d/), '–']);
+  expect(await summaryCounts(page, 'Growth')).toEqual(['–', '–']);
+});
+
+test('the summary scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await review(page, game('Ann', 'Bob', '1. e4 e5 2. Ba6 bxa6'));
+  await expect(moves(page)).toHaveCount(4);
+  await answerSide(page, 'Ann');
+  await moves(page).nth(2).click();
+  const scrolled = () => summary(page).evaluate(s => s.scrollTop);
+  expect(await summary(page).evaluate(s => s.scrollHeight - s.clientHeight)).toBeGreaterThan(0);
+  await summary(page).focus();
+  await page.keyboard.press('End');
+  await expect.poll(scrolled).toBeGreaterThan(0);
+  await expect(currentMove(page)).toHaveAttribute('data-ply', '3');
+  await page.keyboard.press('ArrowRight');                    // the step keys still work from here
+  await expect(currentMove(page)).toHaveAttribute('data-ply', '4');
+});
+
+test('Moves and Mistakes are two pages of the coach card', async ({ page }) => {
+  await review(page, game('Ann', 'Bob', '1. e4 e5 2. Ba6 bxa6'));
+  await expect(moves(page)).toHaveCount(4);
+  await expect(movesPage(page)).toBeHidden();                  // no side yet, so no mistakes to list
+  await expect(summary(page)).toBeVisible();
+
+  await answerSide(page, 'Ann');
+  await expect(movesPage(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(mistakesPage(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(mistakes(page)).toBeHidden();
+
+  await mistakesPage(page).click();
+  await expect(mistakesPage(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(mistakes(page)).toBeVisible();
+  await expect(summary(page)).toBeHidden();
+  await page.keyboard.press('ArrowRight');
+  await expect(mistakes(page)).toBeVisible();
+  await movesPage(page).click();
+  await expect(summary(page)).toBeVisible();
+  await expect(mistakes(page)).toBeHidden();
+
+  await mistakesPage(page).click();
+  await page.keyboard.press('Home');
+  await changeSide(page).click();
+  await answerSide(page, 'Neither');
+  await expect(movesPage(page)).toBeHidden();
+  await expect(summary(page)).toBeVisible();
+
+  // Another review starts on Moves.
+  await changeSide(page).click();
+  await answerSide(page, 'Ann');
+  await mistakesPage(page).click();
+  await page.getByRole('button', { name: 'New game' }).click();
+  await review(page, game('Ann', 'Bob', '1. e4 e5 2. Ba6 bxa6'));
+  await expect(movesPage(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(summary(page)).toBeVisible();
+});
+
+test('Neither has no mistakes page, and a side without mistakes says so', async ({ page }) => {
   await review(page, game('Ann', 'Bob', '1. e4 e5 2. Ba6'));
   await expect(moves(page)).toHaveCount(3);
   await answerSide(page, 'Neither');
   await expect(sideQuestion(page)).toHaveCount(0);
-  await expect(mistakesHeading(page)).toBeHidden();
+  await expect(mistakesPage(page)).toBeHidden();
   await expect(page.getByText('No mistakes this game.')).toBeHidden();
   await expect(jump(page)).toBeHidden();
 
   await changeSide(page).click();
   await answerSide(page, 'Bob');
-  await expect(mistakesHeading(page)).toHaveText('Your mistakes (0)');
+  await expect(mistakesPage(page)).toHaveText('Mistakes (0)');
+  await mistakesPage(page).click();
   await expect(page.getByText('No mistakes this game.')).toBeVisible();
   await expect(jump(page)).toBeHidden();
 
@@ -403,7 +488,7 @@ test('the finished review has headings', async ({ page }) => {
   await expect(moves(page)).toHaveCount(4);
   await answerSide(page, 'Ann');
   await expect(page.locator('.review-screen').getByRole('heading', { level: 2 }))
-    .toHaveText(['Ready to look back?', 'Your mistakes (0)', 'Moves', 'Who was winning']);
+    .toHaveText(['Ready to look back?', 'Moves', 'Who was winning']);
 });
 
 test('Flip board swaps the players and turns the evaluation bar over', async ({ page }) => {
@@ -651,6 +736,8 @@ test('badges follow the side', async ({ page }) => {
   const shown = await badges(page);
   expect(shown.filter(b => b.ply % 2 === 0)).toEqual([]);
   expect(shown.some(b => /^Growth/.test(b.text))).toBe(true);
+  const growth = shown.filter(b => /^Growth/.test(b.text));
+  expect(await summaryCounts(page, 'Growth')).toEqual([`${growth.filter(b => b.text === 'Growth').length}/${growth.length}`, '–']);
   await expect(page.locator('[data-ply] .badge', { hasText: '🌱' }).first()).toHaveAttribute('title', /^Growth/);
   await page.locator(`[data-ply="${shown[0].ply}"]`).click();
   await expect(selected(page)).toContainText(` · ${shown[0].text}`);
@@ -664,8 +751,9 @@ test('badges follow the side', async ({ page }) => {
 
   await changeSide(page).click();
   await answerSide(page, 'Neither');
-  await expect(mistakesHeading(page)).toBeHidden();
+  await expect(mistakesPage(page)).toBeHidden();
   expect(await badges(page)).toEqual([]);
+  expect(await summaryCounts(page, 'Growth')).toEqual(['–', '–']);
 });
 
 test('a side picked by hand uses the rating in the game file', async ({ page }) => {
@@ -719,7 +807,7 @@ test('ratings that cannot start leave the labels', async ({ page }) => {
     .toBeVisible();
   await expect(ratingProgress(page)).toBeHidden();
   await answerSide(page, 'Test White');                        // the coach and the mistakes list still work
-  await expect(mistakesHeading(page)).toBeVisible();
+  await expect(mistakesPage(page)).toBeVisible();
   await expect(playerNames(page)).toHaveText(['Test Black', 'Test White (You)']);
   expect(await badges(page)).toEqual([]);
   await expect(page.locator('[data-ply="9"]')).toContainText('cxb8=Q');

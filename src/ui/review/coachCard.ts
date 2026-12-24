@@ -1,5 +1,5 @@
-// The left column: the coach's comment on the current move, the side question, the better move and
-// the player's mistakes.
+// The left column: the coach's comment on the current move, the side question, the better move, and
+// two pages below them: the count of every move type and the player's mistakes.
 import type { Badge } from '../../core/badges';
 import { coachGame, startCoach, type Coach } from '../../core/coach';
 import type { Fact } from '../../core/facts';
@@ -123,10 +123,8 @@ function createBetter(onArrow: (uci: string | null) => void) {
 }
 
 function createMistakes(onPick: (ply: number) => void) {
-  const title = el('h2', {});
-  const list = el('div', { className: 'mistake-list' });
+  const list = el('div', { className: 'mistake-list coach-page' });
   const none = el('p', { className: 'quiet' }, 'No mistakes this game.');
-  const element = el('div', { className: 'card mistakes-card' }, title, list, none);
   let plies: number[] = [];
   let rows: HTMLButtonElement[] = [];
   let shown: { review: GameReview; you: Color | null | undefined } | null = null;
@@ -134,21 +132,18 @@ function createMistakes(onPick: (ply: number) => void) {
   const row = ({ moves }: GameReview, ply: number) => {
     const move = moves[ply - 1];
     const node = button('mistake', '', () => onPick(ply));
-    node.append(...markTags(move), el('span', {}, `Move ${Math.ceil(ply / 2)}, ${move.san}`));
+    node.append(...markTags(move.label), el('span', {}, `Move ${Math.ceil(ply / 2)}, ${move.san}`));
     return node;
   };
   return {
-    element,
+    element: list,
     plies: () => plies,
     setGame(review: GameReview, you: Color | null | undefined) {
       if (shown?.review === review && shown.you === you) return;    // new badges must not take the focus from a row
       shown = { review, you };
       plies = playerMistakes(review.moves, you ?? null);
-      element.hidden = !you;
-      title.textContent = `Your mistakes (${plies.length})`;
-      none.hidden = plies.length > 0;
       rows = plies.map(ply => row(review, ply));
-      list.replaceChildren(...rows);
+      list.replaceChildren(...(rows.length ? rows : [none]));
     },
     select(ply: number) {
       rows.forEach((node, i) => {
@@ -162,7 +157,33 @@ function createMistakes(onPick: (ply: number) => void) {
   };
 }
 
-export function createCoachColumn({ onPick, onArrow, onSide }: CoachHandlers): CoachColumn {
+// The Moves and Mistakes buttons, and the page each one opens. Without a side there are no mistakes to
+// list, so the buttons are hidden and the Moves page shows.
+function createPages(summary: HTMLElement, mistakes: HTMLElement, onOpen: () => void) {
+  const moves = button('secondary', 'Moves', () => open(false));
+  const list = button('secondary', '', () => open(true));
+  const buttons = el('div', { className: 'page-buttons' }, moves, list);
+  buttons.setAttribute('role', 'group');
+  buttons.setAttribute('aria-label', 'Coach pages');
+  function open(isMistakes: boolean) {
+    summary.hidden = isMistakes;
+    mistakes.hidden = !isMistakes;
+    moves.setAttribute('aria-pressed', String(!isMistakes));
+    list.setAttribute('aria-pressed', String(isMistakes));
+    onOpen();
+  }
+  return {
+    elements: [buttons, summary, mistakes],
+    setGame(isNew: boolean, you: Color | null | undefined, count: number) {
+      buttons.hidden = !you;
+      list.textContent = `Mistakes (${count})`;
+      if (isNew || !you) open(false);
+    },
+  };
+}
+
+/** `summary` is the Moves page. */
+export function createCoachColumn({ onPick, onArrow, onSide }: CoachHandlers, summary: HTMLElement): CoachColumn {
   let game: { review: GameReview; you: Color | null | undefined; comments: readonly Coach[] } | null = null;
   let ply = 0;
   let isAskingAgain = false;
@@ -170,6 +191,7 @@ export function createCoachColumn({ onPick, onArrow, onSide }: CoachHandlers): C
   const speech = createSpeech();
   const better = createBetter(onArrow);
   const mistakes = createMistakes(onPick);
+  const pages = createPages(summary, mistakes.element, () => mistakes.select(ply));
   const jump = button('jump', 'Jump to next mistake', () => {
     const next = nextMistake(mistakes.plies(), ply);
     if (next !== null) onPick(next);
@@ -187,11 +209,13 @@ export function createCoachColumn({ onPick, onArrow, onSide }: CoachHandlers): C
 
   return {
     element: el('div', { className: 'coach-column' },
-      el('div', { className: 'card coach-card' }, speech.element, ...side.elements, better.element, jump), mistakes.element),
+      el('div', { className: 'card coach-card' }, speech.element, ...side.elements, better.element, ...pages.elements, jump)),
     setGame(review, you, badges, facts) {
+      const isNew = game?.review !== review;
       game = { review, you, comments: coachGame(review, you ?? null, badges, facts) };
       side.setNames(review);
       mistakes.setGame(review, you);
+      pages.setGame(isNew, you, mistakes.plies().length);
     },
     select(next) {
       ply = next;

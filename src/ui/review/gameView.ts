@@ -13,6 +13,7 @@ import { createEngineCard } from './engineCard';
 import { evalText, evalWords, scoreAt, whitePercent } from './format';
 import { createGraph } from './graph';
 import { createMoveList } from './moveList';
+import { createMoveSummary } from './moveSummary';
 
 /** What the screen shows. `you` is undefined until the side is known, and null for Neither. */
 interface Shown {
@@ -98,7 +99,8 @@ function createParts({ onPick, onStep, onSide, onEngineToggle }: PartHandlers) {
   const board = createBoard();
   board.element.setAttribute('role', 'group');
   const position = createPositionText();
-  const coach = createCoachColumn({ onPick, onSide, onArrow: board.setArrow });
+  const summary = createMoveSummary();
+  const coach = createCoachColumn({ onPick, onSide, onArrow: board.setArrow }, summary.element);
   const engine = createEngineCard(onEngineToggle);
   const moveList = createMoveList(onPick);
   const graph = createGraph(onPick);
@@ -109,7 +111,7 @@ function createParts({ onPick, onStep, onSide, onEngineToggle }: PartHandlers) {
     section('Board', 'review-board', board.element, position.element),
     section('Analysis', 'review-right', engine.element, el('div', { className: 'moves-card' },
       el('h2', {}, 'Moves'), moveList.element, status, graph.element, controls.element)));
-  return { element, board, position, coach, engine, moveList, graph, status, controls };
+  return { element, board, position, coach, summary, engine, moveList, graph, status, controls };
 }
 type Parts = ReturnType<typeof createParts>;
 
@@ -124,10 +126,11 @@ function showEval({ engine, board }: Parts, { review, ply, you = null }: Shown) 
 
 // Everything that depends on the player: their side, their rating and the move ratings.
 function showPlayer(parts: Parts, shown: Shown) {
-  const { review, you, ply, facts } = shown;
+  const { review, you, ply, facts, ratings, playerRating } = shown;
   const badges = badgesOf(shown);
   parts.moveList.setBadges(badges);
   parts.coach.setGame(review, you, badges, facts);
+  parts.summary.show({ review, you, badges, hasRatings: ratings !== null, hasPlayerRating: playerRating !== null });
   showPlayers(parts.board, shown);
   showEval(parts, shown);
   parts.graph.show(review, ply, you ?? null);

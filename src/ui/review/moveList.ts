@@ -1,6 +1,6 @@
 // The move list: one row per full move, each move with its mark and the player's badge.
 import { badgeText, type Badge } from '../../core/badges';
-import type { ReviewedMove } from '../../core/types';
+import type { Label, ReviewedMove } from '../../core/types';
 import { el } from '../loadScreen';
 import { MARK_COLORS, MARKS } from './format';
 
@@ -22,11 +22,11 @@ function symbol(className: string, text: string, name: string): HTMLElement {
   return node;
 }
 
-/** The move's mark, such as "?" on orange; empty for labels without one. */
-export function markTags(move: ReviewedMove): HTMLElement[] {
-  const colors = MARK_COLORS[move.label];
+/** The label's mark, such as "?" on orange; empty for labels without one. */
+export function markTags(label: Label): HTMLElement[] {
+  const colors = MARK_COLORS[label];
   if (!colors) return [];
-  const mark = symbol('mark', MARKS[move.label], move.label);
+  const mark = symbol('mark', MARKS[label], label);
   Object.assign(mark.style, { background: colors.bg, color: colors.ink });
   return [mark];
 }
@@ -55,7 +55,7 @@ export function createMoveList(onPick: (ply: number) => void): MoveList {
       badgeSlots = moves.map(() => el('span', { className: 'badge-slot' }));
       buttons = moves.map((m, i) => {
         const button = el('button', { type: 'button', className: 'move' },
-          el('span', { className: 'san' }, m.san), ...markTags(m), badgeSlots[i]);
+          el('span', { className: 'san' }, m.san), ...markTags(m.label), badgeSlots[i]);
         button.dataset.ply = String(m.ply);
         button.dataset.label = m.label;
         button.addEventListener('click', () => onPick(m.ply));

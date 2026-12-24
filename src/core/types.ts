@@ -20,8 +20,19 @@ export interface ParsedGame {
   site?: string;          // the Site tag
   whiteElo?: number;      // only when the tag is a whole number
   blackElo?: number;
+  timeControl?: string;   // the TimeControl tag, unless unknown
 }
-export interface GameSummary { white: string; black: string; date: string; result: string; pgn: string }
+export interface GameSummary {
+  white: string;
+  black: string;
+  date: string;
+  result: string;
+  pgn: string;
+  site?: string;          // the tag fields, as in ParsedGame
+  whiteElo?: number;
+  blackElo?: number;
+  timeControl?: string;
+}
 
 export type Score = { type: 'cp' | 'mate'; value: number };  // from the side to move
 export interface EngineLine { move: string; score: Score; pv: string[] }

@@ -67,3 +67,12 @@ test('keeps the site and both ratings', () => {
   expect(g).toMatchObject({ site: 'https://lichess.org/abc', whiteElo: 1840 });
   expect(g.blackElo).toBeUndefined();
 });
+
+test('the time control is kept, and an unknown one is left out', () => {
+  expect(parseGame('[TimeControl "180+2"]\n\n1. e4 *').timeControl).toBe('180+2');
+  expect(parseGame('[TimeControl "-"]\n\n1. e4 *').timeControl).toBe('-');
+  expect('timeControl' in parseGame('[TimeControl "?"]\n\n1. e4 *')).toBe(false);
+  expect('timeControl' in listGames('[TimeControl ""]\n\n1. e4 *')[0]).toBe(false);
+  expect(listGames('[Site "Chess.com"]\n[WhiteElo "1200"]\n[BlackElo "?"]\n[TimeControl "600"]\n\n1. e4 *')[0])
+    .toMatchObject({ site: 'Chess.com', whiteElo: 1200, timeControl: '600' });
+});

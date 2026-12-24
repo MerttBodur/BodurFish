@@ -66,7 +66,7 @@ export function createRatingForm(current: Profile | null, onSaved: (p: Profile) 
   });
   const useChesscom = lookup(button('Suggest from Chess.com'), async () => {
     const found = await blitzRating('chesscom', chesscomName.value);
-    fill(toLichessBlitz('chesscom', found), 'chesscom');
+    fill(toLichessBlitz('chesscomBlitz', found), 'chesscom');
     lookupNames = addName(lookupNames, chesscomName.value);
   });
   const useFide = button('Suggest from FIDE');

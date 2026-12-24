@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
-import { LEVEL_CHOICES, MAX_RATING, MIN_RATING, isValidRating, toLichessBlitz } from '../src/core/ratingScale';
+import { LEVEL_CHOICES, MAX_RATING, MIN_RATING, isValidRating, scaleOf, toLichessBlitz } from '../src/core/ratingScale';
 
 test.each([
-  ['chesscom', 1000, 1425],
-  ['chesscom', 1050, 1458],
-  ['chesscom', 400, 990],
-  ['chesscom', 3100, 2845],
+  ['chesscomBlitz', 1000, 1425],
+  ['chesscomBlitz', 1050, 1458],
+  ['chesscomBlitz', 400, 990],
+  ['chesscomBlitz', 3100, 2845],
   ['fide', 1800, 1850],
   ['fide', 1500, 1455],
   ['fide', 2485, 2745],
@@ -13,8 +13,17 @@ test.each([
   expect(toLichessBlitz(scale, rating)).toBe(expected);
 });
 
+test.each([
+  ['chesscomRapid', 1085, 1290], ['chesscomRapid', 1995, 2080], ['chesscomBullet', 1900, 2080],
+  ['lichessBullet', 2135, 2080], ['lichessRapid', 1740, 1555], ['lichessClassical', 1770, 1555], ['lichessBlitz', 1777, 1777],
+] as const)('%s %i converts to %i', (scale, rating, expected) => expect(toLichessBlitz(scale, rating)).toBe(expected));
+test.each([
+  ['lichess', 'ultraBullet', 'lichessBullet'], ['lichess', 'correspondence', 'lichessClassical'], ['chesscom', 'daily', 'chesscomRapid'],
+  ['lichess', null, 'lichessBlitz'], ['chesscom', null, 'chesscomBlitz'],
+] as const)('%s %s uses %s', (site, type, scale) => expect(scaleOf(site, type)).toBe(scale));
+
 test('the result is limited to the allowed range', () => {
-  expect(toLichessBlitz('chesscom', -500)).toBe(MIN_RATING);
+  expect(toLichessBlitz('chesscomBlitz', -500)).toBe(MIN_RATING);
   expect(toLichessBlitz('fide', 9000)).toBe(MAX_RATING);
 });
 

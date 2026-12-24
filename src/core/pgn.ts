@@ -37,10 +37,22 @@ function readTags(pgn: string): Record<string, string> {
 
 const readElo = (tag?: string) => (tag && /^\d+$/.test(tag) ? Number(tag) : undefined);
 
+// The tags that say what a game's ratings mean; each is left out when it has no usable value.
+function ratingTags(tags: Record<string, string>) {
+  const site = tags.Site || undefined;
+  const whiteElo = readElo(tags.WhiteElo);
+  const blackElo = readElo(tags.BlackElo);
+  const timeControl = tags.TimeControl === '?' ? undefined : tags.TimeControl || undefined;
+  return {
+    ...(site && { site }), ...(whiteElo && { whiteElo }), ...(blackElo && { blackElo }),
+    ...(timeControl && { timeControl }),
+  };
+}
+
 function summarize(pgn: string): GameSummary {
   const t = readTags(pgn);
   const result = t.Result ?? /(1-0|0-1|1\/2-1\/2|\*)\s*$/.exec(pgn)?.[1] ?? '*';
-  return { white: t.White || 'White', black: t.Black || 'Black', date: t.Date ?? '', result, pgn };
+  return { white: t.White || 'White', black: t.Black || 'Black', date: t.Date ?? '', result, pgn, ...ratingTags(t) };
 }
 
 export function listGames(text: string): GameSummary[] {
@@ -91,11 +103,8 @@ export function parseGame(pgn: string): ParsedGame {
     fenAfter: m.after,
     captured: m.captured !== undefined,
   }));
-  const site = tags.Site || undefined;
-  const whiteElo = readElo(tags.WhiteElo);
-  const blackElo = readElo(tags.BlackElo);
   return {
     id: [white, black, date, moves.map(m => m.uci).join(' ')].join('|'), white, black, date, result, moves,
-    ...(site && { site }), ...(whiteElo && { whiteElo }), ...(blackElo && { blackElo }),
+    ...ratingTags(tags),
   };
 }

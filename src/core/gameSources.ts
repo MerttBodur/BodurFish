@@ -1,7 +1,8 @@
+import type { Site } from './gameTypes';
 import { listGames } from './pgn';
 import type { GameSummary } from './types';
 
-export type Site = 'lichess' | 'chesscom';
+export type { Site };
 export type SourceErrorCode = 'no-name' | 'not-found' | 'no-games' | 'no-rating' | 'busy' | 'unreachable';
 
 const SITE_NAMES: Record<Site, string> = { lichess: 'Lichess', chesscom: 'Chess.com' };

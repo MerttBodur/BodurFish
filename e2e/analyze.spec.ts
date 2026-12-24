@@ -251,7 +251,7 @@ test('a list of many games scrolls inside the dialog on a phone', async ({ page 
 test('Escape closes the dialog and keeps the analysis', async ({ page }) => {
   await analyze(page);
   await playAll(page, 'e2e4');
-  await button(page, 'Load a PGN').click();
+  await button(page, 'Load a PGN').press('Enter');             // a click gives a button no focus in Safari
   await expect(page.getByLabel('Paste a PGN')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toBeHidden();

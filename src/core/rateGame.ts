@@ -34,7 +34,8 @@ export async function rateTurn(fen: string, played: { uci: string; after: number
   signal.throwIfAborted();
   const before = expectedPoints(ev.lines[0].score);
   const points = new Map<string, number>(ev.lines.map(l => [l.move, expectedPoints(l.score)]));
-  points.set(played.uci, played.after);
+  // The best move keeps its own score: `after` comes from the next position's search, which can disagree.
+  if (played.uci !== ev.lines[0].move) points.set(played.uci, played.after);
 
   const chances = await deps.maia.chances(fen, LEVELS, signal);
   signal.throwIfAborted();

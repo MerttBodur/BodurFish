@@ -38,6 +38,22 @@ function playLine(fen: string, line: readonly string[]): Played | null {
   return line.length === 0 ? null : playQuiet(fen, line);
 }
 
+/** `color`'s material change since `startFen`: as the line ends, and after the capture still to come there. */
+interface Change { net: number; next: number }
+
+function changeSince(startFen: string, end: Played, color: Color): Change {
+  const net = materialBalance(end.fen, color) - materialBalance(startFen, color);
+  const isToMove = end.fen.split(' ')[1] === color;
+  return { net, next: isToMove ? net + end.pending : net - end.pending };
+}
+
+/** What a gain amounts to; null when there is none, or when the capture still to come would change the answer. */
+function settledThing(pieces: readonly Captured['piece'][], { net, next }: Change): Thing | null {
+  if (net < 1 || next < 1) return null;
+  const thing = nameThing(pieces, net);
+  return thing === nameThing(pieces, next) ? thing : null;
+}
+
 /**
  * Where material is counted from: before the move, or (when `prev` is given) before the opponent's
  * previous move when that move was a capture, so an ordinary recapture is an even trade, not a win.
@@ -54,16 +70,21 @@ function startOf(move: ReviewedMove, prev: ParsedMove | undefined): { fen: strin
  * The mover's material change from the start to the end of lineAfter, the captures on the way
  * to the position after the move, and the captures in lineAfter.
  */
-function swing(move: ReviewedMove, prev: ParsedMove | undefined): { net: number; lead: Captured[]; line: Captured[] } | null {
+function swing(move: ReviewedMove, prev: ParsedMove | undefined): { change: Change; lead: Captured[]; line: Captured[] } | null {
   const start = startOf(move, prev);
   const end = playLine(move.fenAfter, move.lineAfter);
   if (!start || !end) return null;
-  const net = materialBalance(end.fen, move.color) - materialBalance(start.fen, move.color);
-  return { net, lead: start.captured, line: end.captured };
+  return { change: changeSince(start.fen, end, move.color), lead: start.captured, line: end.captured };
 }
 
-function piecesOf(captured: readonly Captured[], color: Color) {
-  return captured.filter((c) => c.color === color).map((c) => c.piece);
+/** The pieces `color` lost, without those traded for the same piece. */
+function piecesOf(captured: readonly Captured[], color: Color): Captured['piece'][] {
+  const traded = captured.filter((c) => c.color !== color).map((c) => c.piece);
+  return captured.filter((c) => c.color === color).map((c) => c.piece).filter((piece) => {
+    const i = traded.indexOf(piece);
+    if (i >= 0) traded.splice(i, 1);
+    return i < 0;
+  });
 }
 
 const mateAllowed: Check = (move, before) => {
@@ -112,10 +133,11 @@ function undefendedPiece(move: ReviewedMove, captured: readonly Captured[]): { p
 const materialLost: Check = (move) => {
   // Losses always count from before the move: moving back past the opponent's capture could land
   // mid-exchange and blame this move for a piece already traded or lost earlier.
-  const change = swing(move, undefined);
-  if (!change || -change.net < 1) return null;
-  const lost = piecesOf([...change.lead, ...change.line], move.color);
-  return { kind: 'materialLost', thing: nameThing(lost, -change.net), undefended: undefendedPiece(move, change.line) };
+  const played = swing(move, undefined);
+  if (!played) return null;
+  const { change: { net, next }, lead, line } = played;
+  const thing = settledThing(piecesOf([...lead, ...line], move.color), { net: -net, next: -next });
+  return thing && { kind: 'materialLost', thing, undefended: undefendedPiece(move, line) };
 };
 
 const materialMissed: Check = (move, _before, prev) => {
@@ -124,17 +146,17 @@ const materialMissed: Check = (move, _before, prev) => {
   const played = playQuiet(move.fenBefore, [move.uci, ...move.lineAfter]);
   const bestSan = move.bestLine.length > 0 ? uciToSan(move.fenBefore, move.bestLine[0]) : null;
   if (!start || !best || !played || !bestSan) return null;
-  const balance = (fen: string) => materialBalance(fen, move.color);
-  const gain = balance(best.fen) - balance(start.fen);
-  if (balance(best.fen) - balance(played.fen) < 1 || gain < 1) return null;
-  return { kind: 'materialMissed', thing: nameThing(piecesOf(best.captured, opponent(move.color)), gain), best: bestSan };
+  const could = changeSince(start.fen, best, move.color);
+  const did = changeSince(start.fen, played, move.color);
+  if (Math.min(could.net, could.next) - Math.max(did.net, did.next) < 1) return null;
+  const thing = settledThing(piecesOf(best.captured, opponent(move.color)), could);
+  return thing && { kind: 'materialMissed', thing, best: bestSan };
 };
 
 const materialWon: Check = (move, _before, prev) => {
-  const change = swing(move, prev);
-  if (!change || change.net < 1) return null;
-  const won = piecesOf([...change.lead, ...change.line], opponent(move.color));
-  return { kind: 'materialWon', thing: nameThing(won, change.net) };
+  const played = swing(move, prev);
+  const thing = played && settledThing(piecesOf([...played.lead, ...played.line], opponent(move.color)), played.change);
+  return thing && { kind: 'materialWon', thing };
 };
 
 const BAD_CHECKS: readonly Check[] = [mateAllowed, mateMissed, forkAllowed, materialLost, materialMissed];
@@ -145,7 +167,9 @@ const GOOD_CHECKS: readonly Check[] = [forkMade, materialWon];
  * move; `prev` is the previous move. Bad labels get only bad facts, other labels only good ones.
  */
 export function findFact(move: ReviewedMove, before: Score | null, prev: ParsedMove | undefined): Fact | null {
-  const checks = BAD_LABELS.has(move.label) ? BAD_CHECKS : GOOD_CHECKS;
+  const isBad = BAD_LABELS.has(move.label);
+  if (!isBad && mateIn(move.evalAfter, opponent(move.color)) !== null) return null;   // nothing to praise
+  const checks = isBad ? BAD_CHECKS : GOOD_CHECKS;
   for (const check of checks) {
     const fact = check(move, before, prev);
     if (fact) return fact;

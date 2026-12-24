@@ -88,6 +88,16 @@ test('a found move costs the gap to the best move outside the group', async () =
   expect(f.missCost).toBe(0);
 });
 
+test("the engine's best move is found even when the next search scores it lower", async () => {
+  // 7rzcutsf, 24. Ke3: 0 cp before the move, but -65 cp in the search of the next position.
+  const fen = 'r4r1k/1p2Np2/p2p1np1/2p5/Q1P1P2p/3B1P2/PP2K1q1/R6R w - - 2 24';
+  const { engine } = fakeEngine([line('e2e3', 0), line('e2d1', -629)]);
+  const after = expectedPoints({ type: 'cp', value: -65 });
+  const r = await rateTurn(fen, { uci: 'e2e3', after }, deps(engine, fakeMaia({ e2e3: 0.3, e2d1: 0.7 })), signal());
+  expect(r.found).toBe(true);
+  expect(r.missCost).toBeCloseTo(0.5 - expectedPoints({ type: 'cp', value: -629 }), 4);
+});
+
 // Every position: the first two legal moves at 0 cp; Maia spreads evenly over the legal moves.
 function gameFakes(onSee: (fen: string) => void = () => {}) {
   const calls: Call[] = [];

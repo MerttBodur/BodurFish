@@ -1,7 +1,7 @@
 // Sentence data for the coach. Each variant states only what its fact states and uses the same
 // placeholders as the first variant of its situation. A situation with no titles never sets one.
 export type Situation =
-  | 'mateAllowed' | 'mateAllowedInOne' | 'mateMissed' | 'mateMissedInOne'
+  | 'checkmate' | 'mateAllowed' | 'mateAllowedInOne' | 'mateMissed' | 'mateMissedInOne'
   | 'forkAllowed' | 'fork' | 'materialLost' | 'materialMissed' | 'materialWon' | 'undefended'
   | 'fallbackBad' | 'best' | 'excellent' | 'good' | 'great' | 'brilliant' | 'book'
   | 'growthChance' | 'heroicChance' | 'growthFound' | 'heroicFound';
@@ -9,6 +9,10 @@ export type Situation =
 export interface Variants { titles: string[]; texts: string[] }
 
 export const TEMPLATES: Record<Situation, Variants> = {
+  checkmate: {
+    titles: ['Checkmate', 'Checkmate!', 'That is mate'],
+    texts: ['This is checkmate.', 'Checkmate. The game is over.', 'Checkmate, and the game ends here.'],
+  },
   mateAllowed: {
     titles: ['Checkmate is coming', 'Mate is coming', 'A forced mate'],
     texts: [

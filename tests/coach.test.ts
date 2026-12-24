@@ -97,6 +97,17 @@ test('a black move uses the ellipsis tag', () => {
   expect(coachGame(reviewOf('b', '*', [black]), 'b', [])[0].tag).toBe('1… e5: best');
 });
 
+test.each([
+  // Opera, 17. Rd8#: the rook also attacks the knight on b8.
+  ['White', '1n2kb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 w k - 0 17', 'd1d8', 'Great'],
+  ['Black', 'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2', 'd8h4', 'Best'],
+] as const)('a mating move by %s is called checkmate', (_side, fen, uci, label) => {
+  const mate = moveFrom(fen, uci, label, { evalAfter: null });
+  const c = coachGame(reviewOf('mate', '*', [mate]), 'w', [])[0];
+  expect(c.title).toMatch(/mate/i);
+  expect(TEMPLATES.checkmate.texts).toContain(c.text);
+});
+
 test('book move names the opening when known', () => {
   const book = moveFrom(QUIET, 'g2g4', 'Book');
   const named = coachGame(reviewOf('book', '*', [book], { eco: 'A00', name: 'Fool Opening' }), 'w', [])[0];

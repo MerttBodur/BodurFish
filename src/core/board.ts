@@ -23,6 +23,8 @@ export interface Played {
   /** Number of moves played. */
   plies: number;
   captured: { color: Color; piece: PieceSymbol; square: Square }[];
+  /** What the side to move at the end can still win by a capture. */
+  pending: number;
 }
 
 export function pieceName(p: PieceSymbol): PieceName {
@@ -77,13 +79,37 @@ function capturedSquare(to: Square, flags: string, mover: Color): Square {
   return `${to[0]}${rank}` as Square;
 }
 
+/**
+ * What the side to move wins by its best capture, counting the recaptures on that square; 0 when no
+ * capture wins anything. En passant is not looked at.
+ */
+function captureGain(chess: Chess, squares: readonly Square[]): number {
+  let best = 0;
+  for (const to of squares) {
+    for (const from of chess.attackers(to, chess.turn())) {
+      const move = tryMove(chess, from + to) ?? tryMove(chess, `${from}${to}q`);
+      if (!move?.captured) continue;    // a pinned piece attacks but cannot take
+      best = Math.max(best, VALUES[move.captured] - captureGain(chess, [to]));
+      chess.undo();
+    }
+  }
+  return best;
+}
+
+/** What the side to move in `chess` can still win at once: above 0, a trade is half done. */
+function pendingGain(chess: Chess): number {
+  const targets = chess.board().flat().filter((piece) => piece !== null && piece.color !== chess.turn());
+  return captureGain(chess, targets.map((piece) => piece!.square));
+}
+
+/** Plays `line` for 6 plies, then on (up to 10) while a trade is still going. */
 export function playQuiet(fen: string, line: readonly string[]): Played | null {
   const chess = new Chess(fen);
   const captured: Played['captured'] = [];
   let plies = 0;
   let lastWasCapture = false;
   for (const uci of line) {
-    if (plies >= MAX_PLIES || (plies >= QUIET_PLIES && !lastWasCapture)) break;
+    if (plies >= MAX_PLIES || (plies >= QUIET_PLIES && !lastWasCapture && pendingGain(chess) === 0)) break;
     const move = tryMove(chess, uci);
     if (!move) return null;
     plies += 1;
@@ -96,7 +122,7 @@ export function playQuiet(fen: string, line: readonly string[]): Played | null {
       });
     }
   }
-  return { fen: chess.fen(), plies, captured };
+  return { fen: chess.fen(), plies, captured, pending: pendingGain(chess) };
 }
 
 export function nameThing(captured: readonly PieceSymbol[], net: number): Thing {

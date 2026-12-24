@@ -93,3 +93,53 @@ test('a mate the engine line does not reach is dropped', () => expect(findFact(
 test('the last move of a finished game gives no fact and does not throw', () => expect(findFact(
   reviewed(FOOL_BLACK, 'd8h4', 'Best', { lineAfter: [], evalAfter: null }),
   { type: 'mate', value: -1 }, undefined)).toBeNull());
+
+// 9opx3qh7, 10... Nxf3+ 11. Bxf3: an even knight trade.
+const [KNIGHT_TAKES, BISHOP_TAKES] = parseGame('1. d4 e5 2. dxe5 d6 3. exd6 Bxd6 4. Nf3 Nf6 5. Nc3 O-O 6. a3 Nc6 '
+  + '7. e3 a6 8. Be2 h6 9. O-O Ne5 10. Bd2 Nxf3+ 11. Bxf3 *').moves.slice(-2);
+// The bishop that takes on e4 stands attacked for three plies before the rook takes it back.
+const LATE_RECAPTURE = ['f8e8', 'c3e2', 'f6e4', 'f3e4', 'd8h4', 'f2f4', 'e8e4', 'e2c3', 'e4e8', 'd2e1'];
+
+test.each([
+  ['is played out when the line goes on', LATE_RECAPTURE],
+  ['gives no fact when the line stops before it', LATE_RECAPTURE.slice(0, 6)],
+])('a recapture still to come %s', (_name, lineAfter) => {
+  const move = reviewed(BISHOP_TAKES.fenBefore, BISHOP_TAKES.uci, 'Best', { lineAfter, evalAfter: { type: 'cp', value: 46 } });
+  expect(findFact(move, { type: 'cp', value: 41 }, KNIGHT_TAKES)).toBeNull();
+});
+
+test('an unsettled loss is not stated', () => expect(findFact(
+  // Black takes a protected knight, and the line stops before White takes back.
+  reviewed('4k3/8/2n5/8/3N4/4P3/8/4K3 w - - 0 1', 'e1e2', 'Inaccuracy', { lineAfter: ['c6d4'] }),
+  { type: 'cp', value: 0 }, undefined)).toBeNull());
+
+test('an unsettled missed win is not stated', () => expect(findFact(
+  // Nxc6 only trades knights, but the best line stops before bxc6.
+  reviewed('4k3/1p6/2n5/8/3N4/4P3/8/4K3 w - - 0 1', 'e1e2', 'Inaccuracy', { bestLine: ['d4c6'], lineAfter: ['c6d4', 'e3d4'] }),
+  { type: 'cp', value: 0 }, undefined)).toBeNull());
+
+test('a good move that allows a forced mate wins nothing', () => {
+  // Opera, 15... Nxd7 16. Qb8+ Nxb8 17. Rd8#
+  const move = reviewed('4kb1r/p2B1ppp/4qn2/4p1B1/4P3/1Q6/PPP2PPP/2KR4 b k - 0 15', 'f6d7', 'Good',
+    { lineAfter: ['b3b8', 'd7b8', 'd1d8'], evalAfter: { type: 'mate', value: 2 } });
+  expect(findFact(move, { type: 'cp', value: 1183 }, undefined)).toBeNull();
+});
+
+test('a good move that allows a forced mate is not praised as a fork', () => expect(findFact(
+  reviewed('4k3/8/8/8/3n4/8/8/R3K3 b - - 1 1', 'd4c2', 'Good', { lineAfter: ['e1d1'], evalAfter: { type: 'mate', value: 5 } }),
+  { type: 'cp', value: 0 }, undefined)).toBeNull());
+
+test('a small capture still to come does not hide a big loss', () => {
+  // Rooks are traded and the queen goes for a knight; the pawns on e4 and d5 can still take each other.
+  const [nxf7] = parseGame('1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 *').moves.slice(-1);
+  const lineAfter = ['g5g2', 'b1c3', 'g2h1', 'c4f1', 'd4f3', 'd1f3', 'h1f3', 'f7h8', 'd7d5', 'd2d4'];
+  const move = reviewed(nxf7.fenBefore, nxf7.uci, 'Blunder', { lineAfter, evalAfter: { type: 'cp', value: -574 } });
+  expect(findFact(move, { type: 'cp', value: -44 }, undefined)).toMatchObject({ kind: 'materialLost', thing: 'material' });
+});
+
+test('a traded piece is not named as won', () => {
+  // 7rzcutsf, 27... Ne5+: the queens come off, and Black keeps the rook from h1.
+  const move = reviewed('4rr1k/1p2Np2/p2p2p1/2p5/2P1P1n1/3K1P1p/PP4q1/R2Q1B1R b - - 5 27', 'g4e5', 'Excellent',
+    { lineAfter: ['d3e3', 'g2h1', 'f1e2', 'h1d1', 'e7g6', 'h8g7', 'a1d1', 'f7g6', 'd1h1', 'f8h8'], evalAfter: { type: 'cp', value: -647 } });
+  expect(findFact(move, { type: 'cp', value: -703 }, undefined)).toEqual({ kind: 'materialWon', thing: 'rook' });
+});

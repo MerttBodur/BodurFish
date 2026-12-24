@@ -92,8 +92,9 @@ function factPick(fact: Fact, move: ReviewedMove, you: Color | null): Pick {
   }
 }
 
-/** The fact for the move, or the label's own sentence when there is none. */
+/** Checkmate first, then the fact for the move, or the label's own sentence when there is none. */
 function mainPick(fact: Fact | null, move: ReviewedMove, you: Color | null, opening: string): Pick {
+  if (move.san.endsWith('#')) return { situation: 'checkmate', values: {} };
   if (fact) return factPick(fact, move, you);
   if (BAD_LABELS.has(move.label)) return { situation: 'fallbackBad', values: { Label: move.label, best: move.bestSan } };
   if (move.label === 'Book') return { situation: 'book', values: { opening } };

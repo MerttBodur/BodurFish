@@ -6,13 +6,12 @@ import { expectedPoints } from '../core/score';
 import type { Color, GameReview, Label, MoveRating, ParsedGame, ReviewedMove, Score, TurnRating } from '../core/types';
 import { el } from './loadScreen';
 import { createBoard, type PlayerInfo } from './review/board';
-import { evalText, evalWords, whitePercent } from './review/format';
+import { betterMove, evalText, evalWords, whitePercent } from './review/format';
 
 const SYMBOLS: Record<Label, string> = {
   Book: '📖', Brilliant: '!!', Great: '!', Best: '★', Excellent: '👍',
   Good: '✓', Miss: '✗', Inaccuracy: '?!', Mistake: '?', Blunder: '??',
 };
-const SHOWS_BEST: ReadonlySet<Label> = new Set<Label>(['Good', 'Miss', 'Inaccuracy', 'Mistake', 'Blunder']);
 const BADGE_SYMBOLS: Record<Badge['kind'], string> = { Heroic: '⚔', Growth: '🌱' };
 
 export interface ReviewScreen {
@@ -56,13 +55,6 @@ const barPercent = (s: Score | null, result: string) =>
 
 const movesText = (r: GameReview) =>
   [...r.moves.map(m => (m.color === 'w' ? `${Math.ceil(m.ply / 2)}. ${m.san}` : m.san)), r.game.result].join(' ');
-
-// The engine's best move from the position after `ply`, when the game went another way.
-function arrowAt(r: GameReview, ply: number): string | null {
-  const next = r.moves[ply];
-  const best = next?.bestLine[0];
-  return best && best !== next.uci ? best : null;
-}
 
 function section(label: string, className: string, ...children: HTMLElement[]): HTMLElement {
   const s = el('section', { className }, ...children);
@@ -151,7 +143,7 @@ export function createReviewScreen(onNewGame: () => void): ReviewScreen {
       ...(move ? [' ', labelTag(move.label)] : []), ...(badge ? [' ', badgeTag(badge)] : [])));
     const turn = ratings?.[ply - 1];
     if (turn) selected.append(el('p', { className: 'rating-sentence' }, ratingSentence(turn.rating)));
-    if (move && SHOWS_BEST.has(move.label)) selected.append(el('p', { className: 'best' }, `Best was ${move.bestSan}.`));
+    if (move && betterMove(move)) selected.append(el('p', { className: 'best' }, `Best was ${move.bestSan}.`));
   }
 
   function showSideChoice(game: ParsedGame) {
@@ -198,7 +190,7 @@ export function createReviewScreen(onNewGame: () => void): ReviewScreen {
     board.show(position, move ? [move.uci.slice(0, 2) as Key, move.uci.slice(2, 4) as Key] : undefined,
       move && /[+#]$/.test(move.san) ? turn : false);
     board.setSticker(move ? move.uci.slice(2, 4) as Square : null, move?.label ?? null);
-    board.setArrow(arrowAt(r, ply));
+    board.setArrow(betterMove(move));
     board.element.setAttribute('aria-label', move ? `Board after ${notation(move)}` : 'Board at the starting position');
     fen.value = position;
     showEval();

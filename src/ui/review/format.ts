@@ -1,7 +1,7 @@
 // Text and numbers the review screen shows. Pure: no DOM.
 import type { Square } from 'chess.js';
 import type { Color as Orientation } from 'chessground/types';
-import type { Color, Label, Score } from '../../core/types';
+import type { Color, Label, ReviewedMove, Score } from '../../core/types';
 
 const MINUS = '\u2212';
 const DASH = '\u2013';
@@ -63,3 +63,12 @@ export const MARK_COLORS: Record<Label, { bg: string; ink: string } | null> = {
   Inaccuracy: { bg: '#F2C14E', ink: '#1D2321' }, Mistake: ORANGE, Miss: ORANGE,
   Blunder: { bg: '#C8322B', ink: '#FFFFFF' }, Great: GREEN, Brilliant: GREEN,
 };
+
+const HAS_BETTER: ReadonlySet<Label> = new Set<Label>(['Good', 'Miss', 'Inaccuracy', 'Mistake', 'Blunder']);
+
+/** The move (UCI) that was better than the one just played, from the position before it; null when there is none to show. */
+export function betterMove(move: ReviewedMove | undefined): string | null {
+  if (!move || !HAS_BETTER.has(move.label)) return null;
+  const best = move.bestLine[0];
+  return best && best !== move.uci ? best : null;
+}

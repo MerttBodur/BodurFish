@@ -122,6 +122,18 @@ test('the board shows the label sticker and the evaluation bar', async ({ page }
   await expect(evalBar(page)).toHaveAttribute('aria-label', /^Evaluation: /);
 });
 
+test('an arrow shows the better move after a mistake', async ({ page }) => {
+  await review(page, game('Ann', 'Bob', '1. e4 e5 2. Ba6'));   // ends on the mistake, so no reply can explain an arrow
+  await expect(moves(page)).toHaveCount(3);
+  const arrow = page.locator('.cg-shapes line');
+  await expect(arrow).toHaveCount(0);                         // the start position
+  await page.locator('[data-ply="3"]').click();               // 2. Ba6 hangs the bishop
+  await expect(selected(page)).toContainText('Best was');
+  await expect(arrow).toHaveCount(1);
+  await page.getByRole('button', { name: 'First' }).click();
+  await expect(arrow).toHaveCount(0);
+});
+
 test('Flip board swaps the players and turns the evaluation bar over', async ({ page }) => {
   await review(page, SHORT);
   await expect(moves(page)).toHaveCount(4);

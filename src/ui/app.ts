@@ -6,6 +6,9 @@ import '@fontsource/rubik/900.css';
 import './style.css';
 import './games.css';
 import './lines.css';
+import './analyze.css';
+import { DEFAULT_POSITION } from 'chess.js';
+import { createAnalysis } from '../core/analysis';
 import { guessSide } from '../core/badges';
 import { groupGames } from '../core/gameGroups';
 import { SourceError, playerRatings, recentGames, type Site } from '../core/gameSources';
@@ -21,6 +24,7 @@ import { Maia, MaiaError } from '../maia/maia';
 import { startWorkerRuntime } from '../maia/workerRuntime';
 import { loadProfile, saveProfile, type Profile } from '../storage/profile';
 import { openStore } from '../storage/store';
+import { createHeader, type Page } from './header';
 import { createLoadScreen, el } from './loadScreen';
 import { addName } from './ratingForm';
 import { createReviewScreen } from './reviewScreen';
@@ -76,6 +80,7 @@ async function main(root: HTMLElement) {
   let profile: Profile | null = loadProfile();  // kept in memory even when it cannot be stored
   let shown: GameReview | null = null;          // the saved record of the review on screen
   let lastPlayer: string | null = null;         // the name last used for "Find games"
+  let page: Page = 'home';
   let searching: object | null = null;          // the latest "Find games"; older answers are dropped
 
   const engine = lazy(async () => {
@@ -105,10 +110,11 @@ async function main(root: HTMLElement) {
     },
   };
 
-  const tagline = el('p', { className: 'tagline' }, 'Load a chess game and see where it turned, move by move.');
-  const showHeader = (isReview: boolean) => {
-    tagline.hidden = isReview;
-    review.head.hidden = !isReview;
+  const goTo = (next: Page) => {
+    page = next;
+    header.show(next);
+    load.element.hidden = next !== 'home';
+    review.element.hidden = next === 'home';
   };
   // Stops all work on the review on screen.
   const leave = () => {
@@ -118,17 +124,20 @@ async function main(root: HTMLElement) {
   };
   const showLoad = () => {
     leave();
-    showHeader(false);
-    review.element.hidden = true;
-    load.element.hidden = false;
+    goTo('home');
     void store.listReviews().then(load.showReviews, () => load.showReviews([]));
   };
-  const showReviewScreen = () => {
+  const showBoard = (next: 'review' | 'analyze') => {
     load.showError(null);
-    showHeader(true);
-    load.element.hidden = true;
-    review.element.hidden = false;
+    goTo(next);
     window.scrollTo(0, 0);
+  };
+  // Never saved, so nothing of it is kept here.
+  const showAnalysis = (startFen = DEFAULT_POSITION) => {
+    leave();
+    shown = null;
+    showBoard('analyze');
+    review.showAnalysis(createAnalysis(startFen));
   };
   const fail = (e: unknown) => {
     showLoad();
@@ -177,7 +186,7 @@ async function main(root: HTMLElement) {
   async function startReview(game: ParsedGame, color: Color | null = null) {
     const controller = begin();
     const isCurrent = () => running === controller;
-    showReviewScreen();
+    showBoard('review');
     review.showProgress(game);
     try {
       const client = await engine.get();
@@ -251,7 +260,7 @@ async function main(root: HTMLElement) {
         return;
       }
       leave();
-      showReviewScreen();
+      showBoard('review');
       show(saved);
       if (!saved.ratings) void rate(saved, begin());
     },
@@ -265,7 +274,11 @@ async function main(root: HTMLElement) {
       load.showReviews(await store.listReviews());
     },
   });
-  const review = createReviewScreen(showLoad, analyst);
+  const review = createReviewScreen({ onNewGame: showLoad, onLoadFen: showAnalysis }, analyst);
+  const header = createHeader({
+    onHome: showLoad,
+    onAnalyze: () => { if (page !== 'analyze') showAnalysis(); },    // a line on the board is not thrown away
+  }, review.head);
   review.onSideChange(you => {
     if (!shown) return;
     shown = { ...shown, you };
@@ -275,7 +288,7 @@ async function main(root: HTMLElement) {
 
   const notice = el('p', { className: 'notice', hidden: store.persistent }, 'Reviews cannot be saved in this browser window.');
   root.replaceChildren(
-    el('header', {}, el('h1', {}, 'BodurFish'), tagline, review.head),
+    header.element,
     el('main', {}, notice, load.element, review.element),
     footer());
   load.showRating(profile);

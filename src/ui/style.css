@@ -151,8 +151,8 @@ ul.reviews li {
 
 /* Review screen: three columns, 1392px wide at most (handoff "Layout") */
 #app:has(> main > .review-screen:not([hidden])) { max-width: 1440px; padding: 0 24px; }
-/* One 72px row while a review is shown: the title, the opening and `New game`. */
-header:has(> .review-head:not([hidden])) { display: flex; align-items: center; gap: 20px; padding: 14px 0; }
+/* One 72px row while a board is shown: the title, Analyze, the opening and `New game`. */
+header:has(> .review-head:not([hidden])) { flex-wrap: nowrap; padding: 14px 0; }
 .review-head { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .review-head button { flex: none; }
 .opening { min-width: 0; margin: 0; line-height: 1.3; color: var(--ink-2); }
@@ -382,10 +382,8 @@ footer p { margin: 4px 0; }
 @media (max-width: 699px) {
   .move-list { max-height: 40vh; }
   header { padding-top: 20px; }
-  /* No room for the opening beside the title: it gets its own row. */
+  /* No room for the opening beside the title: it gets a row of its own, with `New game`. */
   header:has(> .review-head:not([hidden])) { flex-wrap: wrap; gap: 8px 20px; }
-  .review-head { display: contents; }
-  .review-head button { margin-left: auto; }
-  .opening { order: 1; flex: 1 0 100%; }
+  .review-head { flex: 1 0 100%; }
   .panel { padding: 16px; }
 }

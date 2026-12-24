@@ -136,6 +136,9 @@ export function legalMoves(fen: string): Map<Square, Square[]> {
     [from, [...new Set(moves.filter((m) => m.from === from).map((m) => m.to))]]));
 }
 
+/** The side to move is in check. */
+export const isCheck = (fen: string): boolean => new Chess(fen).inCheck();
+
 export function isPromotion(fen: string, from: Square, to: Square): boolean {
   return new Chess(fen).moves({ verbose: true, square: from }).some((m) => m.to === to && m.promotion !== undefined);
 }

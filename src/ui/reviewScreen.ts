@@ -11,6 +11,8 @@ export interface ReviewScreen {
   showProgress(game: ParsedGame): void;
   setProgress(done: number, total: number): void;
   showReview(review: GameReview, playerRating: number | null): void;
+  /** A board without a game. */
+  showAnalysis(review: GameReview): void;
   setRatingProgress(done: number, total: number): void;
   showRatings(ratings: TurnRating[]): void;
   showRatingError(message: string): void;
@@ -41,33 +43,47 @@ function createProgress() {
   };
 }
 
-export function createReviewScreen(onNewGame: () => void, analyst: LineAnalyst): ReviewScreen {
+export interface ReviewScreenHandlers {
+  onNewGame(): void;
+  /** Another position for the analysis on screen. */
+  onLoadFen(fen: string): void;
+}
+
+export function createReviewScreen({ onNewGame, onLoadFen }: ReviewScreenHandlers, analyst: LineAnalyst): ReviewScreen {
   let sideChanged: (you: Color | null) => void = () => {};
   const opening = el('p', { className: 'opening' });
   const newGame = el('button', { type: 'button', className: 'secondary' }, 'New game');
   newGame.addEventListener('click', onNewGame);
   const analysis = createProgress();
-  const view = createGameView(you => sideChanged(you), analyst);
+  const view = createGameView({ onSide: you => sideChanged(you), onLoadFen }, analyst);
   const head = el('div', { className: 'review-head' }, opening, newGame);
   const element = el('section', { className: 'review-screen' }, analysis.element, view.element);
   listenForSteps(() => !element.hidden && !view.element.hidden, view.step);
+
+  function showView(title: string, review: GameReview, playerRating: number | null, isGame: boolean) {
+    opening.textContent = title;
+    newGame.hidden = !isGame;
+    analysis.element.hidden = true;
+    view.element.hidden = false;
+    view.show(review, playerRating);
+  }
 
   return {
     element,
     head,
     showProgress(game) {
       opening.textContent = '';
+      newGame.hidden = false;
       analysis.start(game);
       analysis.element.hidden = false;
       view.element.hidden = true;
     },
     setProgress: analysis.set,
     showReview(review, playerRating) {
-      opening.textContent = review.opening ? `${review.opening.eco} ${review.opening.name}` : 'Unknown opening';
-      analysis.element.hidden = true;
-      view.element.hidden = false;
-      view.show(review, playerRating);
+      const title = review.opening ? `${review.opening.eco} ${review.opening.name}` : 'Unknown opening';
+      showView(title, review, playerRating, true);
     },
+    showAnalysis: review => showView('Analysis board', review, null, false),
     setRatingProgress: (done, total) => view.setStatus(`Finding Growth moves… ${done} of ${total}`),
     showRatings(ratings) {
       view.setStatus(null);

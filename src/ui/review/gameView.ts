@@ -1,11 +1,14 @@
 // The finished review: the coach, the board and the analysis column, all driven by the place on the board.
 import type { Square } from 'chess.js';
 import type { Key } from 'chessground/types';
+import { isAnalysis } from '../../core/analysis';
 import { badgeFor, type Badge } from '../../core/badges';
 import { coachMoveAt, type Coach } from '../../core/coach';
 import { explainAt, explainGame, type Explanation } from '../../core/explain';
 import { lineReview, resultAt } from '../../core/lineReview';
-import { fenAt, legalMoves, lineStart, playAt, removeFrom, stepFrom, type Lines, type Place, type Step } from '../../core/lines';
+import {
+  fenAt, isCheck, legalMoves, lineStart, pathTo, playAt, removeFrom, startFenOf, stepFrom, type Lines, type Place, type Step,
+} from '../../core/lines';
 import { expectedPoints } from '../../core/score';
 import type { Color, GameReview, Label, ParsedMove, ReviewedMove, Score, TurnRating } from '../../core/types';
 import type { LineAnalyst } from '../../engine/lineAnalyst';
@@ -20,6 +23,7 @@ import { createLineEngine, scoreOf, type Known, type LineEngine } from './lineEn
 import { createLineMenu, type LineMenuHandlers } from './lineMenu';
 import { createMoveList, type MoveListHandlers } from './moveList';
 import { createMoveSummary } from './moveSummary';
+import { createPositionText } from './positionText';
 import { playSound, soundFor, soundOf, type Sound } from './sounds';
 
 /** What the screen shows. `you` is undefined until the side is known, and null for Neither. */
@@ -59,6 +63,9 @@ const ENGINE_STOPPED = 'The engine stopped, so your moves have no evaluation.';
 
 const START: Place = { ply: 0, line: null };
 const isSamePlace = (a: Place, b: Place) => a.ply === b.ply && a.line === b.line;
+
+/** What the line engine found out counts here: in a line, and everywhere in an analysis. */
+const isLineEngines = ({ review, place }: Shown) => place.line !== null || isAnalysis(review);
 
 // A line move has no label until it is judged.
 const moveAt = ({ review, lines, known }: Shown, { ply, line }: Place): (ParsedMove & { label?: Label }) | undefined =>
@@ -107,18 +114,11 @@ function showPosition(board: BoardView, shown: Shown) {
   const fen = fenAt(shown.review.game, shown.lines, shown.place);
   const turn = fen.split(' ')[1] === 'w' ? 'white' : 'black';
   board.show(fen, move ? [move.uci.slice(0, 2) as Key, move.uci.slice(2, 4) as Key] : undefined,
-    move && /[+#]$/.test(move.san) ? turn : false);
+    isCheck(fen) && turn);
   board.setMovable(legalMoves(fen), turn);
   showSticker(board, shown);
-  board.element.setAttribute('aria-label', move ? `Board after ${notation(move)}` : 'Board at the starting position');
-}
-
-function createPositionText() {
-  const fen = el('input', { id: 'review-fen', readOnly: true });
-  const pgn = el('input', { id: 'review-pgn', readOnly: true });
-  const element = el('div', { className: 'position-text' },
-    el('label', { htmlFor: 'review-fen' }, 'FEN'), fen, el('label', { htmlFor: 'review-pgn' }, 'PGN'), pgn);
-  return { element, fen, pgn };
+  const start = isAnalysis(shown.review) ? 'Board at the start of the analysis' : 'Board at the starting position';
+  board.element.setAttribute('aria-label', move ? `Board after ${notation(move)}` : start);
 }
 
 function section(label: string, className: string, ...children: HTMLElement[]): HTMLElement {
@@ -131,13 +131,14 @@ interface PartHandlers extends BoardHandlers, Omit<CoachHandlers, 'onArrow'>, Om
   onStep(step: Step): void;
   onBack(): void;
   onEngineToggle(): void;
+  onLoadFen(fen: string): void;
 }
 
 function createParts(handlers: PartHandlers) {
-  const { onPick, onStep, onBack, onEngineToggle } = handlers;
+  const { onPick, onStep, onBack, onEngineToggle, onLoadFen } = handlers;
   const board = createBoard(handlers);
   board.element.setAttribute('role', 'group');
-  const position = createPositionText();
+  const position = createPositionText(onLoadFen);
   const summary = createMoveSummary();
   const coach = createCoachColumn({ ...handlers, onArrow: board.setArrow }, summary.element);
   const engine = createEngineCard(onEngineToggle);
@@ -165,10 +166,11 @@ function lineEvalView(fen: string, known: Known, you: Color | null): EvalView {
   return { ...view, missing: known.hasFailed ? 'failed' : 'waiting' };
 }
 
-function evalView({ review, lines, place, known, you = null }: Shown): EvalView {
+function evalView(shown: Shown): EvalView {
+  const { review, lines, place, known, you = null } = shown;
   const { game, moves } = review;
   const fen = fenAt(game, lines, place);
-  if (place.line !== null) return lineEvalView(fen, known, you);
+  if (isLineEngines(shown)) return lineEvalView(fen, known, you);
   const line = place.ply === 0 ? moves[0].bestLine : moves[place.ply - 1].lineAfter;
   return { fen, score: scoreAt(review, place.ply), line, result: game.result, you };
 }
@@ -181,13 +183,13 @@ function showBar(board: BoardView, isOn: boolean, { score, result, you, missing 
   board.setEval(barPercent(score, result), `Evaluation: ${evalText(score, result)}, ${evalWords(score, result, you)}`);
 }
 
-// The engine card, the evaluation bar and, in a line, the arrow of the best next move. The switch hides
+// The engine card, the evaluation bar and, in a line or an analysis, the arrow of the best next move. The switch hides
 // all three; the arrow of a game move is the coach's, and stays.
 function showEval({ engine, board }: Parts, shown: Shown) {
   const view = evalView(shown);
   engine.show(view);
   showBar(board, engine.isOn(), view);
-  if (shown.place.line !== null) board.setArrow(engine.isOn() ? view.line[0] ?? null : null);
+  if (isLineEngines(shown)) board.setArrow(engine.isOn() ? view.line[0] ?? null : null);
 }
 
 function showStatus({ status }: Parts, shown: Shown): Shown {
@@ -199,7 +201,9 @@ function showStatus({ status }: Parts, shown: Shown): Shown {
 
 /** The comment on the line move on the board, and the move itself once it is judged. */
 function lineComment({ review, lines, known, you }: Shown, id: number): { comment: Coach; move: ReviewedMove | null } {
-  const own = lineReview(review, lines, known.judged, id);
+  // In an analysis the engine finds the first evaluation too: a mate missed on the first move is told from it.
+  const startEval = isAnalysis(review) ? scoreOf(known, startFenOf(review.game))?.whiteScore ?? undefined : review.startEval;
+  const own = lineReview({ ...review, startEval }, lines, known.judged, id);
   if (!own) {
     const title = known.hasFailed ? 'No evaluation for this move' : 'Looking at your move';
     return { comment: { tag: notation(lines.find(l => l.id === id)!.move), title, text: '' }, move: null };
@@ -214,32 +218,44 @@ function showLineComment({ coach }: Parts, shown: Shown) {
   coach.showLine(comment, move);
 }
 
+// Who was winning needs a game.
+function showGraph({ graph }: Parts, { review, place, you }: Shown) {
+  graph.element.hidden = isAnalysis(review);
+  if (!isAnalysis(review)) graph.show(review, place.ply, you ?? null);
+}
+
 // Everything that depends on the player: their side, their rating and the move ratings.
 function showPlayer(parts: Parts, shown: Shown) {
-  const { review, you, place, explanations, ratings, playerRating } = shown;
+  const { review, you, explanations, ratings, playerRating } = shown;
   const badges = badgesOf(shown);
   parts.moveList.setBadges(badges);
   parts.coach.setGame(review, you, badges, explanations);
   parts.summary.show({ review, you, badges, hasRatings: ratings !== null, hasPlayerRating: playerRating !== null });
   showPlayers(parts.board, shown);
   showEval(parts, shown);
-  parts.graph.show(review, place.ply, you ?? null);
+  showGraph(parts, shown);
 }
 
 function showSteps({ controls }: Parts, { review, lines, place }: Shown) {
   controls.update(isSamePlace(place, START), isSamePlace(place, stepFrom(review.game, lines, place, 'next')));
 }
 
+/** A review shows its whole game; an analysis the moves up to the position on the board. */
+function pgnOf({ review, lines, place }: Shown): string {
+  if (!isAnalysis(review)) return `${movesText(review.moves)} ${review.game.result}`;
+  return place.line === null ? '' : movesText(pathTo(lines, place.line).map(l => l.move));
+}
+
 function showMove(parts: Parts, shown: Shown) {
-  const { review, you, place, lines } = shown;
+  const { review, place, lines } = shown;
   showPosition(parts.board, shown);
-  parts.position.fen.value = fenAt(review.game, lines, place);
+  parts.position.show(fenAt(review.game, lines, place), pgnOf(shown));
   parts.coach.select(place.ply, place.line === null);
   showLineComment(parts, shown);
   showEval(parts, shown);
   parts.moveList.select(place);
-  parts.back.hidden = place.line === null;
-  parts.graph.show(review, place.ply, you ?? null);
+  parts.back.hidden = place.line === null || isAnalysis(review);
+  showGraph(parts, shown);
   showSteps(parts, shown);
   showStatus(parts, shown);
 }
@@ -265,7 +281,8 @@ function showReview(parts: Parts, shown: Shown) {
   parts.lineMenu.close();
   parts.board.setOrientation(sideUp(you));
   parts.moveList.render(review.moves);
-  parts.position.pgn.value = `${movesText(review.moves)} ${review.game.result}`;
+  parts.position.setEditable(isAnalysis(review));
+  if (isAnalysis(review)) parts.board.setEval(50, 'Evaluation: thinking…');     // not where the last review left it
   showPlayer(parts, shown);
   showMove(parts, shown);
 }
@@ -302,8 +319,14 @@ function removeOn(parts: Parts, lineEngine: LineEngine, shown: Shown, id: number
   return next;
 }
 
-/** `onSide` must answer with `setPlayerRating`: the rating to use depends on the side, and that shows both. */
-export function createGameView(onSide: (you: Color | null) => void, analyst: LineAnalyst): GameView {
+export interface GameViewHandlers {
+  /** Must answer with `setPlayerRating`: the rating to use depends on the side, and that shows both. */
+  onSide(you: Color | null): void;
+  /** Another position for the analysis on screen. */
+  onLoadFen(fen: string): void;
+}
+
+export function createGameView({ onSide, onLoadFen }: GameViewHandlers, analyst: LineAnalyst): GameView {
   let shown: Shown | null = null;
   const change = (next: (now: Shown) => Shown) => { if (shown) shown = next(shown); };
   const lineEngine = createLineEngine(analyst, known => change(now => showKnown(parts, now, known)));
@@ -327,6 +350,7 @@ export function createGameView(onSide: (you: Color | null) => void, analyst: Lin
       onSide(you);
     },
     onEngineToggle: () => { if (shown) showEval(parts, shown); },
+    onLoadFen,
   });
 
   const update = (news: Partial<Shown>) => change(now => {
@@ -340,8 +364,10 @@ export function createGameView(onSide: (you: Color | null) => void, analyst: Lin
   return {
     element: parts.element,
     show(review, playerRating) {
+      const nothing = lineEngine.reset();
+      const known = isAnalysis(review) ? lineEngine.follow(review, [], START, false) : nothing;
       shown = { review, you: review.you, ratings: review.ratings ?? null, playerRating, place: START, lines: [],
-        known: lineEngine.reset(), explanations: explainGame(review), status: null };
+        known, explanations: explainGame(review), status: null };
       showReview(parts, shown);
     },
     setRatings: ratings => update({ ratings }),

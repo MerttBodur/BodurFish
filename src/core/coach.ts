@@ -1,8 +1,11 @@
 // The coach's comments: what a move does, what is wrong with it and what was better, in template sentences.
+import { isAnalysis } from './analysis';
 import { badgeText, type Badge } from './badges';
 import { TEMPLATES, type Situation } from './coachTemplates';
 import type { Explanation } from './explain';
 import { BAD_LABELS, type Fact } from './facts';
+import { resultAt } from './lineReview';
+import { startFenOf } from './lines';
 import { openingAt } from './openings';
 import { reasonText } from './reasonText';
 import type { Reason } from './reasons';
@@ -236,7 +239,15 @@ const RESULT_WORD: Record<string, Record<Color, string>> = {
   '1/2-1/2': { w: 'drew', b: 'drew' },
 };
 
+function analysisCoach({ game }: GameReview): Coach {
+  const tag = 'Analysis';
+  return resultAt(startFenOf(game)) === '*'
+    ? { tag, title: 'Your move', text: 'Play a move for either side and I will tell you what I think of it.' }
+    : { tag, title: 'The game is over here', text: 'There is no move to play in this position. Load another one to go on.' };
+}
+
 export function startCoach(review: GameReview, you: Color | null): Coach {
+  if (isAnalysis(review)) return analysisCoach(review);
   const count = Math.ceil(review.moves.length / 2);
   const moves = count === 1 ? '1 move' : `${count} moves`;
   const opening = review.opening ? ` ${review.opening.name}.` : '';

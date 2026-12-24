@@ -1,0 +1,64 @@
+// What the end-to-end tests share: loading a game, playing on the board and holding the engine.
+import { expect, type Page } from '@playwright/test';
+
+export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+export const fen = (page: Page) => page.getByLabel('FEN');
+
+export async function pastePgn(page: Page, text: string) {
+  await page.getByLabel('Paste a PGN').fill(text);
+  await button(page, 'Review game').click();
+}
+
+/** The middle of a square, from the box of the board and the side at the bottom. */
+export async function pointOf(page: Page, square: string) {
+  const board = page.locator('cg-board');
+  await board.scrollIntoViewIfNeeded();
+  const box = (await board.boundingBox())!;
+  const isBlackUp = await page.locator('.cg-wrap.orientation-black').count() > 0;
+  const file = 'abcdefgh'.indexOf(square[0]);
+  const rank = Number(square[1]) - 1;
+  const [column, row] = isBlackUp ? [7 - file, rank] : [file, 7 - rank];
+  return { x: box.x + (column + 0.5) * box.width / 8, y: box.y + (row + 0.5) * box.height / 8 };
+}
+
+export async function click(page: Page, square: string) {
+  const { x, y } = await pointOf(page, square);
+  await page.mouse.click(x, y);
+}
+
+export async function play(page: Page, from: string, to: string) {
+  await click(page, from);
+  await click(page, to);
+}
+
+/** Plays moves such as "e2e4 e7e5", each one after the board shows the one before. */
+export async function playAll(page: Page, moves: string) {
+  for (const move of moves.split(' ')) {
+    const before = await fen(page).inputValue();
+    await play(page, move.slice(0, 2), move.slice(2, 4));
+    await expect(fen(page)).not.toHaveValue(before);
+  }
+}
+
+/** The engine does not start before the returned function is called. */
+export async function holdEngine(page: Page) {
+  let release = () => {};
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/engine/*', async route => { await held; await route.continue(); });
+  return release;
+}
+
+/** Everything sent to the engine from now on, read with the returned function. */
+export async function recordCommands(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { sent: string[] };
+    w.sent = [];
+    const post = Worker.prototype.postMessage as (...args: unknown[]) => void;
+    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+      if (typeof args[0] === 'string') w.sent.push(args[0]);
+      post.apply(this, args);
+    };
+  });
+  await page.reload();
+  return () => page.evaluate(() => (window as unknown as { sent: string[] }).sent);
+}

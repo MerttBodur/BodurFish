@@ -1,5 +1,6 @@
 // The left column: the coach's comment on the current move, the side question, the better move, and
 // two pages below them: the count of every move type and the player's mistakes.
+import { isAnalysis } from '../../core/analysis';
 import type { Badge } from '../../core/badges';
 import { coachGame, startCoach, type Coach } from '../../core/coach';
 import type { Explanation } from '../../core/explain';
@@ -98,9 +99,9 @@ function createSideChoice(onAnswer: (you: Color | null) => void, onAsk: () => vo
       white.textContent = isSameName ? `${whiteName} (White)` : whiteName;
       black.textContent = isSameName ? `${blackName} (Black)` : blackName;
     },
-    show(isStart: boolean, isAsking: boolean) {
+    show(canChange: boolean, isAsking: boolean) {
       answers.hidden = !isAsking;
-      change.hidden = !isStart || isAsking;
+      change.hidden = !canChange || isAsking;
     },
   };
 }
@@ -212,7 +213,7 @@ export function createCoachColumn({ onPick, onArrow, onSide }: CoachHandlers, su
     if (!game) return;
     const isAsking = ply === 0 && (isAskingAgain || (game.you === undefined && !line));
     speech.say(isAsking ? SIDE_QUESTION : line ?? game.comments[ply - 1] ?? startCoach(game.review, game.you ?? null));
-    side.show(ply === 0, isAsking);
+    side.show(ply === 0 && !isAnalysis(game.review), isAsking);
     jump.hidden = mistakes.plies().length === 0;
     mistakes.select(ply);
   }
@@ -226,6 +227,7 @@ export function createCoachColumn({ onPick, onArrow, onSide }: CoachHandlers, su
       side.setNames(review);
       mistakes.setGame(review, you);
       pages.setGame(isNew, you, mistakes.plies().length);
+      if (isAnalysis(review)) summary.hidden = true;     // there is no game to count
     },
     select(next, isOnBoard) {
       ply = next;

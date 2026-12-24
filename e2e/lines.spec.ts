@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { Chess } from 'chess.js';
+import { button, click, fen, holdEngine, pastePgn, play, playAll, pointOf, recordCommands } from './support';
 
 const game = (moves: string, result = '*') =>
   `[White "Ann"]\n[Black "Bob"]\n[Date "2024.01.02"]\n[Result "${result}"]\n\n${moves} ${result}\n`;
@@ -11,46 +12,13 @@ const gameMove = (page: Page, ply: number) => page.locator(`[data-ply="${ply}"]`
 const lineMove = (page: Page, id: number) => page.locator(`[data-line="${id}"]`);
 const lineMoves = (page: Page) => page.locator('[data-line]');
 const current = (page: Page) => page.locator('.move-list [aria-current="step"]');
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const backToGame = (page: Page) => button(page, 'Back to game');
 const promotion = (page: Page) => page.getByRole('group', { name: 'Promote to' });
-const fen = (page: Page) => page.getByLabel('FEN');
 
 async function review(page: Page, pgn: string, count: number) {
-  await page.getByLabel('Paste a PGN').fill(pgn);
-  await button(page, 'Review game').click();
+  await pastePgn(page, pgn);
   // The rows of an earlier review stay in the page, hidden, until this one is ready.
   await expect(page.locator('[data-ply]:visible')).toHaveCount(count);
-}
-
-/** The middle of a square, from the box of the board and the side at the bottom. */
-async function pointOf(page: Page, square: string) {
-  const board = page.locator('cg-board');
-  await board.scrollIntoViewIfNeeded();
-  const box = (await board.boundingBox())!;
-  const isBlackUp = await page.locator('.cg-wrap.orientation-black').count() > 0;
-  const file = 'abcdefgh'.indexOf(square[0]);
-  const rank = Number(square[1]) - 1;
-  const [column, row] = isBlackUp ? [7 - file, rank] : [file, 7 - rank];
-  return { x: box.x + (column + 0.5) * box.width / 8, y: box.y + (row + 0.5) * box.height / 8 };
-}
-
-async function click(page: Page, square: string) {
-  const { x, y } = await pointOf(page, square);
-  await page.mouse.click(x, y);
-}
-
-async function play(page: Page, from: string, to: string) {
-  await click(page, from);
-  await click(page, to);
-}
-
-async function playAll(page: Page, moves: string) {
-  for (const move of moves.split(' ')) {
-    const before = await fen(page).inputValue();
-    await play(page, move.slice(0, 2), move.slice(2, 4));
-    await expect(fen(page)).not.toHaveValue(before);
-  }
 }
 
 async function drag(page: Page, from: string, to: { x: number; y: number }) {
@@ -546,29 +514,6 @@ async function openSaved(page: Page, pgn: string, count: number) {
   await page.locator('.reviews li').first().getByRole('button', { name: 'Open' }).click();
   await expect(page.locator('[data-ply]')).toHaveCount(count);
   await expect(ratingProgress(page)).toBeHidden();
-}
-
-/** The engine does not start before the returned function is called. */
-async function holdEngine(page: Page) {
-  let release = () => {};
-  const held = new Promise<void>(resolve => { release = resolve; });
-  await page.route('**/engine/*', async route => { await held; await route.continue(); });
-  return release;
-}
-
-/** Everything sent to the engine from now on, read with the returned function. */
-async function recordCommands(page: Page) {
-  await page.addInitScript(() => {
-    const w = window as unknown as { sent: string[] };
-    w.sent = [];
-    const post = Worker.prototype.postMessage as (...args: unknown[]) => void;
-    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
-      if (typeof args[0] === 'string') w.sent.push(args[0]);
-      post.apply(this, args);
-    };
-  });
-  await page.reload();
-  return () => page.evaluate(() => (window as unknown as { sent: string[] }).sent);
 }
 
 test('the engine follows your move', async ({ page }) => {

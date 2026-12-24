@@ -1,15 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { pastePgn as review } from './support';
 
 const fixture = (name: string) => readFileSync(new URL(`../tests/fixtures/${name}`, import.meta.url), 'utf8');
 const game = (white: string, black: string, moves: string, result = '*') =>
   `[White "${white}"]\n[Black "${black}"]\n[Date "2024.01.02"]\n[Result "${result}"]\n\n${moves} ${result}\n`;
 const SHORT = game('Ann', 'Bob', '1. e4 e5 2. Nf3 Nc6');
-
-async function review(page: Page, pgn: string) {
-  await page.getByLabel('Paste a PGN').fill(pgn);
-  await page.getByRole('button', { name: 'Review game' }).click();
-}
 
 // Only the visible ones: the rows of an earlier review stay in the page, hidden, until the next one is ready.
 const moves = (page: Page) => page.locator('[data-ply]:visible');
@@ -468,6 +464,9 @@ test('the review header is one row, and the step buttons need no scrolling', asy
   const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
   const [title, opening, columns] = [await box('h1'), await box('.opening'), await box('.review-columns')];
   expect(Math.abs(title.y + title.height / 2 - (opening.y + opening.height / 2))).toBeLessThan(8);
+  const analyze = (await page.getByRole('button', { name: 'Analyze' }).boundingBox())!;
+  expect(analyze.x).toBeGreaterThan(title.x + title.width);
+  expect(analyze.x + analyze.width).toBeLessThan(opening.x);
   expect(Math.abs(columns.y - 72)).toBeLessThanOrEqual(8);     // as in the handoff's screenshot
   for (let ply = 0; ply <= 4; ply++) {
     for (const button of await page.locator('.controls button').all()) await expect(button).toBeInViewport({ ratio: 1 });
@@ -486,12 +485,18 @@ test('the review header fits a phone', async ({ page }) => {
   await review(page, SHORT);
   await expect(moves(page)).toHaveCount(4);
   const overlaps = await page.evaluate(() => {
-    const boxes = ['h1', '.opening', 'header button', '.review-columns']
-      .map(s => document.querySelector(s)!.getBoundingClientRect());
+    const boxes = [...document.querySelectorAll('h1, header button, .opening, .review-columns')]
+      .map(node => node.getBoundingClientRect());
     return boxes.flatMap((a, i) => boxes.slice(i + 1).filter(b =>
       a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length;
   });
   expect(overlaps).toBe(0);
+  const middle = async (part: Locator) => { const box = (await part.boundingBox())!; return box.y + box.height / 2; };
+  const [title, analyze] = [page.locator('h1'), page.getByRole('button', { name: 'Analyze' })];
+  const [opening, newGame] = [page.locator('.opening'), page.getByRole('button', { name: 'New game' })];
+  expect(Math.abs(await middle(title) - await middle(analyze))).toBeLessThan(8);
+  expect(Math.abs(await middle(opening) - await middle(newGame))).toBeLessThan(8);
+  expect(await middle(opening)).toBeGreaterThan(await middle(title) + 20);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
 

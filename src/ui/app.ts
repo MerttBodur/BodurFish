@@ -4,8 +4,10 @@ import '@fontsource/rubik/700.css';
 import '@fontsource/rubik/800.css';
 import '@fontsource/rubik/900.css';
 import './style.css';
+import './games.css';
 import { guessSide } from '../core/badges';
-import { SourceError, recentGames } from '../core/gameSources';
+import { groupGames } from '../core/gameGroups';
+import { SourceError, playerRatings, recentGames, type Site } from '../core/gameSources';
 import { GameError, MAX_FILE_BYTES, listGames, parseGame } from '../core/pgn';
 import { rateGame } from '../core/rateGame';
 import { playerRating } from '../core/playerRating';
@@ -72,6 +74,7 @@ async function main(root: HTMLElement) {
   let profile: Profile | null = loadProfile();  // kept in memory even when it cannot be stored
   let shown: GameReview | null = null;          // the saved record of the review on screen
   let lastPlayer: string | null = null;         // the name last used for "Find games"
+  let searching: object | null = null;          // the latest "Find games"; older answers are dropped
 
   const engine = lazy(async () => {
     let port;
@@ -180,23 +183,38 @@ async function main(root: HTMLElement) {
     }
   };
 
+  // The games are shown as soon as they arrive; the ratings are asked for next and filled in.
+  async function findGames(site: Site, player: string) {
+    const search = (searching = {});
+    const isCurrent = () => searching === search;
+    load.showError(null);
+    try {
+      const games = await recentGames(site, player);
+      if (!isCurrent()) return;
+      load.showFound(groupGames(games, site, player));
+      lastPlayer = player;
+      if (profile) {
+        profile = { ...profile, names: addName(profile.names, player) };
+        saveProfile(profile);
+      }
+    } catch (e) {
+      if (isCurrent()) load.showError(messageOf(e));
+      return;
+    }
+    // Not awaited, so the next search need not wait. Without ratings the bars simply stay bare.
+    void playerRatings(site, player).then(
+      ratings => { if (isCurrent()) load.showFoundRatings(ratings); },
+      () => {},
+    );
+  }
+
   const load = createLoadScreen({
     onText: openText,
     async onFile(file) {
       if (file.size > MAX_FILE_BYTES) return load.showError(new GameError('file-too-big').message);
       try { openText(await file.text()); } catch (e) { load.showError(messageOf(e)); }
     },
-    async onFindGames(site, player) {
-      load.showError(null);
-      try {
-        load.showGames(await recentGames(site, player));
-        lastPlayer = player;
-        if (profile) {
-          profile = { ...profile, names: addName(profile.names, player) };
-          saveProfile(profile);
-        }
-      } catch (e) { load.showError(messageOf(e)); }
-    },
+    onFindGames: findGames,
     onPickGame(summary) {
       try { void startReview(parseGame(summary.pgn)); } catch (e) { load.showError(messageOf(e)); }
     },

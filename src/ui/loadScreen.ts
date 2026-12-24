@@ -1,6 +1,8 @@
-import type { Site } from '../core/gameSources';
+import type { GameGroup } from '../core/gameGroups';
+import type { PlayerRatings, Site } from '../core/gameSources';
 import type { GameReview, GameSummary } from '../core/types';
 import type { Profile } from '../storage/profile';
+import { createGameGroupList } from './gameGroupList';
 import { createRatingForm } from './ratingForm';
 
 const PAGE_SIZE = 50;
@@ -40,7 +42,9 @@ export interface LoadHandlers {
 export interface LoadScreen {
   readonly element: HTMLElement;
   showError(message: string | null): void;
-  showGames(games: GameSummary[]): void;
+  showGames(games: GameSummary[]): void;             // a PGN file with several games
+  showFound(groups: readonly GameGroup[]): void;     // the games found for a player
+  showFoundRatings(ratings: PlayerRatings): void;
   showReviews(reviews: GameReview[]): void;
   showRating(profile: Profile | null): void;
 }
@@ -74,12 +78,14 @@ export function createLoadScreen(h: LoadHandlers): LoadScreen {
   const moreGames = el('button', { type: 'button', className: 'secondary' }, 'Show more games');
   const gamesPanel = el('div', { className: 'panel', hidden: true }, el('h2', {}, 'Which game?'), gameList, moreGames);
 
+  const found = createGameGroupList(game => h.onPickGame(game));
+
   const reviewList = el('ul', { className: 'reviews' });
   const noReviews = el('p', { className: 'quiet' }, 'No saved reviews yet.');
   const reviewsPanel = el('div', { className: 'panel' }, el('h2', {}, 'Your reviews'), reviewList, noReviews);
 
   const ratingSlot = el('div', {});
-  const usual = el('div', {}, error, pastePanel, findForm, gamesPanel, reviewsPanel);
+  const usual = el('div', {}, error, pastePanel, findForm, gamesPanel, found.element, reviewsPanel);
   const element = el('section', { className: 'load-screen' }, ratingSlot, usual);
 
   // A one-line summary with Set or Change; either opens the form in place, and saving returns to the line.
@@ -92,9 +98,10 @@ export function createLoadScreen(h: LoadHandlers): LoadScreen {
     const open = el('button', { type: 'button', className: 'secondary' }, profile ? 'Change' : 'Set');
     open.addEventListener('click', () => showRating(profile, true));
     ratingSlot.replaceChildren(el('p', { className: 'rating-line' },
-      `Your rating: ${profile ? profile.rating : 'not set'} \u00b7 `, open));
+      `Rating for other games: ${profile ? profile.rating : 'not set'} \u00b7 `, open));
   }
 
+  // One list of games at a time: a PGN file's, or the ones found for a player.
   let games: GameSummary[] = [];
   function showMoreGames() {
     const start = gameList.children.length;
@@ -134,12 +141,18 @@ export function createLoadScreen(h: LoadHandlers): LoadScreen {
       error.hidden = message === null;
     },
     showGames(list) {
+      found.show([]);
       games = list;
       gameList.replaceChildren();
       gamesPanel.hidden = list.length === 0;
       showMoreGames();
       if (list.length > 0) gamesPanel.scrollIntoView({ block: 'nearest' });
     },
+    showFound(groups) {
+      gamesPanel.hidden = true;
+      found.show(groups);
+    },
+    showFoundRatings: found.setRatings,
     showReviews(reviews) {
       noReviews.hidden = reviews.length > 0;
       reviewList.replaceChildren(...reviews.map(r => {

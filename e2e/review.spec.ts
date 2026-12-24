@@ -439,9 +439,13 @@ test('a side guessed from the searched player is saved with the review', async (
     status: 200, contentType: 'application/x-chess-pgn', headers: { 'access-control-allow-origin': '*' },
     body: game('Cat', 'magnus', '1. d4 d5', '0-1'),
   }));
+  await page.route('https://lichess.org/api/user/*', route => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}',
+  }));
   await page.getByLabel('Player name').fill('magnus');
   await page.getByRole('button', { name: 'Find games' }).click();
-  await page.getByRole('button', { name: /Cat vs magnus/ }).click();
+  await page.getByRole('button', { name: /^Other 1 game/ }).click();
+  await page.getByRole('button', { name: /against Cat, as Black/ }).click();
   await expect(coachText(page)).toContainText('You had Black');
   await ratingsSaved(page, 'Cat', 2);
   expect((await savedReviews(page))[0]?.you).toBe('b');

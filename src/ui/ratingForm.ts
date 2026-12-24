@@ -81,7 +81,8 @@ export function createRatingForm(current: Profile | null, onSaved: (p: Profile) 
   const save = el('button', { type: 'submit', className: 'primary' }, 'Save');
   const element = el('form', { className: 'panel rating-panel' },
     el('h2', {}, 'Your rating'),
-    el('p', { className: 'quiet' }, "BodurFish compares each move's difficulty with your rating."),
+    el('p', { className: 'quiet' }, "BodurFish compares each move's difficulty with your rating. "
+      + 'This one is used for games from other sites and for games without a rating in the file.'),
     row('Lichess name', lichessName, useLichess),
     row('Chess.com name', chesscomName, useChesscom),
     row('FIDE rating', fideRating, useFide),

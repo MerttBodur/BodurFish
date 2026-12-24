@@ -26,15 +26,15 @@ const openForm = (page: Page) => page.getByRole('button', { name: 'Set', exact: 
 
 test('a first visit opens on Review a game', async ({ page }) => {
   await expect(page.getByLabel('Paste a PGN')).toBeVisible();
-  await expect(page.getByText('Your rating: not set')).toBeVisible();
+  await expect(page.getByText('Rating for other games: not set')).toBeVisible();
   await openForm(page);
   await page.getByLabel('Or pick a level').selectOption({ label: 'Club player' });
   await page.getByRole('button', { name: 'Use this level' }).click();
   await expect(ratingField(page)).toHaveValue('1700');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Your rating: 1700')).toBeVisible();
+  await expect(page.getByText('Rating for other games: 1700')).toBeVisible();
   await page.reload();
-  await expect(page.getByText('Your rating: 1700')).toBeVisible();
+  await expect(page.getByText('Rating for other games: 1700')).toBeVisible();
   await page.getByRole('button', { name: 'Change' }).click();
   await expect(page.getByRole('heading', { name: 'Your rating' })).toBeVisible();
 });
@@ -64,7 +64,7 @@ test('a failed lookup explains itself and the level picker still works', async (
   await page.getByLabel('Or pick a level').selectOption({ label: 'Expert' });
   await page.getByRole('button', { name: 'Use this level' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Your rating: 2300')).toBeVisible();
+  await expect(page.getByText('Rating for other games: 2300')).toBeVisible();
 });
 
 test('a rating out of range is refused', async ({ page }) => {
@@ -74,7 +74,7 @@ test('a rating out of range is refused', async ({ page }) => {
   await expect(page.getByText('Enter a whole number from 400 to 3300.')).toBeVisible();
   await expect(page.getByLabel('Paste a PGN')).toBeVisible();
   await page.reload();
-  await expect(page.getByText('Your rating: not set')).toBeVisible();
+  await expect(page.getByText('Rating for other games: not set')).toBeVisible();
 });
 
 test('a name found with Find games survives changing the rating', async ({ page }) => {
@@ -83,16 +83,18 @@ test('a name found with Find games survives changing the rating', async ({ page 
     body: '[White "magnus"]\n[Black "Bob"]\n[Date "2024.01.02"]\n[Result "1-0"]\n\n1. e4 e5 1-0\n\n'
       + '[White "Cat"]\n[Black "magnus"]\n[Date "2024.01.03"]\n[Result "0-1"]\n\n1. d4 d5 0-1\n',
   }));
+  await mockLichess(page, user());
   await openForm(page);
   await ratingField(page).fill('1700');
   await page.getByRole('button', { name: 'Save' }).click();
   await page.getByLabel('Player name').fill('magnus');
   await page.getByRole('button', { name: 'Find games' }).click();
-  await expect(page.getByRole('button', { name: /magnus vs Bob/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Other 2 games/ }).click();
+  await expect(page.getByRole('button', { name: /against Bob, as White/ })).toBeVisible();
   await page.getByRole('button', { name: 'Change' }).click();
   await ratingField(page).fill('1800');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Your rating: 1800')).toBeVisible();
+  await expect(page.getByText('Rating for other games: 1800')).toBeVisible();
   await page.reload();
   const saved = await page.evaluate(() => localStorage.getItem('bodurfish.profile'));
   expect(JSON.parse(saved!)).toMatchObject({ rating: 1800, names: ['magnus'] });

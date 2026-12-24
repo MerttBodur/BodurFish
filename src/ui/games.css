@@ -1,0 +1,60 @@
+/* Found games: one bar per game type, which opens to that type's games. */
+.groups, .group-games ul { list-style: none; margin: 0; padding: 0; }
+.groups { display: flex; flex-direction: column; gap: 8px; }
+
+.group-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4ch 9ch 1em;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  text-align: left;
+  background: var(--inner);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+/* Brightening would turn these pale rows white, into the card behind them. */
+.group-bar:hover:not(:disabled), .found-game:hover:not(:disabled) { background: var(--quiet); filter: none; }
+.group-name { overflow-wrap: anywhere; }
+.group-rating { color: var(--accent); font-weight: 800; text-align: right; }
+.group-count { color: var(--ink-2); font-size: 0.9rem; font-weight: 500; text-align: right; }
+.group-arrow { font-size: 1.15rem; text-align: center; }
+.group-bar[aria-expanded="true"] .group-arrow { transform: rotate(90deg); }
+
+.group-games { padding-top: 4px; }
+.group-games li + li { border-top: 1px solid var(--line); }
+.group-games > button { display: block; margin: 8px auto 4px; }
+.found-game {
+  display: grid;
+  grid-template-columns: 6ch minmax(0, 1fr) 6ch 5ch 12ch;
+  grid-template-areas: "time opponent color outcome day";
+  align-items: baseline;
+  gap: 2px 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+}
+.found-game:focus-visible { outline-offset: -2px; }
+.found-time { grid-area: time; font-weight: 700; font-variant-numeric: tabular-nums; }
+.found-opponent { grid-area: opponent; font-weight: 700; overflow-wrap: anywhere; }
+.found-color { grid-area: color; color: var(--ink-2); }
+.found-outcome { grid-area: outcome; }
+.found-day { grid-area: day; color: var(--ink-2); text-align: right; }
+
+/* No room for five columns: the opponent keeps the first line and the rest go under it. */
+@media (max-width: 699px) {
+  /* Tighter, so "Correspondence" stays on one line. */
+  .group-bar { grid-template-columns: minmax(0, 1fr) 4ch 4.5em 0.8em; gap: 8px; padding: 10px 12px; }
+  .found-game {
+    grid-template-columns: 6ch 6ch 5ch minmax(0, 1fr);
+    grid-template-areas: "time opponent opponent opponent" ". color outcome day";
+    padding: 10px 8px;
+  }
+  .found-color, .found-outcome, .found-day { font-size: 0.9rem; }
+}

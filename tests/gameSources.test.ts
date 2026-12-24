@@ -1,45 +1,44 @@
 import { expect, test, vi } from 'vitest';
-import { blitzRating, recentGames } from '../src/core/gameSources';
+import { blitzRating, playerRatings, recentGames } from '../src/core/gameSources';
 
 const pgn = (white: string) => `[White "${white}"]\n[Black "X"]\n\n1. e4 *`;
 const json = (body: unknown) => new Response(JSON.stringify(body));
 const fakeFetch = (routes: Record<string, () => Response>) =>
   vi.fn(async (url: string | URL | Request) => (routes[String(url)] ?? (() => new Response('', { status: 404 })))());
-const months = (n: number) => Array.from({ length: n }, (_, i) => `https://api.chess.com/pub/player/some/games/2026/0${i + 1}`);
+const months = (n: number) => Array.from({ length: n }, (_, i) => `https://api.chess.com/pub/player/some/games/month-${i + 1}`);
 const monthOf = (prefix: string, count: number, rules = 'chess') =>
   Array.from({ length: count }, (_, i) => ({ rules, pgn: pgn(`${prefix}${i}`) }));
 
 test('lichess request', async () => {
-  const url = 'https://lichess.org/api/games/user/Some%20Name?max=20&clocks=false&evals=false&perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence';
+  const url = 'https://lichess.org/api/games/user/Some%20Name?max=50&clocks=false&evals=false&perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence';
   const fetchFn = fakeFetch({ [url]: () => new Response(`${pgn('A')}\n\n${pgn('B')}\n`) });
   const games = await recentGames('lichess', '  Some Name ', fetchFn as typeof fetch);
   expect(games.map(g => g.white)).toEqual(['A', 'B']);
   expect(fetchFn).toHaveBeenCalledWith(url, { headers: { Accept: 'application/x-chess-pgn' } });
 });
 
-test('chess.com request', async () => {
-  const [m1, m2, m3, m4] = months(4);
+test('chess.com request reads only the newest 12 months', async () => {
+  const all = months(14);
   const fetchFn = fakeFetch({
-    'https://api.chess.com/pub/player/some/games/archives': () => json({ archives: [m1, m2, m3, m4] }),
-    [m4]: () => json({ games: monthOf('d', 5) }),
-    [m3]: () => json({ games: monthOf('c', 5) }),
-    [m2]: () => json({ games: monthOf('b', 5) }),
-    [m1]: () => json({ games: monthOf('a', 5) }),
+    'https://api.chess.com/pub/player/some/games/archives': () => json({ archives: all }),
+    ...Object.fromEntries(all.map(m => [m, () => json({ games: monthOf('a', 2) })])),
   });
   const games = await recentGames('chesscom', ' Some ', fetchFn as typeof fetch);
-  expect(fetchFn.mock.calls.map(c => c[0])).toEqual(['https://api.chess.com/pub/player/some/games/archives', m4, m3, m2]);
-  expect(games).toHaveLength(15);
+  expect(fetchFn.mock.calls.map(c => c[0]))
+    .toEqual(['https://api.chess.com/pub/player/some/games/archives', ...all.slice(2).reverse()]);
+  expect(games).toHaveLength(24);
 });
 
-test('chess.com stops once 20 games are found', async () => {
-  const [m1, m2] = months(2);
+test('chess.com stops once 50 games are found', async () => {
+  const [m1, m2, m3] = months(3);
   const fetchFn = fakeFetch({
-    'https://api.chess.com/pub/player/some/games/archives': () => json({ archives: [m1, m2] }),
-    [m2]: () => json({ games: monthOf('b', 25) }),
+    'https://api.chess.com/pub/player/some/games/archives': () => json({ archives: [m1, m2, m3] }),
+    [m3]: () => json({ games: monthOf('c', 30) }),
+    [m2]: () => json({ games: monthOf('b', 30) }),
   });
   const games = await recentGames('chesscom', 'Some', fetchFn as typeof fetch);
-  expect(fetchFn).toHaveBeenCalledTimes(2);
-  expect(games).toHaveLength(20);
+  expect(fetchFn).toHaveBeenCalledTimes(3);
+  expect(games).toHaveLength(50);
 });
 
 test("chess.com keeps only games with rules === 'chess' and returns the newest first", async () => {
@@ -137,4 +136,28 @@ test.each([
   ['unreachable', 'Some', fakeFetch({}).mockImplementation(async () => new Response('<html>'))],
 ] as const)('blitzRating failure %s', async (code, player, fetchFn) => {
   await expect(blitzRating('lichess', player, fetchFn as typeof fetch)).rejects.toMatchObject({ code });
+});
+
+test('playerRatings reads every type with games on lichess', async () => {
+  const fetchFn = fakeFetch({ [LICHESS_USER]: () => json({ perfs: {
+    bullet: { rating: 2000, games: 40 }, rapid: { rating: 1200, games: 3 }, classical: { rating: 1500, games: 0 }, atomic: { rating: 1900, games: 9 } } }) });
+  expect(await playerRatings('lichess', ' DrNykterstein ', fetchFn as typeof fetch)).toEqual({ bullet: 2000, rapid: 1200 });
+});
+
+test('playerRatings reads every type on chess.com', async () => {
+  const fetchFn = fakeFetch({ [CHESSCOM_STATS]: () => json({ chess_bullet: { last: { rating: 2000 } }, chess_daily: { last: { rating: 1310 } },
+    chess_rapid: {}, chess960_daily: { last: { rating: 900 } }, fide: 0 }) });
+  expect(await playerRatings('chesscom', 'Erik', fetchFn as typeof fetch)).toEqual({ bullet: 2000, daily: 1310 });
+});
+
+// Written as text: JSON.stringify cannot produce 1e999, which parses as Infinity.
+test.each([
+  ['lichess', 'null'],
+  ['lichess', '{"perfs":null}'],
+  ['lichess', '{"perfs":{"blitz":null,"bullet":{"games":5},"rapid":{"rating":"1500","games":5},"classical":{"rating":1e999,"games":5}}}'],
+  ['chesscom', 'null'],
+  ['chesscom', '{"chess_blitz":null,"chess_bullet":{"last":null},"chess_rapid":{"last":{"rating":"1500"}},"chess_daily":{"last":{"rating":1e999}}}'],
+] as const)('playerRatings on %s gives no rating for %s', async (site, body) => {
+  const fetchFn = vi.fn(async () => new Response(body));
+  expect(await playerRatings(site, 'Some', fetchFn as typeof fetch)).toEqual({});
 });

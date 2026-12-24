@@ -1,13 +1,14 @@
-import type { Site } from './gameTypes';
+import { SITE_TYPES, type GameType, type Site } from './gameTypes';
 import { listGames } from './pgn';
 import type { GameSummary } from './types';
 
 export type { Site };
+export type PlayerRatings = Partial<Record<GameType, number>>;
 export type SourceErrorCode = 'no-name' | 'not-found' | 'no-games' | 'no-rating' | 'busy' | 'unreachable';
 
 const SITE_NAMES: Record<Site, string> = { lichess: 'Lichess', chesscom: 'Chess.com' };
-const MAX_GAMES = 20;
-const MAX_MONTHS = 3;
+const MAX_GAMES = 50;
+const MAX_MONTHS = 12;
 
 export class SourceError extends Error {
   constructor(readonly code: SourceErrorCode, site: Site, player: string) {
@@ -79,7 +80,16 @@ export async function recentGames(site: Site, player: string, fetchFn: typeof fe
   return games.slice(0, MAX_GAMES);
 }
 
-export async function blitzRating(site: Site, player: string, fetchFn: typeof fetch = fetch): Promise<number> {
+// The body is outside data: anything but a finite number means no rating for that type.
+function readRatings(site: Site, body: any): PlayerRatings {
+  return Object.fromEntries(SITE_TYPES[site].flatMap(type => {
+    const perf = site === 'lichess' ? body?.perfs?.[type] : body?.[`chess_${type}`]?.last;
+    if (site === 'lichess' && !(perf?.games > 0)) return [];
+    return Number.isFinite(perf?.rating) ? [[type, perf.rating]] : [];
+  }));
+}
+
+export async function playerRatings(site: Site, player: string, fetchFn: typeof fetch = fetch): Promise<PlayerRatings> {
   const name = player.trim();
   const fail = (code: SourceErrorCode) => new SourceError(code, site, name);
   if (!name) throw fail('no-name');
@@ -87,11 +97,11 @@ export async function blitzRating(site: Site, player: string, fetchFn: typeof fe
   const url = site === 'lichess'
     ? `https://lichess.org/api/user/${encodeURIComponent(name)}`
     : `https://api.chess.com/pub/player/${encodeURIComponent(name.toLowerCase())}/stats`;
-  const rating = await get(fetchFn, fail, url, async res => {
-    const body = await res.json();
-    if (site === 'lichess') return body.perfs?.blitz?.games > 0 ? body.perfs.blitz.rating : undefined;
-    return body.chess_blitz?.last?.rating;
-  }, undefined, true);
-  if (typeof rating !== 'number') throw fail('no-rating');
-  return rating;
+  return get(fetchFn, fail, url, async res => readRatings(site, await res.json()), undefined, true);
+}
+
+export async function blitzRating(site: Site, player: string, fetchFn: typeof fetch = fetch): Promise<number> {
+  const { blitz } = await playerRatings(site, player, fetchFn);
+  if (blitz === undefined) throw new SourceError('no-rating', site, player.trim());
+  return blitz;
 }

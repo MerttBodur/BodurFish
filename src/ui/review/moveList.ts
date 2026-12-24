@@ -1,8 +1,10 @@
-// The move list: one row per full move, each move with its mark and the player's badge.
+// The move list: one row per full move, each move with its mark and the player's badge, and the
+// player's own lines below the moves they branch off.
 import { badgeText, type Badge } from '../../core/badges';
+import { lineBlocks, type LineBlock, type LineMove, type Lines, type Place } from '../../core/lines';
 import type { Label, ReviewedMove } from '../../core/types';
 import { el } from '../loadScreen';
-import { MARK_COLORS, MARKS } from './format';
+import { MARK_COLORS, MARKS, notation } from './format';
 import { moveIcon } from './icons';
 
 export interface MoveList {
@@ -10,7 +12,14 @@ export interface MoveList {
   render(moves: readonly ReviewedMove[]): void;
   /** One entry per move; null for a move without a badge. */
   setBadges(badges: readonly (Badge | null)[]): void;
-  select(ply: number): void;
+  /** The player's own lines; `judged` has the marks known so far, by line move id. */
+  setLines(lines: Lines, judged: ReadonlyMap<number, ReviewedMove>): void;
+  select(place: Place): void;
+}
+
+export interface MoveListHandlers {
+  onPick(ply: number): void;
+  onPickLine(place: Place): void;
 }
 
 // A symbol that screen readers read as its name.
@@ -38,15 +47,72 @@ export function keepVisible(list: HTMLElement, item: HTMLElement) {
   }
 }
 
-function moveRows(buttons: readonly HTMLButtonElement[]): HTMLElement[] {
-  return Array.from({ length: Math.ceil(buttons.length / 2) }, (_, i) => el('div', { className: 'move-row' },
-    el('span', { className: 'move-number' }, String(i + 1)), ...buttons.slice(i * 2, i * 2 + 2)));
+const moveRow = (number: number, ...cells: HTMLElement[]) =>
+  el('div', { className: 'move-row' }, el('span', { className: 'move-number' }, String(number)), ...cells);
+
+/** The game's rows, with `linesAfter(ply)` below each move. A line below a White move splits the row. */
+function moveRows(buttons: readonly HTMLButtonElement[], linesAfter: (ply: number) => HTMLElement[]): HTMLElement[] {
+  return Array.from({ length: Math.ceil(buttons.length / 2) }, (_, i) => {
+    const [white, black] = buttons.slice(i * 2, i * 2 + 2);
+    const lines = linesAfter(i * 2 + 1);
+    if (!black) return [moveRow(i + 1, white), ...lines];
+    const below = linesAfter(i * 2 + 2);
+    if (lines.length === 0) return [moveRow(i + 1, white, black), ...below];
+    return [moveRow(i + 1, white), ...lines, moveRow(i + 1, el('span', { className: 'move-gap' }, '…'), black), ...below];
+  }).flat();
 }
 
-export function createMoveList(onPick: (ply: number) => void): MoveList {
+/**
+ * Changes what is in a list, but neither how far it is scrolled nor which of its buttons has the focus.
+ * `makeRows` may take buttons out of the list for the new rows, and a button that is taken out loses the focus.
+ */
+function changeRows(list: HTMLElement, makeRows: () => HTMLElement[]) {
+  const { scrollTop } = list;
+  const focused = document.activeElement;
+  list.replaceChildren(...makeRows());
+  list.scrollTop = scrollTop;
+  if (focused instanceof HTMLElement && list.contains(focused)) focused.focus({ preventScroll: true });
+}
+
+// The buttons of the player's own lines, by line move id. A button stays the same one while its line
+// grows, breaks up or gets its marks.
+function createLineButtons(onPickLine: (place: Place) => void) {
+  const buttons = new Map<number, HTMLButtonElement>();
+  function buttonOf({ id, from }: LineMove): HTMLButtonElement {
+    const known = buttons.get(id);
+    if (known) return known;
+    const button = el('button', { type: 'button', className: 'move line-move' });
+    button.dataset.line = String(id);
+    button.addEventListener('click', () => onPickLine({ ply: from, line: id }));
+    buttons.set(id, button);
+    return button;
+  }
+  function fill(line: LineMove, isFirst: boolean, judged: ReviewedMove | undefined): HTMLButtonElement {
+    const { move } = line;
+    const button = buttonOf(line);
+    button.replaceChildren(el('span', { className: 'san' }, isFirst || move.color === 'w' ? notation(move) : move.san),
+      ...(judged ? markTags(judged.label) : []));
+    if (judged) button.dataset.label = judged.label;
+    return button;
+  }
+  return {
+    get: (id: number) => buttons.get(id),
+    clear: () => buttons.clear(),
+    block({ depth, ids }: LineBlock, lines: Lines, judged: ReadonlyMap<number, ReviewedMove>): HTMLElement {
+      const block = el('div', { className: 'line' },
+        ...ids.map((id, i) => fill(lines.find(l => l.id === id)!, i === 0, judged.get(id))));
+      block.style.setProperty('--depth', String(depth));
+      return block;
+    },
+  };
+}
+
+export function createMoveList({ onPick, onPickLine }: MoveListHandlers): MoveList {
   const element = el('div', { className: 'move-list' });
+  const lineButtons = createLineButtons(onPickLine);
   let buttons: HTMLButtonElement[] = [];
   let badgeSlots: HTMLElement[] = [];
+  let current: HTMLButtonElement | undefined;
 
   return {
     element,
@@ -60,7 +126,8 @@ export function createMoveList(onPick: (ply: number) => void): MoveList {
         button.addEventListener('click', () => onPick(m.ply));
         return button;
       });
-      element.replaceChildren(...moveRows(buttons));
+      lineButtons.clear();
+      element.replaceChildren(...moveRows(buttons, () => []));
     },
     setBadges(badges) {
       badgeSlots.forEach((slot, i) => {
@@ -68,13 +135,17 @@ export function createMoveList(onPick: (ply: number) => void): MoveList {
         slot.replaceChildren(...(badge ? [symbol('badge', moveIcon(badge.kind), badgeText(badge))] : []));
       });
     },
-    select(ply) {
-      buttons.forEach((button, i) => {
-        if (i === ply - 1) button.setAttribute('aria-current', 'step');
-        else button.removeAttribute('aria-current');
-      });
-      if (ply === 0) element.scrollTop = 0;
-      else keepVisible(element, buttons[ply - 1]);
+    setLines(lines, judged) {
+      // A line stands below the game move it was played instead of, or at the end when there is none.
+      const linesFrom = (from: number) => lineBlocks(lines, from).map(block => lineButtons.block(block, lines, judged));
+      changeRows(element, () => [...moveRows(buttons, ply => linesFrom(ply - 1)), ...linesFrom(buttons.length)]);
+    },
+    select({ ply, line }) {
+      current?.removeAttribute('aria-current');
+      current = line === null ? buttons[ply - 1] : lineButtons.get(line);
+      current?.setAttribute('aria-current', 'step');
+      if (current) keepVisible(element, current);
+      else element.scrollTop = 0;
     },
   };
 }

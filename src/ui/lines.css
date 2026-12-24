@@ -1,0 +1,44 @@
+/* The player's own lines: moving the pieces, choosing a promotion, and the lines in the move list. */
+
+/* Pinching and scrolling stay, but two quick taps are two moves, not a zoom. */
+.board-frame .cg-wrap cg-board { touch-action: manipulation; }
+.board-frame .cg-wrap cg-board square.selected { background-color: rgb(28 127 99 / 0.55); }
+.board-frame .cg-wrap cg-board square.move-dest { background-image: radial-gradient(circle, rgb(28 127 99 / 0.7) 21%, transparent 23%); }
+.board-frame .cg-wrap cg-board square.move-dest.oc { background-image: radial-gradient(circle, transparent 62%, rgb(28 127 99 / 0.7) 64%); }
+.board-frame .cg-wrap cg-board square.move-dest:hover { background-color: rgb(28 127 99 / 0.35); }
+
+.promotion {
+  position: absolute;
+  z-index: 12;      /* over the sticker and a dragged piece */
+  width: 12.5%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--ink), 0 8px 24px rgb(29 35 33 / 0.4);
+}
+.promotion.from-top { top: 0; }
+.promotion.from-bottom { bottom: 0; flex-direction: column-reverse; }
+.promotion button { width: 100%; aspect-ratio: 1 / 1; min-height: 0; padding: 0; background-color: transparent; background-size: cover; }
+.promotion button:hover { background-color: var(--quiet); filter: none; }
+.promotion button:focus-visible { outline-offset: -3px; }
+
+/* As high as the button, so the row stays when the button comes and goes. */
+.moves-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; margin: 0 6px; }
+.moves-card .moves-head h2 { margin: 0; }
+.back { min-height: 32px; padding: 0 12px; font-size: 14px; }
+
+.move-gap { padding-left: 10px; color: var(--ink-2); }
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2px;
+  margin: 2px 0 2px calc(28px + 14px * min(var(--depth), 6));    /* from the first move column; deep branches stop moving right */
+  padding-left: 6px;
+  border-left: 3px solid var(--line);
+}
+.line-move { min-height: 32px; padding: 0 6px; border-radius: 9px; font-size: 15px; font-weight: 500; }
+
+@media (max-width: 699px) {
+  .line-move { min-height: 38px; padding: 0 8px; }
+}

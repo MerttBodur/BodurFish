@@ -20,8 +20,11 @@ export interface CoachColumn {
   /** Writes every comment and the mistakes list again; `refresh` or `select` then shows them. */
   setGame(review: GameReview, you: Color | null | undefined, badges: readonly (Badge | null)[],
     explanations: readonly Explanation[]): void;
-  /** Shows the comment on a move, with its arrow turned on. */
-  select(ply: number): void;
+  /**
+   * Shows the comment on a move, with its arrow turned on. `isOnBoard` is false while the board shows a
+   * line that starts at the move: the arrow would be wrong there.
+   */
+  select(ply: number, isOnBoard: boolean): void;
   /** Shows the current comment again, leaving the arrow and an open side question as they are. */
   refresh(): void;
 }
@@ -114,11 +117,12 @@ function createBetter(onArrow: (uci: string | null) => void) {
   }
   return {
     element,
-    show(move: ReviewedMove | undefined) {
+    show(move: ReviewedMove | undefined, isOnBoard: boolean) {
       better = betterMove(move);
       element.hidden = better === null;
       san.textContent = move?.bestSan ?? '';
-      draw(true);
+      toggle.hidden = !isOnBoard;
+      draw(isOnBoard);
     },
   };
 }
@@ -218,10 +222,10 @@ export function createCoachColumn({ onPick, onArrow, onSide }: CoachHandlers, su
       mistakes.setGame(review, you);
       pages.setGame(isNew, you, mistakes.plies().length);
     },
-    select(next) {
+    select(next, isOnBoard) {
       ply = next;
       isAskingAgain = false;
-      better.show(game?.review.moves[ply - 1]);
+      better.show(game?.review.moves[ply - 1], isOnBoard);
       refresh();
     },
     refresh,

@@ -5,6 +5,7 @@ import '@fontsource/rubik/800.css';
 import '@fontsource/rubik/900.css';
 import './style.css';
 import './games.css';
+import './lines.css';
 import { guessSide } from '../core/badges';
 import { groupGames } from '../core/gameGroups';
 import { SourceError, playerRatings, recentGames, type Site } from '../core/gameSources';

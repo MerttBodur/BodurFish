@@ -31,9 +31,9 @@ function pieceSvg([outline, lines]: [string, string], color: 'white' | 'black'):
     '</svg>';
 }
 
-/** The 12 chessground piece rules, each with its image as an SVG data URL. */
+/** The 12 piece rules, for chessground and the promotion choice, each with its image as an SVG data URL. */
 export function pieceCss(): string {
   return Object.entries(PIECE).flatMap(([role, shape]) => (['white', 'black'] as const).map(color =>
-    `.cg-wrap piece.${role}.${color} { background-image: url("data:image/svg+xml,${encodeURIComponent(pieceSvg(shape, color))}"); }`,
+    `.cg-wrap piece.${role}.${color}, .promotion .${role}.${color} { background-image: url("data:image/svg+xml,${encodeURIComponent(pieceSvg(shape, color))}"); }`,
   )).join('\n');
 }

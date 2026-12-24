@@ -19,6 +19,7 @@ The first version succeeds if players of different levels trust its badges on th
 
 **Goals**
 
+- First of all, review a game: load it, step through it, and see what went wrong and why, with a coach comment on every move.
 - Show the classic labels and accuracy score you already know.
 - Give every turn a move rating: how strong a player usually needs to be to find a good move there.
 - Mark Heroic and Growth moves, both when you find them and when you miss them.
@@ -248,7 +249,7 @@ The site is free for players and costs the owner almost nothing, because each pl
 
 ## Build order
 
-The app is built in five stages, and each one leaves you with something you can use.
+The app is built in five stages, and each one leaves you with something you can use. The game review comes first, and the later stages add to it. Its redesign with the coach is done: see [the review screen design](2026-12-23-review-screen-design.md).
 
 | Stage | What you can do after it | It is done when |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { GameReview, Label, ReviewedMove } from '../src/core/types';
-import { betterMove, evalText, evalWords, graphLabel, graphPaths, graphPly, playerMistakes, stickerAt, whitePoints } from '../src/ui/review/format';
+import { betterMove, evalText, evalWords, graphLabel, graphPaths, graphPly, nextMistake, playerMistakes, stickerAt, whitePoints } from '../src/ui/review/format';
 import { pieceCss } from '../src/ui/review/pieces';
 
 test.each([
@@ -64,4 +64,12 @@ test('playerMistakes lists the Mistake, Miss and Blunder moves of one side', () 
   expect(playerMistakes(moves, 'w')).toEqual([1, 3, 5]);
   expect(playerMistakes(moves, 'b')).toEqual([2, 4]);
   expect(playerMistakes(moves, null)).toEqual([]);
+});
+
+test('nextMistake is the first one after the current ply, else the first of all', () => {
+  expect(nextMistake([3, 7, 13], 0)).toBe(3);
+  expect(nextMistake([3, 7, 13], 3)).toBe(7);
+  expect(nextMistake([3, 7, 13], 8)).toBe(13);
+  expect(nextMistake([3, 7, 13], 13)).toBe(3);
+  expect(nextMistake([], 5)).toBeNull();
 });

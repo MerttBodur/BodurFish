@@ -17,12 +17,6 @@
   --error-bg: #fbe9e7;
   --error-ink: #9b2a24;
   --font: Rubik, system-ui, -apple-system, "Segoe UI", sans-serif;
-  /* Names the review screen still uses; later tasks replace them. */
-  --muted: var(--ink-2);
-  --good: #17694f;
-  --great: #1d6a85;
-  --warn: #8a6a12;
-  --bad: #b02d27;
   color-scheme: light;
 }
 
@@ -51,7 +45,7 @@ h1, h2 {
 
 header { padding: 28px 0 8px; }
 h1 { margin: 0; font-size: 1.9rem; letter-spacing: 0.01em; }
-.tagline { margin: 4px 0 0; color: var(--muted); }
+.tagline { margin: 4px 0 0; color: var(--ink-2); }
 h2 { margin: 0 0 12px; font-size: 1.2rem; }
 
 a { color: var(--accent); }
@@ -94,7 +88,7 @@ textarea {
   font-size: 0.9rem;
   resize: vertical;
 }
-label { font-weight: 600; }
+label { font-weight: 700; }
 
 .visually-hidden {
   position: absolute;
@@ -114,9 +108,9 @@ label { font-weight: 600; }
 .row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 160px; }
 .field:has(select) { flex: 0 1 180px; }
-.or, .quiet, .meta { color: var(--muted); }
+.or, .quiet, .meta { color: var(--ink-2); }
 .rating-panel .row { margin-bottom: 12px; }
-.rating-line { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-weight: 600; }
+.rating-line { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-weight: 700; }
 .file-button { display: inline-flex; align-items: center; }
 
 .error, .notice {
@@ -125,7 +119,7 @@ label { font-weight: 600; }
   margin: 16px 0;
 }
 .error { background: var(--error-bg); color: var(--error-ink); }
-.notice { border: 1px solid var(--line); color: var(--muted); }
+.notice { border: 1px solid var(--line); color: var(--ink-2); }
 
 ul.games, ul.reviews { list-style: none; margin: 0 0 12px; padding: 0; }
 ul.games li + li, ul.reviews li + li { border-top: 1px solid var(--line); }
@@ -142,7 +136,7 @@ ul.games li + li, ul.reviews li + li { border-top: 1px solid var(--line); }
   padding: 10px 4px;
 }
 .game:hover { background: var(--inner); }
-.title { font-weight: 600; overflow-wrap: anywhere; }
+.title { font-weight: 700; overflow-wrap: anywhere; }
 .meta { display: block; font-size: 0.9rem; }
 .game .meta { display: inline; }
 ul.reviews li {
@@ -177,6 +171,66 @@ progress { width: 100%; height: 10px; accent-color: var(--accent); }
 .review-left { flex: 1 1 300px; }
 .review-columns > .review-board { flex: 999 1 560px; gap: 10px; }
 .review-right { flex: 1 1 320px; }
+
+/* Coach column */
+.coach-column { flex: 1; display: flex; flex-direction: column; gap: 20px; }
+.coach-card { flex: 1 0 auto; display: flex; flex-direction: column; gap: 14px; padding: 22px; }
+.coach-speech { display: flex; flex-direction: column; gap: 14px; }
+.coach-head { display: flex; align-items: flex-end; gap: 12px; }
+.coach-head > div { min-width: 0; padding-bottom: 6px; }
+.coach-avatar { flex: none; }
+.coach-name { font-weight: 500; }
+.coach-tag { font-size: 20px; font-weight: 800; line-height: 1.15; }
+.coach-bubble { display: flex; flex-direction: column; gap: 10px; padding: 18px; background: var(--inner); border-radius: 6px 20px 20px 20px; }
+.coach-title { margin: 0; font-size: 27px; font-weight: 900; line-height: 1.12; letter-spacing: -0.01em; text-wrap: balance; }
+.coach-text { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.side-answers { display: flex; flex-direction: column; gap: 8px; }
+.side-answers button { overflow-wrap: anywhere; }
+.change-side { align-self: flex-start; padding: 10px 0; background: transparent; color: var(--ink-2); font-weight: 500; text-decoration: underline; }
+.better {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 18px;
+  background: var(--inner);
+  border-radius: 20px;
+}
+.better-label { font-size: 14px; color: var(--ink-2); }
+.better-san { font-size: 24px; font-weight: 900; line-height: 1.1; }
+.better-toggle { padding: 0 16px; background: var(--ink); }
+.jump { margin-top: auto; min-height: 52px; border-radius: 16px; font-weight: 800; }
+
+.mistakes-card { display: flex; flex-direction: column; gap: 8px; }
+.mistakes-card h2 { margin: 0 0 4px; font-size: 20px; }
+.mistakes-card p { margin: 0; }
+/* Three and a half rows, then it scrolls: a longer list would stretch the page and make the step buttons jump. */
+.mistake-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 206px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.mistake-list:empty { display: none; }
+.mistake {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 12px 6px 8px;
+  text-align: left;
+  background: transparent;
+  color: var(--ink);
+}
+.mistake:focus-visible { outline-offset: -2px; }
+.mistake:hover { background: var(--inner); }
+.mistake[aria-current="true"] { background: var(--quiet); }
+.mistake .mark { display: grid; place-items: center; width: 38px; height: 32px; flex: none; padding: 0; border-radius: 10px; font-size: 16px; transform: rotate(-6deg); }
 
 /* Board column */
 .board-area { display: flex; flex-direction: column; gap: 10px; }
@@ -311,39 +365,11 @@ progress { width: 100%; height: 10px; accent-color: var(--accent); }
   .move-list { flex: none; min-height: 0; max-height: 460px; }
 }
 
-.label { font-size: 0.85rem; white-space: nowrap; color: var(--muted); }
-.label-brilliant, .label-great { color: var(--great); font-weight: 600; }
-.label-best, .label-excellent, .label-good, .label-book { color: var(--good); }
-.label-inaccuracy, .label-miss { color: var(--warn); }
-.label-mistake, .label-blunder { color: var(--bad); font-weight: 600; }
-
-.selected .badge { white-space: nowrap; font-weight: 700; color: var(--accent); }
-.selected .badge-heroic { color: var(--blunder); }
-
-.side-choice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 16px;
-  border: 0;
-  margin: 0 0 8px;
-  padding: 0;
-  min-width: 0;
-}
-.side-choice legend { float: left; padding: 0; font-weight: 600; }
-.side-choice label { display: inline-flex; align-items: center; gap: 6px; font-weight: normal; overflow-wrap: anywhere; }
-.side-hint { margin: 0 0 8px; font-size: 0.9rem; }
-
-.selected { margin-top: 12px; padding: 12px 4px; }
-.selected p { margin: 0 0 4px; }
-.selected .label { font-size: 1rem; }
-.best { color: var(--muted); }
-
 footer {
   margin: 40px 0 0;
   padding: 20px 0 32px;
   border-top: 1px solid var(--line);
-  color: var(--muted);
+  color: var(--ink-2);
   font-size: 0.9rem;
 }
 footer p { margin: 4px 0; }

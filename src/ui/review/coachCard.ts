@@ -1,0 +1,201 @@
+// The left column: the coach's comment on the current move, the side question, the better move and
+// the player's mistakes.
+import type { Badge } from '../../core/badges';
+import { coachGame, startCoach, type Coach } from '../../core/coach';
+import type { Color, GameReview, ReviewedMove } from '../../core/types';
+import { el, svg } from '../loadScreen';
+import { betterMove, nextMistake, playerMistakes } from './format';
+import { keepVisible, markTags } from './moveList';
+
+export interface CoachHandlers {
+  onPick(ply: number): void;
+  /** The better move (UCI) to draw on the board, or null for no arrow. */
+  onArrow(uci: string | null): void;
+  onSide(you: Color | null): void;
+}
+
+export interface CoachColumn {
+  readonly element: HTMLElement;
+  /** Writes every comment and the mistakes list again; `refresh` or `select` then shows them. */
+  setGame(review: GameReview, you: Color | null | undefined, badges: readonly (Badge | null)[]): void;
+  /** Shows the comment on a move, with its arrow turned on. */
+  select(ply: number): void;
+  /** Shows the current comment again, leaving the arrow and an open side question as they are. */
+  refresh(): void;
+}
+
+const SIDE_QUESTION: Coach = {
+  tag: 'Game start', title: 'Which side were you?', text: 'Then I can show you your own mistakes.',
+};
+
+const button = (className: string, text: string, onClick: () => void) => {
+  const node = el('button', { type: 'button', className }, text);
+  node.addEventListener('click', onClick);
+  return node;
+};
+
+// Screen readers repeat a live region whenever it is written, so unchanged text is left alone.
+function setText(node: HTMLElement, text: string) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+// The coach's picture, from the design handoff.
+function avatar(): SVGElement {
+  const dot = (cx: string, cy: string, r: string, fill: string) => svg('circle', { cx, cy, r, fill });
+  const stroke = { fill: 'none', 'stroke-width': '4', 'stroke-linecap': 'round' };
+  return svg('svg', { class: 'coach-avatar', width: '84', height: '96', viewBox: '0 0 84 96', 'aria-hidden': 'true' },
+    svg('path', { d: 'M8 96V88Q8 78 18 78H20Q29 66 29 52H55Q55 66 64 78H66Q76 78 76 88V96Z', fill: '#1C7F63' }),
+    dot('42', '32', '29', '#1C7F63'),
+    dot('32', '30', '8', '#FFFFFF'), dot('54', '30', '8', '#FFFFFF'),
+    dot('35', '31', '4', '#1D2321'), dot('57', '31', '4', '#1D2321'),
+    svg('path', { d: 'M34 45Q44 53 53 44', stroke: '#FFFFFF', ...stroke }),
+    svg('path', { d: 'M24 17Q29 11 36 14M49 13Q56 10 61 16', stroke: '#1D2321', ...stroke }));
+}
+
+function createSpeech() {
+  const tag = el('div', { className: 'coach-tag' });
+  const title = el('h2', { className: 'coach-title' });
+  const text = el('p', { className: 'coach-text' });
+  const element = el('div', { className: 'coach-speech' },
+    el('div', { className: 'coach-head' }, avatar(), el('div', {}, el('div', { className: 'coach-name' }, 'Your coach'), tag)),
+    el('div', { className: 'coach-bubble' }, title, text));
+  element.setAttribute('aria-live', 'polite');
+  return {
+    element,
+    say(coach: Coach) {
+      setText(tag, coach.tag);
+      setText(title, coach.title);
+      setText(text, coach.text);
+    },
+  };
+}
+
+// The side question's answers, and the button that asks it again.
+function createSideChoice(onAnswer: (you: Color | null) => void, onAsk: () => void) {
+  const white = button('secondary', '', () => answer('w'));
+  const black = button('secondary', '', () => answer('b'));
+  const answers = el('div', { className: 'side-answers' }, white, black, button('secondary', 'Neither', () => answer(null)));
+  const change = button('change-side', 'Change side', () => {
+    onAsk();
+    white.focus();      // the clicked button is gone now, so the keyboard needs a new place
+  });
+  function answer(you: Color | null) {
+    onAnswer(you);
+    change.focus();
+  }
+  return {
+    elements: [answers, change],
+    setNames(review: GameReview) {
+      white.textContent = review.game.white;
+      black.textContent = review.game.black;
+    },
+    show(isStart: boolean, isAsking: boolean) {
+      answers.hidden = !isAsking;
+      change.hidden = !isStart || isAsking;
+    },
+  };
+}
+
+function createBetter(onArrow: (uci: string | null) => void) {
+  const san = el('div', { className: 'better-san' });
+  let better: string | null = null;
+  let isShown = true;
+  const toggle = button('better-toggle', '', () => draw(!isShown));
+  const element = el('div', { className: 'better' },
+    el('div', {}, el('div', { className: 'better-label' }, 'Better was'), san), toggle);
+  function draw(show: boolean) {
+    isShown = show;
+    toggle.textContent = show ? 'Hide arrow' : 'Show on board';
+    onArrow(show ? better : null);
+  }
+  return {
+    element,
+    show(move: ReviewedMove | undefined) {
+      better = betterMove(move);
+      element.hidden = better === null;
+      san.textContent = move?.bestSan ?? '';
+      draw(true);
+    },
+  };
+}
+
+function createMistakes(onPick: (ply: number) => void) {
+  const title = el('h2', {});
+  const list = el('div', { className: 'mistake-list' });
+  const none = el('p', { className: 'quiet' }, 'No mistakes this game.');
+  const element = el('div', { className: 'card mistakes-card' }, title, list, none);
+  let plies: number[] = [];
+  let rows: HTMLButtonElement[] = [];
+  let shown: { review: GameReview; you: Color | null | undefined } | null = null;
+
+  const row = ({ moves }: GameReview, ply: number) => {
+    const move = moves[ply - 1];
+    const node = button('mistake', '', () => onPick(ply));
+    node.append(...markTags(move), el('span', {}, `Move ${Math.ceil(ply / 2)}, ${move.san}`));
+    return node;
+  };
+  return {
+    element,
+    plies: () => plies,
+    setGame(review: GameReview, you: Color | null | undefined) {
+      if (shown?.review === review && shown.you === you) return;    // new badges must not take the focus from a row
+      shown = { review, you };
+      plies = playerMistakes(review.moves, you ?? null);
+      element.hidden = !you;
+      title.textContent = `Your mistakes (${plies.length})`;
+      none.hidden = plies.length > 0;
+      rows = plies.map(ply => row(review, ply));
+      list.replaceChildren(...rows);
+    },
+    select(ply: number) {
+      rows.forEach((node, i) => {
+        if (plies[i] === ply) node.setAttribute('aria-current', 'true');
+        else node.removeAttribute('aria-current');
+      });
+      const current = rows[plies.indexOf(ply)];
+      if (current) keepVisible(list, current);
+      else if (ply === 0) list.scrollTop = 0;
+    },
+  };
+}
+
+export function createCoachColumn({ onPick, onArrow, onSide }: CoachHandlers): CoachColumn {
+  let game: { review: GameReview; you: Color | null | undefined; comments: readonly Coach[] } | null = null;
+  let ply = 0;
+  let isAskingAgain = false;
+
+  const speech = createSpeech();
+  const better = createBetter(onArrow);
+  const mistakes = createMistakes(onPick);
+  const jump = button('jump', 'Jump to next mistake', () => {
+    const next = nextMistake(mistakes.plies(), ply);
+    if (next !== null) onPick(next);
+  });
+  const side = createSideChoice(you => { isAskingAgain = false; onSide(you); }, () => { isAskingAgain = true; refresh(); });
+
+  function refresh() {
+    if (!game) return;
+    const isAsking = ply === 0 && (game.you === undefined || isAskingAgain);
+    speech.say(isAsking ? SIDE_QUESTION : game.comments[ply - 1] ?? startCoach(game.review, game.you ?? null));
+    side.show(ply === 0, isAsking);
+    jump.hidden = mistakes.plies().length === 0;
+    mistakes.select(ply);
+  }
+
+  return {
+    element: el('div', { className: 'coach-column' },
+      el('div', { className: 'card coach-card' }, speech.element, ...side.elements, better.element, jump), mistakes.element),
+    setGame(review, you, badges) {
+      game = { review, you, comments: coachGame(review, you ?? null, badges) };
+      side.setNames(review);
+      mistakes.setGame(review, you);
+    },
+    select(next) {
+      ply = next;
+      isAskingAgain = false;
+      better.show(game?.review.moves[ply - 1]);
+      refresh();
+    },
+    refresh,
+  };
+}

@@ -85,6 +85,11 @@ export function playerMistakes(moves: readonly ReviewedMove[], you: Color | null
   return moves.filter(m => m.color === you && MISTAKES.has(m.label)).map(m => m.ply);
 }
 
+/** The first of `plies` after the current one, else the first of all; null when there are none. */
+export function nextMistake(plies: readonly number[], ply: number): number | null {
+  return plies.find(p => p > ply) ?? plies[0] ?? null;
+}
+
 /** White's expected points at the start and after each move. */
 export function whitePoints(review: GameReview): number[] {
   const first = review.moves[0];

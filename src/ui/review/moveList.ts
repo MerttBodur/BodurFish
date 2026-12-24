@@ -22,7 +22,8 @@ function symbol(className: string, text: string, name: string): HTMLElement {
   return node;
 }
 
-function markTags(move: ReviewedMove): HTMLElement[] {
+/** The move's mark, such as "?" on orange; empty for labels without one. */
+export function markTags(move: ReviewedMove): HTMLElement[] {
   const colors = MARK_COLORS[move.label];
   if (!colors) return [];
   const mark = symbol('mark', MARKS[move.label], move.label);
@@ -30,8 +31,8 @@ function markTags(move: ReviewedMove): HTMLElement[] {
   return [mark];
 }
 
-// Keeps the current move visible inside the scrolling list without scrolling the page.
-function keepVisible(list: HTMLElement, item: HTMLElement) {
+/** Keeps an item visible inside its scrolling list without scrolling the page. */
+export function keepVisible(list: HTMLElement, item: HTMLElement) {
   if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop;
   else if (item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight) {
     list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;

@@ -22,6 +22,7 @@
 ## Decisions (approved by the owner on 2026-12-24)
 
 - **Tricky rule.** Chess.com: a Good move or an Inaccuracy that puts the opponent in a hard spot, by a sacrifice or a threat such as a fork or checkmate, when the best move is not the same kind of threat; simple recaptures do not count. BodurFish: the same, where "hard spot" means the opponent's best reply is at least 0.10 expected points better than the second best (the limit Great already uses for "only good move"). Chess.com's "most players at your rating wouldn't find it" is left out, because labels are made before the move ratings.
+- **Tricky needs a playable position** (added after the final review): the mover still has at least 0.40 expected points, the floor Miss uses. Without it a hung queen counted as a "sacrifice". The coach says "one reply is clearly better than the rest", not "only one reply is good", which is untrue when the opponent is losing anyway. This replaces the texts in Task 1.
 - **Tricky is not a mistake.** Some moves now called Inaccuracy become Tricky. The coach praises them and still shows the better move.
 - **Heroic and Growth show found / all chances**, such as `1/3`, because the move list marks missed chances with the same icon. They are counted for the player only; the other side shows `–`.
 - **Heroic and Growth come first in the table**, so they are visible without scrolling.

@@ -126,9 +126,9 @@ export const TEMPLATES: Record<Situation, Variants> = {
   tricky: {
     titles: ['Tricky move', 'Tricky', 'A tricky choice'],
     texts: [
-      'Hard to answer: only one reply is good.',
-      'This sets a problem. Only one reply is good.',
-      'Not the best move, but only one reply is good.',
+      'Hard to answer: one reply is clearly better than the rest.',
+      'This sets a problem: one reply is clearly better than the rest.',
+      'Not the best move, but one reply is clearly better than the rest.',
     ],
   },
   book: {

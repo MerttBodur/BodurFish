@@ -1,6 +1,6 @@
 # BodurFish
 
-BodurFish is a free website that reviews your chess games. Load a game and it shows the board, the opening name, a classic label on every move (Best, Mistake, Blunder and so on) and an accuracy score for both sides. Tricky (`!?`) marks a sacrifice, fork or mate threat that is not the best move but leaves only one good reply.
+BodurFish is a free website that reviews your chess games. Load a game and it shows the board, the opening name, a classic label on every move (Best, Mistake, Blunder and so on) and an accuracy score for both sides. Tricky (`!?`) marks a sacrifice, fork or mate threat that is not the best move but keeps a playable position and has one reply clearly better than the rest.
 
 Everything runs in your browser: the Stockfish engine, the analysis and the saved reviews. There is no server, no account and no limit.
 

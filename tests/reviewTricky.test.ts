@@ -32,6 +32,8 @@ async function labelOfQh5(best: [string, number], replies: [string, number][]) {
 
 test('a threat with one good reply is Tricky', async () =>
   expect(await labelOfQh5(['g1f3', 60], [['d8e7', -30], ['g7g6', -400]])).toBe('Tricky'));
+test('a threat that loses to the best reply is not Tricky', async () =>
+  expect(await labelOfQh5(['g1f3', -200], [['d8e7', 250], ['g7g6', 50]])).toBe('Good'));
 test('a threat with two good replies is not Tricky', async () =>
   expect(await labelOfQh5(['g1f3', 60], [['d8e7', -30], ['g7g6', -40]])).toBe('Good'));
 test('a threat with a single legal reply is not Tricky', async () =>

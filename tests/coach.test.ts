@@ -154,6 +154,11 @@ test.each([['w', 'you'], ['b', 'White'], [null, 'White']] as const)('mate allowe
   }
 });
 
+// The best reply can still leave the opponent losing, so the coach may only compare it with the others.
+test('a Tricky comment never calls the reply good', () => {
+  for (const text of TEMPLATES.tricky.texts) expect(text).not.toMatch(/\bgood\b/);
+});
+
 const mover = moveFrom(BISHOP_HANGS, 'f1c4', 'Blunder', { bestSan: 'Kd2' });
 const labelled = (label: Label) => ({ ...mover, label });
 const found = (kind: 'Growth' | 'Heroic', isFound: boolean) => ({ kind, found: isFound });

@@ -23,6 +23,9 @@ test.each([
   ['Blunder', { before: 0.8, after: 0.3, loss: 0.5, opponentLoss: 0.3 }],        // worse than missing a chance
   ['Tricky', { isTricky: true, loss: 0.03, after: 0.57 }],
   ['Tricky', { isTricky: true, loss: 0.1, after: 0.5 }],
+  ['Tricky', { isTricky: true, before: 0.45, after: 0.4, loss: 0.05 }],
+  ['Good', { isTricky: true, before: 0.42, after: 0.39, loss: 0.03 }],           // lost after the best reply: a hung piece
+  ['Inaccuracy', { isTricky: true, before: 0.08, after: 0, loss: 0.08 }],        // allows mate
   ['Excellent', { isTricky: true, loss: 0.02, after: 0.58 }],
   ['Mistake', { isTricky: true, loss: 0.11, after: 0.49 }],
   ['Good', { isTricky: true, isRecapture: true, loss: 0.03, after: 0.57 }],      // a simple recapture

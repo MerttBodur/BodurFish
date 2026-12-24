@@ -45,7 +45,7 @@ async function scorePosition(fen: string, deps: { engine: Evaluator; cache: Eval
 const engineData = (lines: EngineLine[], next: Scored) =>
   ({ evalAfter: next.whiteScore, lineAfter: next.lines[0]?.pv ?? [], bestLine: lines[0].pv });
 
-// The side to move has one good move: the second best is clearly worse.
+// The side to move has one move that is clearly better than the rest.
 const hasOnlyMove = ({ points, lines }: Scored): boolean =>
   lines.length > 1 && round4(points - expectedPoints(lines[1].score)) >= ONLY_MOVE_GAP;
 
@@ -72,7 +72,7 @@ export async function reviewGame(game: ParsedGame, deps: { engine: Evaluator; ca
     const label = labelMove({
       isBook: inBook,
       offersPiece: offersPiece(move.fenBefore, move.uci),
-      isTricky: canBeTricky(loss) && hasOnlyMove(positions[i + 1])
+      isTricky: canBeTricky({ loss, after }) && hasOnlyMove(positions[i + 1])
         && setsProblem(move.fenBefore, move.uci) && !setsProblem(move.fenBefore, lines[0].move),
       isRecapture: !!prev?.captured && move.captured && prev.uci.slice(2, 4) === move.uci.slice(2, 4),
       before, after, loss,

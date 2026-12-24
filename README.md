@@ -53,6 +53,7 @@ It includes:
 - [chessground](https://github.com/lichess-org/chessground), GPL-3.0-or-later
 - [chess.js](https://github.com/jhlywa/chess.js), BSD-2-Clause
 - [idb](https://github.com/jakearchibald/idb), ISC
+- Move sounds by [Enigmahack](https://github.com/Enigmahack), from the `sfx` set of [Lichess](https://github.com/lichess-org/lila), AGPL-3.0-or-later
 - The [Lichess opening list](https://github.com/lichess-org/chess-openings), CC0
 - Test games from the [Lichess open database](https://database.lichess.org/) (CC0) and the 1997 Kasparov vs Deep Blue match file from [python-chess](https://github.com/niklasf/python-chess)
 

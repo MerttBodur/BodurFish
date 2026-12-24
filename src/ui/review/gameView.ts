@@ -14,6 +14,7 @@ import { evalText, evalWords, scoreAt, whitePercent } from './format';
 import { createGraph } from './graph';
 import { createMoveList } from './moveList';
 import { createMoveSummary } from './moveSummary';
+import { playSound, soundFor } from './sounds';
 
 /** What the screen shows. `you` is undefined until the side is known, and null for Neither. */
 interface Shown {
@@ -164,8 +165,12 @@ export function createGameView(onSide: (you: Color | null) => void): GameView {
 
   function select(ply: number) {
     if (!shown) return;
-    shown = { ...shown, ply: Math.max(0, Math.min(shown.review.moves.length, ply)) };
+    const { moves } = shown.review;
+    const next = Math.max(0, Math.min(moves.length, ply));
+    const sound = soundFor(moves, shown.ply, next);
+    shown = { ...shown, ply: next };
     showMove(parts, shown);
+    if (sound) playSound(sound);
   }
   function step(to: Step) {
     if (shown) select(to(shown.ply));

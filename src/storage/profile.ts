@@ -10,7 +10,7 @@ const PROFILE_KEY = 'bodurfish.profile';
 const SOURCES: readonly string[] = ['lichess', 'chesscom', 'fide', 'level', 'manual'];
 
 // Private windows can throw just by touching localStorage.
-function defaultStorage(): Storage | null {
+export function defaultStorage(): Storage | null {
   try {
     return localStorage;
   } catch {

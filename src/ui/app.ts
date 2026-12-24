@@ -62,6 +62,7 @@ function footer(): HTMLElement {
     el('p', {}, 'Move ratings use ', link('https://github.com/CSSLab/maia3', 'Maia-3'), ' (AGPL-3.0) and ',
       link('https://github.com/microsoft/onnxruntime', 'ONNX Runtime'), ' (MIT).'),
     el('p', {}, 'Coach comments use ideas from ', link('https://github.com/ornicar/lichess-puzzler', 'lichess-puzzler'),
+      ' (AGPL-3.0). Sounds: ', link('https://github.com/lichess-org/lila/blob/master/COPYING.md', 'Enigmahack'),
       ' (AGPL-3.0). Font: ', link('https://github.com/googlefonts/rubik', 'Rubik'), ' (OFL).'));
 }
 

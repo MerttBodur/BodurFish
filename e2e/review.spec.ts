@@ -544,6 +544,49 @@ test('the step buttons move through the game and stop at both ends', async ({ pa
   await expect(currentMove(page)).toHaveCount(0);
 });
 
+test('each move plays its sound, and the Sound button turns them off', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { played: string[] };
+    w.played = [];
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      w.played.push(this.src.split('/').pop()!);
+      return Promise.resolve();
+    };
+  });
+  await page.reload();
+  const played = () => page.evaluate(() => (window as unknown as { played: string[] }).played.splice(0));
+  const sound = page.getByRole('button', { name: 'Sound', exact: true });
+  const goTo = (ply: number) => page.locator(`[data-ply="${ply}"]`).click();
+  await review(page, fixture('special-moves.pgn'));
+  await expect(moves(page)).toHaveCount(15);
+  expect(await played()).toEqual([]);                         // opening a review is silent
+
+  await goTo(1);
+  expect(await played()).toEqual(['move.mp3']);
+  await goTo(5);
+  expect(await played()).toEqual(['capture.mp3']);
+  await goTo(15);                                             // O-O: the king, then the rook
+  await page.waitForTimeout(300);
+  expect(await played()).toEqual(['move.mp3', 'move.mp3']);
+  await page.evaluate(() => {                                 // castling again, left before the rook lands
+    for (const key of ['ArrowLeft', 'ArrowRight', 'Home']) document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  });
+  await page.waitForTimeout(300);
+  expect(await played()).toEqual(['move.mp3', 'move.mp3', 'move.mp3']);
+
+  await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  await goTo(5);
+  expect(await played()).toEqual([]);
+
+  await page.reload();
+  await page.locator('.reviews li').first().getByRole('button', { name: 'Open' }).click();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  await goTo(5);
+  expect(await played()).toEqual([]);
+});
+
 test('the engine card shows the evaluation and the best line', async ({ page }) => {
   await review(page, game('Ann', 'Bob', '1. f3 e5 2. g4 Qh4#', '0-1'));
   await expect(moves(page)).toHaveCount(4);

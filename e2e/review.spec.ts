@@ -11,7 +11,8 @@ async function review(page: Page, pgn: string) {
   await page.getByRole('button', { name: 'Review game' }).click();
 }
 
-const moves = (page: Page) => page.locator('[data-ply]');
+// Only the visible ones: the rows of an earlier review stay in the page, hidden, until the next one is ready.
+const moves = (page: Page) => page.locator('[data-ply]:visible');
 const selected = (page: Page) => page.locator('.coach-tag');
 const coachText = (page: Page) => page.locator('.coach-text');
 const coachCard = (page: Page) => page.getByRole('region', { name: 'Coach' });

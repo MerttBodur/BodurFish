@@ -19,7 +19,8 @@ const fen = (page: Page) => page.getByLabel('FEN');
 async function review(page: Page, pgn: string, count: number) {
   await page.getByLabel('Paste a PGN').fill(pgn);
   await button(page, 'Review game').click();
-  await expect(page.locator('[data-ply]')).toHaveCount(count);
+  // The rows of an earlier review stay in the page, hidden, until this one is ready.
+  await expect(page.locator('[data-ply]:visible')).toHaveCount(count);
 }
 
 /** The middle of a square, from the box of the board and the side at the bottom. */

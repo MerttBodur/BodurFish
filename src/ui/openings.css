@@ -1,0 +1,67 @@
+/* The Openings page: the cards, one opening, and a lesson. */
+
+.openings { margin: 16px 0; }
+.openings h2:focus, .openings h3:focus { outline: none; }
+.openings h3 { margin: 24px 0 12px; font-size: 1.05rem; }
+.openings-title { font-size: 1.5rem; }
+
+.opening-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+.opening-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+}
+.opening-name { margin-top: 4px; font-weight: 700; }
+.opening-count { margin-top: auto; font-size: 0.9rem; color: var(--ink-2); }
+
+.mini-board { width: 100%; pointer-events: none; }
+.opening-card .mini-board { flex: none; }
+.opening-card .mini-board .cg-wrap cg-container { border-radius: 6px; }
+
+.all-openings { margin-bottom: 16px; }
+.lesson { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.lesson-panel { display: flex; flex-direction: column; gap: 14px; }
+.lesson-panel h2, .lesson-panel h3, .lesson-panel p { margin: 0; }
+
+.lesson-choices { display: flex; flex-direction: column; gap: 8px; }
+.lesson-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  background: var(--inner);
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+}
+.lesson-choice[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.lesson-name { font-weight: 700; }
+.lesson-done { color: var(--accent); font-weight: 900; }
+.lesson-moves { grid-column: 1 / -1; font-size: 0.9rem; color: var(--ink-2); }
+
+.lesson-count { color: var(--ink-2); font-size: 0.95rem; }
+.lesson-panel progress { margin-top: -8px; }
+.lesson-talk { display: flex; flex-direction: column; gap: 10px; }
+.lesson-said { color: var(--ink-2); }
+.lesson-now { font-size: 1.35rem; font-weight: 800; line-height: 1.2; }
+.lesson-other { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; border-radius: 14px; background: var(--inner); }
+.lesson-verdict { font-weight: 700; }
+.lesson-plan { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border-radius: 6px 20px 20px 20px; background: var(--inner); }
+.lesson-plan ul { margin: 0; padding-left: 20px; }
+.lesson-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.lesson-buttons button[aria-disabled="true"] { opacity: 0.45; cursor: default; filter: none; }
+.lesson-credit { font-size: 0.85rem; color: var(--ink-2); overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  .lesson { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 460px) {
+  .opening-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .opening-card { padding: 10px; }
+}

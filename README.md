@@ -26,6 +26,16 @@ It starts on the normal starting position. To look at another position, paste it
 
 Nothing on the analysis board is saved: leaving it, or loading another position, clears it. **BodurFish** at the top leads back to the main page.
 
+## Opening lessons
+
+**Openings**, at the top of every page, leads to guided lessons. Each opening has one lesson with its main idea and one for each popular variant. An arrow shows the next move and the coach says why it is played; you play it, and the other side answers by itself. At the end you get a short plan and one thing to watch out for.
+
+You can play another move at any time. The coach says what it does, and the piece goes back. If the move is theory too, it is named. Otherwise Stockfish adds whether it is good too, a little worse or a mistake. Theory decides what the lessons teach, not the engine: when an opening gives something up on purpose, the text says what it gets for it.
+
+Finished lessons are marked, in your browser only.
+
+To add an opening, add one file to `src/data/lessons/` and its positions to `tests/courses.test.ts`, then run `npm test` and `npm run check:lessons`. The texts there are under [CC BY-SA 4.0](src/data/lessons/LICENSE.md).
+
 ## Finding your games
 
 Type a Lichess or Chess.com name and BodurFish loads the player's last 50 standard games (for Chess.com, from the last 12 months at most). They are grouped into one bar per game type, such as Bullet, Blitz or Rapid, with the player's rating in that type on that site. A bar opens to its games, each with its time control, opponent, color, result and day. Games you reviewed are listed below, to open again or delete. A game from anywhere else can be loaded as a PGN on the analysis board.

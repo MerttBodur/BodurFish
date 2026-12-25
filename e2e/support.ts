@@ -16,12 +16,27 @@ export async function pastePgn(page: Page, text: string) {
   await button(page, 'Review game').click();
 }
 
+/** The cards of the openings, from any page. */
+export async function openings(page: Page) {
+  await button(page, 'Openings').click();
+  await expect(page.locator('.opening-card').first()).toBeVisible();
+}
+
+/** Starts a lesson, from any page. */
+export async function lesson(page: Page, opening: string, name: string) {
+  await openings(page);
+  await page.locator('.opening-card', { hasText: opening }).click();
+  await page.locator('.lesson-choice', { hasText: name }).click();
+  await button(page, 'Start lesson').click();
+  await expect(page.locator('.lesson-now')).toBeVisible();
+}
+
 /** The middle of a square, from the box of the board and the side at the bottom. */
 export async function pointOf(page: Page, square: string) {
-  const board = page.locator('cg-board');
+  const board = page.locator('cg-board:visible');
   await board.scrollIntoViewIfNeeded();
   const box = (await board.boundingBox())!;
-  const isBlackUp = await page.locator('.cg-wrap.orientation-black').count() > 0;
+  const isBlackUp = await page.locator('.cg-wrap.orientation-black:visible').count() > 0;
   const file = 'abcdefgh'.indexOf(square[0]);
   const rank = Number(square[1]) - 1;
   const [column, row] = isBlackUp ? [7 - file, rank] : [file, 7 - rank];

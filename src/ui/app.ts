@@ -7,9 +7,11 @@ import './style.css';
 import './games.css';
 import './lines.css';
 import './analyze.css';
+import './openings.css';
 import { DEFAULT_POSITION } from 'chess.js';
 import { createAnalysis } from '../core/analysis';
 import { guessSide } from '../core/badges';
+import { COURSES } from '../core/courses';
 import { groupGames } from '../core/gameGroups';
 import { SourceError, playerRatings, recentGames, type Site } from '../core/gameSources';
 import { GameError, MAX_FILE_BYTES, listGames, parseGame } from '../core/pgn';
@@ -22,9 +24,11 @@ import { createLineAnalyst } from '../engine/lineAnalyst';
 import { workerPort } from '../engine/workerPort';
 import { Maia, MaiaError } from '../maia/maia';
 import { startWorkerRuntime } from '../maia/workerRuntime';
+import { createLessonProgress } from '../storage/lessonProgress';
 import { openStore } from '../storage/store';
 import { createHeader, type Page } from './header';
 import { createLoadScreen, el } from './loadScreen';
+import { createOpeningsPage } from './openings/openingsPage';
 import { createPgnDialog } from './pgnDialog';
 import { createReviewScreen } from './reviewScreen';
 
@@ -70,7 +74,9 @@ function footer(): HTMLElement {
       link('https://github.com/microsoft/onnxruntime', 'ONNX Runtime'), ' (MIT).'),
     el('p', {}, 'Coach comments use ideas from ', link('https://github.com/ornicar/lichess-puzzler', 'lichess-puzzler'),
       ' (AGPL-3.0). Sounds: ', link('https://github.com/lichess-org/lila/blob/master/COPYING.md', 'Enigmahack'),
-      ' (AGPL-3.0). Font: ', link('https://github.com/googlefonts/rubik', 'Rubik'), ' (OFL).'));
+      ' (AGPL-3.0). Font: ', link('https://github.com/googlefonts/rubik', 'Rubik'), ' (OFL).'),
+    el('p', {}, 'Opening lessons are based on ', link('https://en.wikibooks.org/wiki/Chess_Opening_Theory', 'Wikibooks'), ' (',
+      link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0'), '), changed.'));
 }
 
 async function main(root: HTMLElement) {
@@ -91,7 +97,7 @@ async function main(root: HTMLElement) {
 
   // The engine starts only when a position is not in the cache.
   const lineSearch: Evaluator = { evaluate: async (...search) => (await engine.get()).evaluate(...search) };
-  const analyst = createLineAnalyst(async (fen, signal, onProgress) => {
+  const newAnalyst = () => createLineAnalyst(async (fen, signal, onProgress) => {
     try {
       return await evaluateCached(fen, { engine: lineSearch, cache: store.evals }, signal, undefined, onProgress);
     } catch (e) {
@@ -99,6 +105,7 @@ async function main(root: HTMLElement) {
       throw e;
     }
   });
+  const analyst = newAnalyst();
   // Rating the game waits while the player's own moves are analyzed.
   const ratingSearch: Evaluator = {
     async evaluate(fen, signal, searchMoves) {
@@ -112,20 +119,22 @@ async function main(root: HTMLElement) {
     page = next;
     header.show(next);
     load.element.hidden = next !== 'home';
-    review.element.hidden = next === 'home';
+    review.element.hidden = next !== 'review' && next !== 'analyze';
+    openings.element.hidden = next !== 'openings';
   };
-  // Stops all work on the review on screen.
+  // Stops all work on the review or the lesson on screen.
   const leave = () => {
     running?.abort();
     running = null;
     review.stop();
+    openings.stop();
   };
   const showLoad = () => {
     leave();
     goTo('home');
     void store.listReviews().then(load.showReviews, () => load.showReviews([]));
   };
-  const showBoard = (next: 'review' | 'analyze') => {
+  const showPage = (next: 'review' | 'analyze' | 'openings') => {
     load.showError(null);
     goTo(next);
     window.scrollTo(0, 0);
@@ -134,8 +143,14 @@ async function main(root: HTMLElement) {
   const showAnalysis = (startFen = DEFAULT_POSITION) => {
     leave();
     shown = null;
-    showBoard('analyze');
+    showPage('analyze');
     review.showAnalysis(createAnalysis(startFen));
+  };
+  const showOpenings = () => {
+    leave();
+    shown = null;
+    showPage('openings');
+    openings.show();
   };
   const fail = (e: unknown) => {
     showLoad();
@@ -184,7 +199,7 @@ async function main(root: HTMLElement) {
   async function startReview(game: ParsedGame, color: Color | null = null) {
     const controller = begin();
     const isCurrent = () => running === controller;
-    showBoard('review');
+    showPage('review');
     review.showProgress(game);
     try {
       const client = await engine.get();
@@ -264,7 +279,7 @@ async function main(root: HTMLElement) {
         return;
       }
       leave();
-      showBoard('review');
+      showPage('review');
       show(saved);
       if (!saved.ratings) void rate(saved, begin());
     },
@@ -274,9 +289,14 @@ async function main(root: HTMLElement) {
     },
   });
   const review = createReviewScreen({ onNewGame: showLoad, onLoadPgn: dialog.open, onLoadFen: showAnalysis }, analyst);
+  // An analyst of its own: a lesson and a review do not get each other's news.
+  const openings = createOpeningsPage({
+    courses: COURSES, progress: createLessonProgress(), analyst: newAnalyst(), onAnalyze: showAnalysis,
+  });
   const header = createHeader({
     onHome: showLoad,
     onAnalyze: () => { if (page !== 'analyze') showAnalysis(); },    // a line on the board is not thrown away
+    onOpenings: showOpenings,
   }, review.head);
   review.onSideChange(you => {
     if (!shown) return;
@@ -288,7 +308,7 @@ async function main(root: HTMLElement) {
   const notice = el('p', { className: 'notice', hidden: store.persistent }, 'Reviews cannot be saved in this browser window.');
   root.replaceChildren(
     header.element,
-    el('main', {}, notice, load.element, review.element, dialog.element),
+    el('main', {}, notice, load.element, review.element, openings.element, dialog.element),
     footer());
   showLoad();
 }

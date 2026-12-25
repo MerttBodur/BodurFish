@@ -47,6 +47,8 @@ function startChessground(node: HTMLElement, onUserMove: (from: Square, to: Squa
     drawable: { enabled: false },
   });
   cg.set({ drawable: { brushes: { ...cg.state.drawable.brushes, best: BEST_BRUSH } } });
+  // A board made off the page has no size yet, and an arrow drawn then stays wrong: chessground does not draw it again.
+  new ResizeObserver(() => cg.state.dom.redraw()).observe(node);
   // chessground remembers where the board is until it hears of a scroll, one frame late: a click in between
   // would land on another square.
   node.addEventListener('pointerdown', () => cg.state.dom.bounds.clear(), { capture: true });

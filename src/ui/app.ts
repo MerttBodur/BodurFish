@@ -26,13 +26,13 @@ import { Maia, MaiaError } from '../maia/maia';
 import { startWorkerRuntime } from '../maia/workerRuntime';
 import { createLessonProgress } from '../storage/lessonProgress';
 import { openStore } from '../storage/store';
+import { createFooter } from './footer';
 import { createHeader, type Page } from './header';
 import { createLoadScreen, el } from './loadScreen';
 import { createOpeningsPage } from './openings/openingsPage';
 import { createPgnDialog } from './pgnDialog';
 import { createReviewScreen } from './reviewScreen';
 
-const SOURCE_URL = 'https://github.com/MerttBodur/BodurFish';
 const ENGINE_URL = new URL('engine/stockfish-19-lite-single.js', document.baseURI).href;
 const GENERIC_ERROR = 'Something went wrong. Reload the page and try again.';
 
@@ -41,8 +41,6 @@ function messageOf(e: unknown): string {
   console.error(e);
   return GENERIC_ERROR;
 }
-
-const link = (href: string, text: string) => el('a', { href, target: '_blank', rel: 'noopener' }, text);
 
 /** Starts something on first use and keeps it; a failed start is forgotten, so the next use tries again. */
 function lazy<T>(start: () => Promise<T>, close: (value: T) => void = () => {}) {
@@ -61,22 +59,6 @@ function lazy<T>(start: () => Promise<T>, close: (value: T) => void = () => {}) 
       current = null;
     },
   };
-}
-
-function footer(): HTMLElement {
-  return el('footer', {},
-    el('p', {}, 'BodurFish is free software under the ', link('https://www.gnu.org/licenses/agpl-3.0.html', 'AGPL-3.0-or-later'),
-      '. ', link(SOURCE_URL, 'Source code'), '.'),
-    el('p', {}, 'It uses ', link('engine/Copying.txt', 'Stockfish'), ' (GPL-3.0), ',
-      link('https://github.com/lichess-org/chessground/blob/master/LICENSE', 'chessground'), ' (GPL-3.0) and the ',
-      link('https://github.com/lichess-org/chess-openings', 'Lichess opening list'), ' (CC0).'),
-    el('p', {}, 'Move ratings use ', link('https://github.com/CSSLab/maia3', 'Maia-3'), ' (AGPL-3.0) and ',
-      link('https://github.com/microsoft/onnxruntime', 'ONNX Runtime'), ' (MIT).'),
-    el('p', {}, 'Coach comments use ideas from ', link('https://github.com/ornicar/lichess-puzzler', 'lichess-puzzler'),
-      ' (AGPL-3.0). Sounds: ', link('https://github.com/lichess-org/lila/blob/master/COPYING.md', 'Enigmahack'),
-      ' (AGPL-3.0). Font: ', link('https://github.com/googlefonts/rubik', 'Rubik'), ' (OFL).'),
-    el('p', {}, 'Opening lessons are based on ', link('https://en.wikibooks.org/wiki/Chess_Opening_Theory', 'Wikibooks'), ' (',
-      link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0'), '), changed.'));
 }
 
 async function main(root: HTMLElement) {
@@ -309,7 +291,7 @@ async function main(root: HTMLElement) {
   root.replaceChildren(
     header.element,
     el('main', {}, notice, load.element, review.element, openings.element, dialog.element),
-    footer());
+    createFooter());
   showLoad();
 }
 

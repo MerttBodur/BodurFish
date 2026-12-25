@@ -8,9 +8,9 @@
     "node": ">=22"
   },
   "scripts": {
-    "predev": "node scripts/copy-engine.mjs && node scripts/fetch-maia.mjs",
+    "predev": "node scripts/copy-engine.mjs && node scripts/copy-licenses.mjs && node scripts/fetch-maia.mjs",
     "dev": "vite",
-    "prebuild": "node scripts/copy-engine.mjs && node scripts/fetch-maia.mjs",
+    "prebuild": "node scripts/copy-engine.mjs && node scripts/copy-licenses.mjs && node scripts/fetch-maia.mjs",
     "build": "tsc --noEmit && vite build",
     "pretest": "node scripts/fetch-maia.mjs",
     "test": "vitest run",

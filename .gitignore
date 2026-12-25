@@ -1,6 +1,7 @@
 node_modules/
 dist/
 public/engine/
+public/licenses.txt
 test-results/
 playwright-report/
 .remember/

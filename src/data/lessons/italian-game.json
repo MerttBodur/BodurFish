@@ -1,0 +1,123 @@
+{
+  "id": "italian-game",
+  "name": "Italian Game",
+  "group": "white",
+  "share": 5.0,
+  "idea": "Bring your pieces out fast and look at f7.",
+  "lessons": [
+    {
+      "id": "main",
+      "name": "The main idea",
+      "after": 0,
+      "shows": "e4 e5 Nf3 Nc6 Bc4",
+      "moves": [
+        { "san": "e4", "why": "The pawn takes space in the center and opens the way for the queen and the bishop on f1." },
+        { "san": "e5", "why": "Black takes an equal share of the center and stops White's pawn from going to e5." },
+        { "san": "Nf3", "why": "The knight comes out and attacks the pawn on e5. It also looks at d4." },
+        { "san": "Nc6", "why": "The knight protects the pawn on e5 and looks at d4 too." },
+        { "san": "Bc4", "why": "The bishop looks at f7, the weakest point near Black's king: only the king protects that pawn." },
+        { "san": "Bc5", "why": "Black's bishop comes out the same way and looks at f2. It also helps to control d4." },
+        { "san": "c3", "why": "This pawn will support another one on d4. White wants two pawns side by side in the center." },
+        { "san": "Nf6", "why": "The knight attacks the pawn on e4. White's own pawn on c3 is in the way of a knight that could protect it." },
+        { "san": "d3", "why": "The pawn protects e4 and opens the way for the bishop on c1. White stays solid and can still push d4 later." }
+      ],
+      "plan": {
+        "next": [
+          "Castle: the king goes to a safe place and the rook comes into the game.",
+          "Bring the knight on b1 to d2.",
+          "Put a rook on e1, and push the pawn to d4 when it is well supported."
+        ],
+        "watch": "Black's bishop on c5 looks at f2, which only your king protects. After castling, the rook protects it too."
+      },
+      "sources": [
+        "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. Bc4",
+        "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. Bc4/3...Bc5/4. c3",
+        "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. Bc4/3...Bc5/4. c3/4...Nf6/5. d3"
+      ]
+    },
+    {
+      "id": "giuoco-piano",
+      "name": "Giuoco Piano",
+      "after": 8,
+      "intro": "Giuoco Piano is Italian for quiet game. It starts when Black plays the bishop to c5. White prepared d4 with c3, and now plays it at once.",
+      "shows": "e4 e5 Nf3 Nc6 Bc4 Bc5",
+      "moves": [
+        { "san": "d4", "why": "White takes the center at once. The pawn attacks the bishop on c5 and the pawn on e5." },
+        { "san": "exd4", "why": "Black takes the pawn. Otherwise White would keep the whole center." },
+        { "san": "cxd4", "why": "White takes back. Now two pawns stand side by side in the center, and the bishop on c5 is attacked again." },
+        { "san": "Bb4+", "why": "The bishop leaves with a check, so White must answer it before using the center." },
+        { "san": "Bd2", "why": "The bishop blocks the check and offers a trade of bishops." },
+        { "san": "Bxd2+", "why": "Black trades the bishops, again with a check. With fewer pieces, White's center is easier to face." },
+        { "san": "Nbxd2", "own": true, "why": "The knight from b1 takes back. It comes into the game and protects the pawn on e4." }
+      ],
+      "plan": {
+        "next": [
+          "Castle before the center opens.",
+          "Put a rook on e1, behind the pawn on e4.",
+          "Look for a good moment to push e5: it attacks the knight on f6."
+        ],
+        "watch": "Black wants to hit back with the pawn to d5. It attacks the bishop on c4 and the pawn on e4 together."
+      },
+      "sources": [
+        "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. Bc4/3...Bc5",
+        "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. Bc4/3...Bc5/4. c3/4...Nf6/5. d4",
+        "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. Bc4/3...Bc5/4. c3/4...Nf6/5. d4/5...exd4/6. cxd4"
+      ]
+    },
+    {
+      "id": "two-knights",
+      "name": "Two Knights Defense",
+      "after": 5,
+      "intro": "White has just played the bishop to c4, as in the main idea. This time Black brings out the second knight before the bishop.",
+      "shows": "e4 e5 Nf3 Nc6 Bc4 Nf6",
+      "moves": [
+        { "san": "Nf6", "why": "The knight attacks the pawn on e4 at once. But it stands in the way of the queen, which no longer guards g5." },
+        { "san": "d3", "why": "The pawn protects e4 and opens the way for the bishop on c1. The sharp choice is Ng5, but d3 is calm and solid." },
+        { "san": "Be7", "why": "The bishop comes out quietly, and now nothing stands between Black's king and rook." },
+        { "san": "O-O", "own": true, "why": "White castles: the king goes to a safe place and the rook comes toward the center." },
+        { "san": "O-O", "own": true, "why": "Black castles too, and the rook now helps the king to protect f7." },
+        { "san": "Re1", "own": true, "why": "The rook protects e4 from behind. Now the pawn on d3 is free to go to d4 later." }
+      ],
+      "plan": {
+        "next": [
+          "Play c3 and then d4, to get two pawns side by side in the center.",
+          "Bring the knight on b1 to d2."
+        ],
+        "watch": "Black can play Na5 to trade a knight for your bishop on c4. Move the bishop if you want to keep it."
+      },
+      "sources": [
+        "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. Bc4",
+        "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. Bc4/3...Nf6"
+      ]
+    },
+    {
+      "id": "evans-gambit",
+      "name": "Evans Gambit",
+      "after": 6,
+      "intro": "Black has played the bishop to c5, as in the main idea. White now wants the center faster, and pays a pawn for it.",
+      "shows": "e4 e5 Nf3 Nc6 Bc4 Bc5 b4",
+      "moves": [
+        { "san": "b4", "why": "This is a gambit: White gives a pawn to get something for it. The bishop is pulled away from d4." },
+        { "san": "Bxb4", "why": "Black takes the pawn. The bishop no longer controls d4." },
+        { "san": "c3", "why": "The pawn attacks the bishop, so Black has to move it again. It also prepares d4: White wins time." },
+        { "san": "Ba5", "why": "The bishop moves away but stays on the line to White's king." },
+        { "san": "d4", "why": "White gets the center and attacks the pawn on e5. This is what the pawn was given for." },
+        { "san": "exd4", "why": "Black takes a second pawn. White's pawn on c3 is pinned: it cannot take back, or the bishop on a5 would attack the king." },
+        { "san": "O-O", "why": "The king leaves the bishop's line, so the pawn on c3 is free again. White is two pawns down, but has castled and has open lines." }
+      ],
+      "plan": {
+        "next": [
+          "Take back on d4 with the pawn on c3, to get a strong center.",
+          "Play Qb3: the queen and the bishop on c4 then look at f7 together.",
+          "Bring the other pieces out fast, while Black's king is still in the middle."
+        ],
+        "watch": "White has given pawns for time. If you play slowly, Black finishes development and is simply ahead."
+      },
+      "sources": [
+        "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. Bc4/3...Bc5/4. b4",
+        "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. Bc4/3...Bc5/4. b4/4...Bxb4/5. c3",
+        "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. Bc4/3...Bc5/4. b4/4...Bxb4/5. c3/5...Ba5/6. d4"
+      ]
+    }
+  ]
+}

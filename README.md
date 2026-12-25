@@ -57,6 +57,7 @@ npx playwright install # once, to download the browsers
 npx playwright test    # browser tests in Chromium, Firefox, WebKit and a phone-sized Chromium
 npm run check:engine   # compares the small engine with full Stockfish (slow); writes docs/engine-check.md
 npm run check:rating   # checks the move ratings against the stage 2 done test (slow); writes docs/rating-check.md
+npm run check:lessons  # checks the moves of the opening lessons that are not theory with Stockfish
 ```
 
 On Windows, run the tests from a path that starts with an uppercase `C:\`. With a lowercase `c:\` Vitest loads twice and every test fails with "failed to find the current suite".
@@ -79,6 +80,7 @@ It includes:
 - [idb](https://github.com/jakearchibald/idb), ISC
 - Move sounds by [Enigmahack](https://github.com/Enigmahack), from the `sfx` set of [Lichess](https://github.com/lichess-org/lila), AGPL-3.0-or-later
 - The [Lichess opening list](https://github.com/lichess-org/chess-openings), CC0
+- Opening lessons based on [Chess Opening Theory](https://en.wikibooks.org/wiki/Chess_Opening_Theory) on Wikibooks, changed, [CC BY-SA 4.0](src/data/lessons/LICENSE.md)
 - Test games from the [Lichess open database](https://database.lichess.org/) (CC0) and the 1997 Kasparov vs Deep Blue match file from [python-chess](https://github.com/niklasf/python-chess)
 
 BodurFish is not affiliated with Stockfish, Lichess or Chess.com.

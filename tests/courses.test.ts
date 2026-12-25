@@ -1,0 +1,37 @@
+// The lessons themselves: each file is read by COURSES, which already refuses illegal moves and missing texts.
+import { expect, test } from 'vitest';
+import { COURSES } from '../src/core/courses';
+import type { Lesson } from '../src/core/lessons';
+import { isBookPosition } from '../src/core/openings';
+
+/** The position each lesson is listed with, from the design. */
+const POSITIONS: Record<string, Record<string, string>> = {
+  'italian-game': {
+    main: 'e4 e5 Nf3 Nc6 Bc4',
+    'giuoco-piano': 'e4 e5 Nf3 Nc6 Bc4 Bc5',
+    'two-knights': 'e4 e5 Nf3 Nc6 Bc4 Nf6',
+    'evans-gambit': 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4',
+  },
+};
+
+const lessons = COURSES.flatMap(c => c.lessons);
+const learnerMoves = (l: Lesson) => l.moves.filter(m => m.color === l.side).length;
+const sentences = (text: string) => text.split(/[.!?](?:\s|$)/).filter(Boolean).length;
+
+test('every opening shows the positions of the design', () => {
+  expect(Object.fromEntries(COURSES.map(c => [c.id, Object.fromEntries(
+    c.lessons.map(l => [l.id.split('/')[1], l.shows.map(m => m.san).join(' ')]))]))).toEqual(POSITIONS);
+});
+
+test.each(lessons.map(l => [l.id, l] as const))('%s keeps the rules for lessons', (_, l) => {
+  expect(learnerMoves(l)).toBeGreaterThanOrEqual(3);
+  expect(learnerMoves(l)).toBeLessThanOrEqual(8);
+  expect(l.plan.next.length).toBeGreaterThanOrEqual(2);
+  expect(l.plan.next.length).toBeLessThanOrEqual(3);
+  expect(l.sources.every(s => s.startsWith('Chess Opening Theory/'))).toBe(true);
+  for (const m of l.moves) {
+    expect(m.why, m.san).toMatch(/^[A-Z].*\.$/);
+    expect(sentences(m.why), m.san).toBeLessThanOrEqual(2);
+    if (m.isOwn) expect(isBookPosition(m.fenAfter), `${m.san} is theory`).toBe(false);
+  }
+});

@@ -56,7 +56,8 @@ function niceSide(move: ReviewedMove, reasons: readonly Reason[]): Reason[] {
   return reasons.filter((reason) => !WEAK_REASONS.has(reason.kind) && reason.kind !== 'escapes' && holds(reason)).slice(0, 1);
 }
 
-function explainMove(move: ReviewedMove, prev: ParsedMove | undefined, visited: MoveContext['visited'], fact: Fact | null): Explanation {
+/** What to say about `move`, played after `prev`; `visited` are the squares that earlier moves went to. */
+export function explainMove(move: ReviewedMove, prev: ParsedMove | undefined, visited: MoveContext['visited'], fact: Fact | null): Explanation {
   const context: MoveContext = { ply: move.ply, recaptureOn: captureSquare(prev), visited, lineAfter: move.lineAfter };
   const reasons = moveReasons(move.fenBefore, move.uci, context);
   if (!BAD_LABELS.has(move.label)) return { fact, reasons, allows: null, better: [] };

@@ -169,6 +169,17 @@ function problemPick(move: ReviewedMove, { fact, allows }: Explanation, you: Col
   return { situation: 'allows', values: { reply: allows.reply, reason } };
 }
 
+/**
+ * What is wrong with a bad move, always in the first wording. Null when nothing is known, and when it could only
+ * be told by naming a better move.
+ */
+export function problemText(move: ReviewedMove, explanation: Explanation, you: Color): string | null {
+  const { fact } = explanation;
+  if (fact?.kind === 'mateMissed' || fact?.kind === 'materialMissed') return null;
+  const pick = problemPick(move, explanation, you);
+  return pick && fill(TEMPLATES[pick.situation].texts[0], pick.values);
+}
+
 function undefendedPick(move: ReviewedMove, fact: Fact | null, you: Color | null): Pick | null {
   if (fact?.kind !== 'materialLost' || !fact.undefended) return null;
   return { situation: 'undefended', values: { Owners: sideNames(move.color, you).Owners, ...fact.undefended } };

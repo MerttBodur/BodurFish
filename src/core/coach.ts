@@ -1,4 +1,5 @@
 // The coach's comments: what a move does, what is wrong with it and what was better, in template sentences.
+import { Chess } from 'chess.js';
 import { isAnalysis } from './analysis';
 import { badgeText, type Badge } from './badges';
 import { TEMPLATES, type Situation } from './coachTemplates';
@@ -241,9 +242,12 @@ const RESULT_WORD: Record<string, Record<Color, string>> = {
 
 function analysisCoach({ game }: GameReview): Coach {
   const tag = 'Analysis';
-  return resultAt(startFenOf(game)) === '*'
-    ? { tag, title: 'Your move', text: 'Play a move for either side and I will tell you what I think of it.' }
-    : { tag, title: 'The game is over here', text: 'There is no move to play in this position. Load another one to go on.' };
+  const fen = startFenOf(game);
+  if (resultAt(fen) === '*') {
+    return { tag, title: 'Your move', text: 'Play a move for either side and I will tell you what I think of it.' };
+  }
+  const why = new Chess(fen).isInsufficientMaterial() ? 'Neither side can win this position.' : 'There is no move to play in this position.';
+  return { tag, title: 'The game is over here', text: `${why} Load another one to go on.` };
 }
 
 export function startCoach(review: GameReview, you: Color | null): Coach {

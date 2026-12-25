@@ -86,6 +86,11 @@ const kinds = (reasons: Reason[]) => reasons.map((reason) => reason.kind);
 test('a knight that leaves f1 was developed before', () =>
   expect(kinds(inPosition('r2qrbk1/1bpn1ppp/p2p1n2/1p2p3/3PP3/2P2N1P/PPB2PP1/R1BQRNK1 w - - 7 14', 'f1g3', 27))).not.toContain('develops'));
 
+test('a knight does not develop in an endgame that counts its moves from 1', () => {
+  expect(kinds(inPosition('4k3/8/8/8/8/8/4P3/1N2K3 w - - 0 1', 'b1c3', 1))).not.toContain('develops');
+  expect(kinds(inPosition('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'b1c3', 1))).toContain('develops');
+});
+
 test('a knight that went home is not developed a second time', () => {
   const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
   expect(kinds(inPosition(start, 'b1c3', 9))).toContain('develops');

@@ -4,6 +4,8 @@ import { VALUES, pieceName, tryMove } from './board';
 import type { Reason, Scene } from './reasons';
 
 const DEVELOPING_PLIES = 30;
+/** Kings, queens, rooks, bishops and knights on the board; with fewer it is an endgame, whatever the move number says. */
+const DEVELOPING_PIECES = 8;
 const CENTER_PLIES = 20;
 const CENTER: readonly Square[] = ['d4', 'e4', 'd5', 'e5'];
 const MIN_EXTRA_MOVES = 2;
@@ -26,8 +28,10 @@ function castles({ move }: Scene): Reason | null {
   return move.isKingsideCastle() || move.isQueensideCastle() ? { kind: 'castles' } : null;
 }
 
-function develops({ move, mover, context }: Scene): Reason | null {
-  if (!isMinor(move.piece) || move.captured || context.ply > DEVELOPING_PLIES) return null;
+const pieceCount = (chess: Chess) => chess.board().flat().filter((piece) => piece && piece.type !== 'p').length;
+
+function develops({ before, move, mover, context }: Scene): Reason | null {
+  if (!isMinor(move.piece) || move.captured || context.ply > DEVELOPING_PLIES || pieceCount(before) < DEVELOPING_PIECES) return null;
   const isHome = HOME_FILES[move.piece].includes(move.from[0]) && move.from[1] === (mover === 'w' ? '1' : '8');
   // A piece that went back home was developed before.
   return isHome && !context.visited.has(move.from) ? { kind: 'develops', piece: minorName(move.piece) } : null;

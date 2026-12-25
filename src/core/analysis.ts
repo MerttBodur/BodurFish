@@ -1,11 +1,17 @@
 // A board without a game: a review with no moves, so every move played on it is one of the player's own lines.
-import { Chess, type Color, type Square } from 'chess.js';
+import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { ENGINE_ID } from '../engine/engineClient';
 import { GameError } from './pgn';
 import { REVIEW_VERSION } from './review';
 import type { GameReview } from './types';
 
-const MAX_PIECES = 16;    // of one side; the engine is made for real positions only
+// The engine is made for real positions only, and stops on others.
+const MAX_PIECES = 16;    // of one side
+const MAX_PAWNS = 8;      // of one side, with the pieces that must have been pawns
+const MAX_CLOCK = 9999;   // for both move counters; no game is that long
+
+/** How many of each piece a side starts with. */
+const AT_START: readonly [PieceSymbol, number][] = [['q', 1], ['r', 2], ['b', 2], ['n', 2]];
 
 /** Each castling right with its color and the squares its king and rook must still stand on. */
 const CASTLING: readonly [right: string, color: Color, king: Square, rook: Square][] = [
@@ -29,17 +35,37 @@ function castlingOf(chess: Chess, rights: string): string {
     rights.includes(right) && stands(king, 'k', color) && stands(rook, 'r', color)).map(([right]) => right).join('') || '-';
 }
 
+/** `square` when a pawn can just have passed it, else `-`: chess.js would put a pawn there that is not on the board. */
+function enPassantOf(chess: Chess, square: string): string {
+  if (square === '-') return '-';
+  const [from, to] = chess.turn() === 'w' ? [7, 5] : [2, 4];
+  const at = (rank: number | string) => chess.get(`${square[0]}${rank}` as Square);
+  const pawn = at(to);
+  const hasPassed = pawn?.type === 'p' && pawn.color !== chess.turn() && !at(square[1]) && !at(from);
+  return hasPassed ? square : '-';
+}
+
+function hasRealPieces(chess: Chess, color: Color): boolean {
+  const count = (type: PieceSymbol) => chess.findPiece({ type, color }).length;
+  const promoted = AT_START.reduce((sum, [type, number]) => sum + Math.max(0, count(type) - number), 0);
+  const all = chess.board().flat().filter((piece) => piece?.color === color).length;
+  return all <= MAX_PIECES && count('p') + promoted <= MAX_PAWNS;
+}
+
 /** The complete FEN of the position in `text`; throws a `GameError` when it cannot be analyzed. */
 export function readFen(text: string): string {
-  const chess = load(text.trim());
-  const waiting: Color = chess.turn() === 'w' ? 'b' : 'w';
-  const [king] = chess.findPiece({ type: 'k', color: waiting });
-  const count = (color: Color) => chess.board().flat().filter((piece) => piece?.color === color).length;
-  if (chess.isAttacked(king, chess.turn()) || count('w') > MAX_PIECES || count('b') > MAX_PIECES) {
+  const fields = text.trim().split(/\s+/);
+  load(fields.join(' '));
+  const passed = fields[3] ?? '-';
+  // Read without the en passant square, which can change the board.
+  const chess = load(fields.map((field, i) => (i === 3 ? '-' : field)).join(' '));
+  const [pieces, turn, rights, , ...clocks] = chess.fen().split(' ');
+  const [king] = chess.findPiece({ type: 'k', color: turn === 'w' ? 'b' : 'w' });
+  if (chess.isAttacked(king, chess.turn()) || !hasRealPieces(chess, 'w') || !hasRealPieces(chess, 'b')
+    || clocks.some((clock) => Number(clock) > MAX_CLOCK)) {
     throw new GameError('bad-fen');
   }
-  const [pieces, turn, rights, ...rest] = chess.fen().split(' ');
-  return load([pieces, turn, castlingOf(chess, rights), ...rest].join(' ')).fen();
+  return load([pieces, turn, castlingOf(chess, rights), enPassantOf(chess, passed), ...clocks].join(' ')).fen();
 }
 
 /** A board that starts on `startFen`. It is never saved. */

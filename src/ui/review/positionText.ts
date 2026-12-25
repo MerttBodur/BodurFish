@@ -30,7 +30,9 @@ export function createPositionText(onLoadFen: (fen: string) => void): PositionTe
       const next = readFen(fen.value);
       showError(null);
       fen.value = next;
-      if (next !== shown) onLoadFen(next);
+      if (next === shown) return;
+      fen.blur();     // so the step keys go to the board, not to the field
+      onLoadFen(next);
     } catch (reason) {
       if (!(reason instanceof GameError)) throw reason;
       showError(reason.message);

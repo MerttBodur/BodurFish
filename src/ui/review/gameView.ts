@@ -13,7 +13,7 @@ import { expectedPoints } from '../../core/score';
 import type { Color, GameReview, Label, ParsedMove, ReviewedMove, Score, TurnRating } from '../../core/types';
 import type { LineAnalyst } from '../../engine/lineAnalyst';
 import { el } from '../loadScreen';
-import { createBoard, type BoardHandlers, type BoardView, type PlayerInfo } from './board';
+import { createBoard, type BoardView, type PlayerInfo } from './board';
 import { createCoachColumn, type CoachHandlers } from './coachCard';
 import { createControls } from './controls';
 import { createEngineCard, type EvalView } from './engineCard';
@@ -23,6 +23,7 @@ import { createLineEngine, scoreOf, type Known, type LineEngine } from './lineEn
 import { createLineMenu, type LineMenuHandlers } from './lineMenu';
 import { createMoveList, type MoveListHandlers } from './moveList';
 import { createMoveSummary } from './moveSummary';
+import type { BoardHandlers } from './plainBoard';
 import { createPositionText } from './positionText';
 import { playSound, soundFor, soundOf, type Sound } from './sounds';
 

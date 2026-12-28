@@ -149,7 +149,7 @@ All of them use the same texts and checks. The owner chose 3.
 | Falkbeer | 9.4% | 2...d5 3. exd5 e4 4. d3 Nf6 5. dxe4 Nxe4 6. Nf3 |
 | Fischer | 7.3% | 3...d6 4. d4 g5 5. h4 g4 6. Ng1 |
 | Kieseritzky | 6.9% | 3...g5 4. h4 g4 5. Ne5 Nf6 6. Bc4 d5 7. exd5 |
-| Schallopp | 4.2% | 3...Nf6 4. e5 Nh5 5. d4 d5 6. c4 |
+| Schallopp | 4.2% | 3...Nf6 4. e5 Nh5 5. d4 d5 6. Be2 |
 
 **Four Knights Game** (1.3%)
 

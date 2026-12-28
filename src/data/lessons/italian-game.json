@@ -102,11 +102,11 @@
         { "san": "exd4", "why": "Black takes the pawn. A pawn and a knight attacked e5, and only the knight on c6 guarded it." },
         { "san": "Nxd4", "why": "The knight takes back. It stands in the center, and the queen on d1 protects it." },
         { "san": "Nf6", "own": true, "why": "The knight comes out and attacks the pawn on e4, which no white piece protects at the moment." },
-        { "san": "Nc3", "own": true, "why": "This knight comes out too and protects e4. White is now ready to castle." }
+        { "san": "Nc3", "own": true, "why": "This knight comes out too and protects e4. Next White can castle, which brings the king to safety." }
       ],
       "plan": {
         "next": [
-          "Castle: the king goes to a safe place and the rook comes into the game.",
+          "Castle, so that the rook comes into the game.",
           "Put a rook on e1, behind the pawn on e4.",
           "Bring out the bishop on c1, so that all your pieces take part."
         ],
@@ -129,7 +129,7 @@
         { "san": "Ng5", "why": "The knight and the bishop now both attack f7, the pawn that only Black's king protects." },
         { "san": "d5", "why": "The pawn blocks the bishop's line to f7 and attacks the bishop. Black is ready to give a pawn to stop the attack." },
         { "san": "exd5", "why": "White takes the pawn. The new pawn on d5 attacks the knight on c6, and the bishop on c4 protects it." },
-        { "san": "Na5", "why": "Black does not take back on d5. The knight moves out of the pawn's attack and attacks the bishop on c4." },
+        { "san": "Na5", "why": "If the other knight takes on d5, White can give up a knight on f7 and drag the king out. So this knight attacks the bishop on c4 instead." },
         { "san": "Bb5+", "why": "The bishop moves away with a check: it attacks the king, so Black must answer that first." },
         { "san": "c6", "why": "The pawn blocks the check and attacks the bishop." },
         { "san": "dxc6", "why": "White takes this pawn too. Black can take back, and White will still be one pawn ahead." },

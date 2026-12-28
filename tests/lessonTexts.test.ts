@@ -25,6 +25,12 @@ test('the reading page has every text and shows signs as they are', () => {
     expect(page).toContain(text);
 });
 
+test('LESSONS gives each opening once, in the order of the site', () => {
+  const backwards = [...COURSES].reverse();
+  vi.stubEnv('LESSONS', [...backwards, ...backwards].map(c => c.id).join(','));
+  expect(chosenCourses()).toEqual(COURSES);
+});
+
 test('LESSONS chooses the openings by their ids', () => {
   vi.stubEnv('LESSONS', '');
   expect(chosenCourses()).toEqual(COURSES);

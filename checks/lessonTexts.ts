@@ -52,13 +52,11 @@ ${courses.map(coursePart).join('\n')}
 `;
 }
 
-/** The openings named in the environment variable LESSONS (ids with commas), or all. */
+/** The openings named in the environment variable LESSONS (ids with commas), or all, in the order of the site. */
 export function chosenCourses(): readonly Course[] {
   const ids = process.env.LESSONS?.split(',').map(id => id.trim()).filter(Boolean) ?? [];
   if (ids.length === 0) return COURSES;
-  return ids.map(id => {
-    const course = COURSES.find(c => c.id === id);
-    if (!course) throw new Error(`No opening is called ${id}`);
-    return course;
-  });
+  const unknown = ids.find(id => !COURSES.some(c => c.id === id));
+  if (unknown) throw new Error(`No opening is called ${unknown}`);
+  return COURSES.filter(c => ids.includes(c.id));
 }

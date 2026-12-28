@@ -54,6 +54,7 @@ test('moves outside theory are sound', async () => {
   expect(results.flatMap(r => r.costly)).toEqual([]);
 }, 600_000);
 
+/** The titles without a page, also those that cannot be a title at all. */
 async function missingPages(titles: readonly string[]): Promise<string[]> {
   const res = await fetch(WIKIBOOKS, {
     method: 'POST',
@@ -61,8 +62,8 @@ async function missingPages(titles: readonly string[]): Promise<string[]> {
     body: new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', titles: titles.join('|') }),
   });
   if (!res.ok) throw new Error(`Wikibooks: HTTP ${res.status}`);
-  const { query } = await res.json() as { query: { pages: { title: string; missing?: true }[] } };
-  return query.pages.filter(page => page.missing).map(page => page.title);
+  const { query } = await res.json() as { query: { pages: { title: string; missing?: true; invalid?: true }[] } };
+  return query.pages.filter(page => page.missing || page.invalid).map(page => page.title);
 }
 
 test('every Wikibooks page exists', async () => {

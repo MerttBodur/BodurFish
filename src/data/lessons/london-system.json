@@ -77,11 +77,11 @@
       "moves": [
         { "san": "Nf6", "why": "The knight comes out, protects d5 and looks at e4." },
         { "san": "e3", "why": "The pawn supports d4 and opens the way for the bishop on f1." },
-        { "san": "c5", "why": "The pawn attacks d4. Black wants to break up White's center." },
+        { "san": "c5", "why": "The pawn attacks d4, and Black offers it. If White takes on c5, the pawn leaves the center, and Black can usually get a pawn back." },
         { "san": "c3", "why": "The pawn supports d4. If Black takes there, White can take back with a pawn and keep one on d4." },
         { "san": "Nc6", "why": "The knight comes out and attacks d4 together with the pawn on c5." },
         { "san": "Nd2", "why": "White's own pawn stands on c3, so this knight goes to d2 instead. From there it looks at e4." },
-        { "san": "e6", "own": true, "why": "The pawn supports d5 and opens the way for the bishop on f8, which now protects c5. It shuts in the bishop on c8 for now." },
+        { "san": "e6", "why": "The pawn supports d5 and opens the way for the bishop on f8, which now protects c5. It shuts in the bishop on c8 for now." },
         { "san": "Ngf3", "why": "The other knight comes out to guard d4 and e5. When the bishop on f1 moves too, White can castle, which brings the king to safety." }
       ],
       "plan": {
@@ -105,7 +105,7 @@
       "intro": "White has played the bishop to f4. Black copies the idea and brings out the bishop from c8 before moving the pawn on e7.",
       "shows": "d4 d5 Bf4 Bf5",
       "moves": [
-        { "san": "Bf5", "own": true, "why": "Black's bishop comes out before a pawn on e6 could shut it in, just as White's bishop did." },
+        { "san": "Bf5", "why": "Black's bishop comes out before a pawn on e6 could shut it in, just as White's bishop did." },
         { "san": "e3", "why": "The pawn supports d4 and opens the way for the bishop on f1." },
         { "san": "e6", "own": true, "why": "The pawn supports d5 and the bishop on f5, and opens the way for the bishop on f8." },
         { "san": "Bd3", "own": true, "why": "White offers to trade bishops, which means each side gives one up. Black's bishop on f5 is an active piece." },
@@ -183,7 +183,7 @@
           "Play b3, to attack the pawn on c4 that holds Black's space.",
           "Bring out the bishop on f1 and castle, so that your king goes to safety."
         ],
-        "watch": "Black can bring the bishop from c8 to f5 and attack your queen on c2. Be ready to move the queen."
+        "watch": "Black's queen attacks b2, and only your queen protects that pawn. If your queen has to move, choose a square from which it still guards b2."
       },
       "sources": [
         "Chess Opening Theory/1. d4/1...d5",

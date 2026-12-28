@@ -17,7 +17,7 @@
         { "san": "Nf6", "why": "The knight comes out and protects d5, so that a piece can take back there. It also looks at e4." },
         { "san": "cxd5", "why": "White takes on d5. If a black piece takes back, White can gain time later by attacking it with a pawn." },
         { "san": "Nxd5", "why": "The knight takes back and stands in the middle of the board." },
-        { "san": "Nf3", "own": true, "why": "The knight comes out first and guards d4 and e5, before White takes more of the center." },
+        { "san": "Nf3", "why": "The knight comes out first and guards d4 and e5, before White takes more of the center." },
         { "san": "g6", "own": true, "why": "Black makes room for the bishop on f8 to go to g7, where it will look toward d4." },
         { "san": "e4", "own": true, "why": "White gets two pawns side by side in the center and attacks the knight on d5." },
         { "san": "Nb6", "own": true, "why": "The knight steps back out of the pawn's attack. Black will now try to hit White's big center." },

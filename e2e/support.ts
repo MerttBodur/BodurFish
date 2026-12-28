@@ -22,11 +22,19 @@ export async function openings(page: Page) {
   await expect(page.locator('.opening-card').first()).toBeVisible();
 }
 
+/** The card of the opening with exactly this name: "Queen's Gambit" is not "Queen's Gambit Declined". */
+export const card = (page: Page, name: string) =>
+  page.locator('.opening-card', { has: page.locator(`.opening-name:text-is("${name}")`) });
+
+/** The lesson with exactly this name, in the list of an opening. */
+export const choice = (page: Page, name: string) =>
+  page.locator('.lesson-choice', { has: page.locator(`.lesson-name:text-is("${name}")`) });
+
 /** Starts a lesson, from any page. */
 export async function lesson(page: Page, opening: string, name: string) {
   await openings(page);
-  await page.locator('.opening-card', { hasText: opening }).click();
-  await page.locator('.lesson-choice', { hasText: name }).click();
+  await card(page, opening).click();
+  await choice(page, name).click();
   await button(page, 'Start lesson').click();
   await expect(page.locator('.lesson-now')).toBeVisible();
 }

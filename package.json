@@ -17,7 +17,8 @@
     "build:openings": "node scripts/build-openings.mjs",
     "check:engine": "vitest run --config vitest.check.config.ts checks/engine.check.ts",
     "check:rating": "vitest run --config vitest.check.config.ts checks/rating.check.ts",
-    "check:lessons": "vitest run --config vitest.check.config.ts checks/lessons.check.ts"
+    "check:lessons": "vitest run --config vitest.check.config.ts checks/lessons.check.ts",
+    "lessons:texts": "vitest run --config vitest.check.config.ts checks/texts.check.ts"
   },
   "dependencies": {
     "@fontsource/rubik": "5.3.1",

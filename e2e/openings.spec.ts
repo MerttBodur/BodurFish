@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, fen, holdEngine, lesson, openings, play } from './support';
+import { button, card, choice, fen, holdEngine, lesson, openings, play } from './support';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const MAIN = 'e2e4 g1f3 f1c4 c2c3 d2d3'.split(' ');
@@ -10,8 +10,6 @@ const other = (page: Page) => page.locator('.lesson-other');
 const verdict = (page: Page) => page.locator('.lesson-verdict');
 const arrow = (page: Page) => page.locator('.lesson .cg-shapes line');
 const plan = (page: Page) => page.getByRole('heading', { name: 'The plan' });
-const card = (page: Page, name: string) => page.locator('.opening-card', { hasText: name });
-const choice = (page: Page, name: string) => page.locator('.lesson-choice', { hasText: name });
 const board = (page: Page) => page.locator('.lesson > .board-frame');
 
 const move = (page: Page, uci: string) => play(page, uci.slice(0, 2), uci.slice(2, 4));

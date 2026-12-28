@@ -1,15 +1,20 @@
 // Checks the opening lessons with Stockfish. A theory move needs no approval from the engine; a move marked as
 // BodurFish's own must be sound. The evaluation at the end of each lesson is printed, to compare with its texts.
+// The Wikibooks pages the lessons list are asked for too: each one must exist.
 import { expect, test } from 'vitest';
-import { COURSES } from '../src/core/courses';
 import type { Lesson } from '../src/core/lessons';
 import { finishedScore, scoreFrom, type Scored } from '../src/core/review';
 import { moveLoss } from '../src/core/score';
 import { EngineClient } from '../src/engine/engineClient';
 import { nodePort } from '../tests/support/nodePort';
+import { chosenCourses } from './lessonTexts';
 
 const MAX_LOSS = 0.05;
 const ENGINES = 4;
+const WIKIBOOKS = 'https://en.wikibooks.org/w/api.php';
+const CLIENT = 'opening-research/1.0';
+/** The most titles the API takes at once. */
+const TITLES_AT_ONCE = 50;
 
 interface Result { id: string; end: number; costly: string[] }
 
@@ -33,7 +38,7 @@ async function checkLesson(engine: EngineClient, lesson: Lesson): Promise<Result
 }
 
 test('moves outside theory are sound', async () => {
-  const waiting = COURSES.flatMap(c => c.lessons);
+  const waiting = chosenCourses().flatMap(c => c.lessons);
   const work = async (): Promise<Result[]> => {
     const engine = await EngineClient.start(nodePort());
     const results: Result[] = [];
@@ -48,3 +53,23 @@ test('moves outside theory are sound', async () => {
   for (const { id, end } of results) console.log(`${id}: ${end.toFixed(2)} expected points for the learner at the end`);
   expect(results.flatMap(r => r.costly)).toEqual([]);
 }, 600_000);
+
+async function missingPages(titles: readonly string[]): Promise<string[]> {
+  const res = await fetch(WIKIBOOKS, {
+    method: 'POST',
+    headers: { 'User-Agent': CLIENT },
+    body: new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', titles: titles.join('|') }),
+  });
+  if (!res.ok) throw new Error(`Wikibooks: HTTP ${res.status}`);
+  const { query } = await res.json() as { query: { pages: { title: string; missing?: true }[] } };
+  return query.pages.filter(page => page.missing).map(page => page.title);
+}
+
+test('every Wikibooks page exists', async () => {
+  const titles = [...new Set(chosenCourses().flatMap(c => c.lessons).flatMap(l => l.sources))];
+  const missing: string[] = [];
+  for (let from = 0; from < titles.length; from += TITLES_AT_ONCE) {
+    missing.push(...await missingPages(titles.slice(from, from + TITLES_AT_ONCE)));
+  }
+  expect(missing).toEqual([]);
+}, 60_000);

@@ -8,8 +8,10 @@ import { isBookPosition } from '../src/core/openings';
 const POSITIONS: Record<string, Record<string, string>> = {
   'italian-game': {
     main: 'e4 e5 Nf3 Nc6 Bc4',
-    'giuoco-piano': 'e4 e5 Nf3 Nc6 Bc4 Bc5',
     'two-knights': 'e4 e5 Nf3 Nc6 Bc4 Nf6',
+    'giuoco-piano': 'e4 e5 Nf3 Nc6 Bc4 Bc5',
+    'anti-fried-liver': 'e4 e5 Nf3 Nc6 Bc4 h6',
+    'knight-attack': 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5',
     'evans-gambit': 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4',
   },
 };
@@ -21,6 +23,11 @@ const sentences = (text: string) => text.split(/[.!?](?:\s|$)/).filter(Boolean).
 test('every opening shows the positions of the design', () => {
   expect(Object.fromEntries(COURSES.map(c => [c.id, Object.fromEntries(
     c.lessons.map(l => [l.id.split('/')[1], l.shows.map(m => m.san).join(' ')]))]))).toEqual(POSITIONS);
+});
+
+test.each(COURSES.map(c => [c.id, c] as const))('%s has a main idea and five variants', (_, c) => {
+  expect(c.lessons).toHaveLength(6);
+  expect(c.lessons[0].name).toBe('The main idea');
 });
 
 test.each(lessons.map(l => [l.id, l] as const))('%s keeps the rules for lessons', (_, l) => {

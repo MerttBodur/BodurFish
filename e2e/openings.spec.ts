@@ -201,7 +201,7 @@ test('the cards are grouped', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 2, name: 'Openings' })).toBeFocused();
   await expect(page.getByRole('heading', { level: 3, name: 'You play White' })).toBeVisible();
   await expect(card(page, 'Italian Game')).toContainText('Bring your pieces out fast and look at f7.');
-  await expect(card(page, 'Italian Game')).toContainText('4 lessons');
+  await expect(card(page, 'Italian Game')).toContainText('6 lessons');
   await expect(card(page, 'Italian Game').locator('cg-board piece')).toHaveCount(32);
 });
 
@@ -209,7 +209,7 @@ test('an opening shows its lessons with their moves', async ({ page }) => {
   await openings(page);
   await card(page, 'Italian Game').click();
   await expect(page.getByRole('heading', { level: 2, name: 'Italian Game' })).toBeFocused();
-  await expect(page.locator('.lesson-choice')).toHaveCount(4);
+  await expect(page.locator('.lesson-choice')).toHaveCount(6);
   await expect(choice(page, 'The main idea')).toHaveAttribute('aria-pressed', 'true');
   await expect(choice(page, 'The main idea')).toContainText('1. e4 e5 2. Nf3 Nc6 3. Bc4');
   await expect(page.locator('.mini-board cg-board piece')).toHaveCount(32);
@@ -229,16 +229,26 @@ test('a finished lesson is checked, counted and skipped', async ({ page }) => {
   await lesson(page, 'Italian Game', 'The main idea');
   await finish(page, 5);
   await button(page, 'Next lesson').click();
-  await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Italian Game · Giuoco Piano');
+  await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Italian Game · Two Knights Defense');
   await expect(plan(page)).toBeHidden();
   for (const again of [false, true]) {
     if (again) await page.reload();
     await openings(page);
-    await expect(card(page, 'Italian Game')).toContainText('1 of 4 done');
+    await expect(card(page, 'Italian Game')).toContainText('1 of 6 done');
     await card(page, 'Italian Game').click();
     await expect(choice(page, 'The main idea').getByRole('img', { name: 'finished' })).toBeVisible();
-    await expect(choice(page, 'Giuoco Piano')).toHaveAttribute('aria-pressed', 'true');
+    await expect(choice(page, 'Two Knights Defense')).toHaveAttribute('aria-pressed', 'true');
   }
+});
+
+test('lessons finished before there were more still count', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('bodurfish.lessons', JSON.stringify(
+    ['main', 'giuoco-piano', 'two-knights', 'evans-gambit'].map(id => `italian-game/${id}`))));
+  await openings(page);
+  await expect(card(page, 'Italian Game')).toContainText('4 of 6 done');
+  await card(page, 'Italian Game').click();
+  await expect(page.getByRole('img', { name: 'finished' })).toHaveCount(4);
+  await expect(choice(page, 'Anti-Fried Liver')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the last lesson has no Next lesson', async ({ page }) => {
@@ -246,7 +256,7 @@ test('the last lesson has no Next lesson', async ({ page }) => {
   await finish(page, 4);
   await expect(button(page, 'Next lesson')).toBeHidden();
   await button(page, 'All openings').click();
-  await expect(card(page, 'Italian Game')).toContainText('1 of 4 done');
+  await expect(card(page, 'Italian Game')).toContainText('1 of 6 done');
 });
 
 test('lessons work when the browser blocks storage', async ({ page }) => {
@@ -257,7 +267,7 @@ test('lessons work when the browser blocks storage', async ({ page }) => {
   await lesson(page, 'Italian Game', 'Evans Gambit');
   await finish(page, 4);
   await button(page, 'All openings').click();
-  await expect(card(page, 'Italian Game')).toContainText('1 of 4 done');
+  await expect(card(page, 'Italian Game')).toContainText('1 of 6 done');
 });
 
 test('nothing is wider than the screen', async ({ page }) => {
@@ -281,6 +291,6 @@ test('a new view starts at the top', async ({ page }) => {
   await openings(page);
   await page.evaluate(() => window.scrollTo(0, 9999));
   await card(page, 'Italian Game').dispatchEvent('click');
-  await expect(page.locator('.lesson-choice')).toHaveCount(4);
+  await expect(page.locator('.lesson-choice')).toHaveCount(6);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });

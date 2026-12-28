@@ -1,6 +1,6 @@
 # BodurFish: 20 openings with 100 variants
 
-2026-12-28 · design, waiting for the owner's approval
+2026-12-28 · design, approved by the owner on 2026-12-28
 
 This extends [the Openings page design](2026-12-25-openings-design.md). What a lesson is, how it teaches, the sources and their licenses stay as they are there. This document replaces its section 3 (the openings), its build order and its reading in three parts.
 

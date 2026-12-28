@@ -14,6 +14,14 @@ const POSITIONS: Record<string, Record<string, string>> = {
     'knight-attack': 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5',
     'evans-gambit': 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4',
   },
+  'london-system': {
+    main: 'd4 d5 Bf4',
+    'against-2-nc6': 'd4 d5 Bf4 Nc6',
+    'against-2-nf6': 'd4 d5 Bf4 Nf6 e3',
+    'against-2-bf5': 'd4 d5 Bf4 Bf5',
+    'against-1-nf6-and-g6': 'd4 Nf6 Bf4 g6',
+    'against-2-c5': 'd4 d5 Bf4 c5',
+  },
 };
 
 const lessons = COURSES.flatMap(c => c.lessons);

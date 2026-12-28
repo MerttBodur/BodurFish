@@ -22,6 +22,14 @@ const POSITIONS: Record<string, Record<string, string>> = {
     'against-1-nf6-and-g6': 'd4 Nf6 Bf4 g6',
     'against-2-c5': 'd4 d5 Bf4 c5',
   },
+  'queens-gambit': {
+    main: 'd4 d5 c4',
+    declined: 'd4 d5 c4 e6',
+    accepted: 'd4 d5 c4 dxc4',
+    slav: 'd4 d5 c4 c6',
+    'baltic-defense': 'd4 d5 c4 Bf5',
+    'chigorin-defense': 'd4 d5 c4 Nc6',
+  },
 };
 
 const lessons = COURSES.flatMap(c => c.lessons);

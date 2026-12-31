@@ -1,0 +1,7 @@
+{
+  // Cloudflare Workers publishes the built site from here: static files only, no code of ours runs there.
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "bodurfish",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}

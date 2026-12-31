@@ -20,7 +20,8 @@
 .puzzle-panel { display: flex; flex-direction: column; gap: 12px; }
 .puzzle-panel h2, .puzzle-panel p { margin: 0; }
 .puzzle-message { font-weight: 700; }
-.puzzle-details, .puzzle-credit { color: var(--ink-2); font-size: 0.88rem; }
+.puzzle-details { color: var(--ink-2); font-size: 0.88rem; }
+.puzzle-panel .puzzle-hint:not(:empty) { margin-top: 4px; }
 .puzzle-filter { display: flex; align-items: center; gap: 10px; }
 .puzzle-filter select { width: auto; max-width: 100%; }
 .puzzle-actions { display: flex; flex-wrap: wrap; gap: 8px; }

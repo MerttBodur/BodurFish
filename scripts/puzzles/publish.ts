@@ -4,6 +4,32 @@ import type { Candidate } from './generate';
 
 export interface ReviewedCandidate extends Candidate { difficulty: PuzzleData['difficulty'] }
 
+export function appendPuzzles(
+  reviewed: readonly ReviewedCandidate[],
+  existing: readonly PuzzleData[],
+  current: readonly PuzzleData[] = [],
+): PuzzleData[] {
+  const used = new Set<string>();
+  const ids = new Set<string>();
+  function check(data: PuzzleData) {
+    const key = positionKey(readPuzzle(data).setup.after);
+    if (used.has(key) || ids.has(data.id)) throw new Error('Duplicate puzzle ' + data.id);
+    used.add(key);
+    ids.add(data.id);
+  }
+
+  for (const data of [...existing, ...current]) check(data);
+  const added = reviewed.map(({ id, fen, setup, line, categories, difficulty, origin, provenance }) => {
+    if (origin !== 'pgn' && origin !== 'stockfish' && origin !== 'maia') {
+      throw new Error('Invalid generated source for puzzle ' + id);
+    }
+    const data = { id, fen, setup, line, categories, difficulty, origin, provenance };
+    check(data);
+    return data;
+  });
+  return [...current, ...added];
+}
+
 export function publishPuzzles(reviewed: ReviewedCandidate[], existing: PuzzleData[]): PuzzleData[] {
   for (const origin of ['pgn', 'stockfish', 'maia'] as const) {
     if (reviewed.filter(puzzle => puzzle.origin === origin).length !== 4) throw new Error('Need four reviewed ' + origin + ' puzzles');
@@ -17,16 +43,5 @@ export function publishPuzzles(reviewed: ReviewedCandidate[], existing: PuzzleDa
       !stockfish.some(puzzle => typeof puzzle.solverLevel === 'number' && puzzle.solverLevel <= 1600)) {
     throw new Error('Need four Stockfish matchups including 1800 vs 2000 and a solver rated 1600 or lower');
   }
-  const used = new Set(existing.map(data => positionKey(readPuzzle(data).setup.after)));
-  const ids = new Set(existing.map(data => data.id));
-  return reviewed.map(({
-    id, fen, setup, line, categories, difficulty, origin, provenance,
-  }) => {
-    const data = { id, fen, setup, line, categories, difficulty, origin, provenance };
-    const key = positionKey(readPuzzle(data).setup.after);
-    if (used.has(key) || ids.has(id)) throw new Error('Duplicate puzzle ' + id);
-    used.add(key);
-    ids.add(id);
-    return data;
-  });
+  return appendPuzzles(reviewed, existing);
 }

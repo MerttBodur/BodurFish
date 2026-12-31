@@ -1,6 +1,7 @@
 import { type Move } from 'chess.js';
 import type { Key } from 'chessground/types';
-import { CATEGORIES, DIFFICULTIES, PHASES, TACTICS, puzzleMove, readPuzzle,
+import { pieceName } from '../../core/board';
+import { CATEGORIES, DIFFICULTIES, ENDGAME_VARIATIONS, MORE_TACTICS, PHASES, TACTICS, puzzleMove, readPuzzle,
   type Category, type Difficulty, type Puzzle, type PuzzleData } from '../../core/puzzles';
 import { isCheck, legalMoves } from '../../core/lines';
 import type { Completion } from '../../storage/completion';
@@ -12,11 +13,12 @@ const REPLY_MS = 400;
 const names: Record<Category, string> = {
   opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame',
   mate: 'Mate', fork: 'Fork', pin: 'Pin', skewer: 'Skewer', sacrifice: 'Sacrifice',
-};
-
-const source: Record<PuzzleData['origin'], string> = {
-  lichess: 'Lichess', pgn: 'BodurFish · Game archive',
-  stockfish: 'BodurFish · Stockfish', maia: 'BodurFish · Maia-3',
+  queenEndgame: 'Queen Endgame', pawnEndgame: 'Pawn Endgame', rookEndgame: 'Rook Endgame',
+  queenRookEndgame: 'Queen and Rook Endgame', bishopEndgame: 'Bishop Endgame',
+  knightEndgame: 'Knight Endgame', bishopKnightEndgame: 'Bishop and Knight Endgame',
+  discoveredAttack: 'Discovered Attacks', discoveredCheck: 'Discovered Checks',
+  decoy: 'Decoy', deflection: 'Deflection', passedPawn: 'Passed Pawn', trappedPiece: 'Trapping a Piece',
+  defensiveMove: 'Defensive Move', zugzwang: 'Zugzwang', waitingMove: 'Waiting Move',
 };
 
 export function createPuzzlesPage(loadCatalog: () => Promise<readonly PuzzleData[]>, progress: Completion) {
@@ -28,6 +30,7 @@ export function createPuzzlesPage(loadCatalog: () => Promise<readonly PuzzleData
   let puzzle: Puzzle | null = null;
   let played = 0;
   let waiting = false;
+  let hintStage: 0 | 1 | 2 = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let board: ReturnType<typeof createPlainBoard> | undefined;
 
@@ -43,6 +46,7 @@ export function createPuzzlesPage(loadCatalog: () => Promise<readonly PuzzleData
     clearTimeout(timer);
     waiting = false;
     puzzle = null;
+    clearHint();
     if (board) {
       board.setMovable(new Map(), board.orientation());
       board.cancelMove();
@@ -60,7 +64,7 @@ export function createPuzzlesPage(loadCatalog: () => Promise<readonly PuzzleData
       const pool = categories?.get(key) ?? [];
       const count = pool.filter(item => done.has(item.id)).length;
       const card = el('button', { type: 'button', className: 'puzzle-card', disabled: !pool.length },
-        el('strong', {}, names[key]), el('span', {}, count + ' of ' + pool.length + ' solved'));
+        el('strong', {}, names[key]), el('span', {}, pool.length ? count + ' of ' + pool.length + ' solved' : 'No puzzles yet'));
       card.addEventListener('click', () => open(key));
       return card;
     });
@@ -72,7 +76,9 @@ export function createPuzzlesPage(loadCatalog: () => Promise<readonly PuzzleData
     const title = heading('Puzzles');
     window.scrollTo(0, 0);
     if (categories) {
-      element.replaceChildren(title, categoryGroup('Game phase', PHASES), categoryGroup('Tactics', TACTICS));
+      element.replaceChildren(title,
+        categoryGroup('Game phase', PHASES), categoryGroup('Tactics', TACTICS),
+        categoryGroup('Endgame variations', ENDGAME_VARIATIONS), categoryGroup('More Tactics', MORE_TACTICS));
       focus(title);
       return;
     }
@@ -96,9 +102,11 @@ export function createPuzzlesPage(loadCatalog: () => Promise<readonly PuzzleData
   const title = heading('');
   const message = el('p', { className: 'puzzle-message' });
   message.setAttribute('role', 'status');
+  const hintMessage = el('p', { className: 'puzzle-hint' });
+  hintMessage.setAttribute('role', 'status');
   const details = el('p', { className: 'puzzle-details' });
   const solution = el('p', { className: 'puzzle-solution', hidden: true });
-  const credit = el('p', { className: 'puzzle-credit' });
+  const hint = button('Hint', showHint, 'secondary');
   const reveal = button('Show solution', showSolution, 'secondary');
   const next = button('Next puzzle', () => pick(puzzle?.data.id));
   const filter = el('select', { ariaLabel: 'Difficulty' }, el('option', { value: '' }, 'All difficulties'),
@@ -120,7 +128,8 @@ export function createPuzzlesPage(loadCatalog: () => Promise<readonly PuzzleData
       el('div', { className: 'puzzle-play' }, board.element,
         el('div', { className: 'card puzzle-panel' }, title,
           el('label', { className: 'puzzle-filter' }, el('span', {}, 'Difficulty'), filter),
-          details, message, solution, el('div', { className: 'puzzle-actions' }, reveal, next), credit)));
+          details, el('div', {}, message, hintMessage), solution,
+          el('div', { className: 'puzzle-actions' }, hint, reveal, next))));
     pick();
     window.scrollTo(0, 0);
     focus(title);
@@ -141,17 +150,13 @@ export function createPuzzlesPage(loadCatalog: () => Promise<readonly PuzzleData
     if (!entry) {
       message.textContent = 'No puzzles at this difficulty.';
       details.textContent = '';
-      credit.textContent = '';
       return;
     }
     puzzle = readPuzzle(entry);
     played = 0;
     const color = puzzle.setup.color === 'w' ? 'Black' : 'White';
     message.textContent = color + ' to move. Find the best move.';
-    details.textContent = entry.difficulty + (entry.rating === undefined ? '' : ' · Lichess ' + entry.rating);
-    credit.replaceChildren(entry.origin === 'lichess' && entry.provenance
-      ? el('a', { href: entry.provenance, target: '_blank', rel: 'noopener' }, source.lichess)
-      : document.createTextNode(source[entry.origin]));
+    details.textContent = entry.difficulty;
     render(puzzle.setup);
   }
 
@@ -161,8 +166,31 @@ export function createPuzzlesPage(loadCatalog: () => Promise<readonly PuzzleData
     board.setOrientation(puzzle.setup.color === 'w' ? 'black' : 'white');
     board.show(move.after, [move.from as Key, move.to as Key], isCheck(move.after) && turn);
     const active = !waiting && played < puzzle.moves.length;
+    hint.disabled = !active || hintStage === 2;
     board.setMovable(active ? legalMoves(move.after) : new Map(), turn);
     board.element.setAttribute('aria-label', 'Puzzle board after ' + move.san);
+  }
+
+  function clearHint() {
+    hintStage = 0;
+    hint.disabled = true;
+    hintMessage.textContent = '';
+    board?.setArrow(null);
+  }
+
+  function showHint() {
+    if (!puzzle || !board || hint.disabled) return;
+    const move = puzzle.moves[played];
+    if (hintStage === 0) {
+      hintStage = 1;
+      board.highlightSquare(move.from);
+      hintMessage.textContent = 'Move the ' + pieceName(move.piece) + ' on ' + move.from + '.';
+    } else {
+      hintStage = 2;
+      board.setArrow(move.lan);
+      hintMessage.textContent = 'Next move: ' + move.san;
+      hint.disabled = true;
+    }
   }
 
   function onMove(uci: string) {
@@ -174,6 +202,7 @@ export function createPuzzlesPage(loadCatalog: () => Promise<readonly PuzzleData
       message.textContent = 'Try another move.';
       return;
     }
+    clearHint();
     played++;
     playSound(soundOf({ san: correct.san, captured: correct.captured !== undefined }));
     if (played === current.moves.length || correct.san.endsWith('#')) {
@@ -199,6 +228,7 @@ export function createPuzzlesPage(loadCatalog: () => Promise<readonly PuzzleData
   function showSolution() {
     if (!puzzle) return;
     clearTimeout(timer);
+    clearHint();
     waiting = false;
     played = puzzle.moves.length;
     render(puzzle.moves.at(-1)!);

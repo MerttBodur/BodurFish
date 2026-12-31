@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { CATEGORIES, DIFFICULTIES, lichessDifficulty, puzzleMove, readPuzzle, type PuzzleData } from '../src/core/puzzles';
+import { BASE_CATEGORIES, CATEGORIES, DIFFICULTIES, lichessDifficulty, puzzleMove, readPuzzle,
+  type PuzzleData } from '../src/core/puzzles';
 import { positionKey } from '../src/core/openings';
 import { PUZZLES } from '../src/data/puzzles/catalog';
 
@@ -26,17 +27,24 @@ test('a promotion must match the piece in the line', () => {
   expect(() => readPuzzle({ ...puzzle, line: ['f7f8', 'h8h7', 'f8f7'] })).toThrow(/Invalid puzzle/);
 });
 
-test('the published catalogs are playable, deduplicated, and fill every category and difficulty', () => {
+test('the published catalog has 1,000 playable, distinct puzzles with all categories represented', () => {
+  expect(PUZZLES).toHaveLength(1000);
   const keys = PUZZLES.map(puzzle => positionKey(readPuzzle(puzzle).setup.after));
   expect(new Set(keys).size).toBe(PUZZLES.length);
   expect(new Set(PUZZLES.map(puzzle => puzzle.id)).size).toBe(PUZZLES.length);
+  expect(new Set(PUZZLES.flatMap(puzzle => puzzle.categories))).toEqual(new Set(CATEGORIES));
+});
+
+test('the two puzzle sources fill the catalog and retain the starting difficulty coverage', () => {
   const imported = PUZZLES.filter(puzzle => puzzle.origin === 'lichess');
-  for (const category of CATEGORIES) for (const difficulty of DIFFICULTIES) {
+  expect(imported).toHaveLength(900);
+  for (const category of BASE_CATEGORIES) for (const difficulty of DIFFICULTIES) {
     expect(imported.filter(puzzle => puzzle.categories.includes(category) && puzzle.difficulty === difficulty).length).toBeGreaterThanOrEqual(10);
   }
   const own = PUZZLES.filter(puzzle => puzzle.origin !== 'lichess');
-  for (const origin of ['pgn', 'stockfish', 'maia']) expect(own.filter(puzzle => puzzle.origin === origin)).toHaveLength(4);
-  for (const band of DIFFICULTIES) expect(own.filter(puzzle => puzzle.difficulty === band)).toHaveLength(4);
+  expect(own).toHaveLength(100);
+  for (const origin of ['pgn', 'stockfish', 'maia']) expect(own.filter(puzzle => puzzle.origin === origin).length).toBeGreaterThanOrEqual(4);
+  for (const band of DIFFICULTIES) expect(own.filter(puzzle => puzzle.difficulty === band).length).toBeGreaterThanOrEqual(4);
 });
 
 test('the Lichess ratings map to adjacent bands at the boundaries', () => {

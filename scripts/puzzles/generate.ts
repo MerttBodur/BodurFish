@@ -5,12 +5,13 @@ import { materialBalance, tryMove } from '../../src/core/board';
 import { forkBy } from '../../src/core/fork';
 import { positionKey } from '../../src/core/openings';
 import { parseGame } from '../../src/core/pgn';
-import { readPuzzle, type Category, type PuzzleData } from '../../src/core/puzzles';
+import { ENDGAME_VARIATIONS, readPuzzle, type Category, type PuzzleData } from '../../src/core/puzzles';
 import { expectedPoints } from '../../src/core/score';
 import type { ParsedGame, Score } from '../../src/core/types';
 import { PuzzleEngine, type Search } from './engine';
 import type { PlayedGame } from './games';
 import { pgnGames } from './input';
+import { themesFromMoves } from './themes';
 
 const SWING = 0.25;
 const ADVANTAGE = 0.75;
@@ -38,8 +39,9 @@ export interface GenerationOptions {
   mateOnly: boolean;
   nonMates: boolean;
   minMate: number;
+  maxMate: number;
   offset: number;
-  exclude?: string;
+  exclude?: readonly string[];
 }
 
 export function pointsFor(score: Score, solverToMove: boolean): number {
@@ -150,12 +152,16 @@ function candidate(input: InputGame, setupAt: number, line: string[]): Candidate
   const position = positionKey(setup.fenAfter);
   const chess = new Chess(setup.fenAfter);
   const solver = chess.turn();
-  const categories: Category[] = [classifyPhase(setup.fenAfter)];
   let fork = false;
-  for (const move of line) {
-    if (chess.turn() === solver) fork ||= Boolean(forkBy(chess.fen(), move));
-    tryMove(chess, move);
-  }
+  const moves = line.map(uci => {
+    if (chess.turn() === solver) fork ||= Boolean(forkBy(chess.fen(), uci));
+    const move = tryMove(chess, uci);
+    if (!move) throw new Error('Illegal verified move ' + uci);
+    return move;
+  });
+  const themes = themesFromMoves(new Chess(setup.fenAfter), moves);
+  const phase = ENDGAME_VARIATIONS.some(theme => themes.includes(theme)) ? 'endgame' : classifyPhase(setup.fenAfter);
+  const categories = [phase, ...themes];
   const mate = chess.isCheckmate();
   if (mate) categories.push('mate');
   if (fork) categories.push('fork');
@@ -173,11 +179,13 @@ function candidate(input: InputGame, setupAt: number, line: string[]): Candidate
 
 export async function generatePuzzles(path: string, options: GenerationOptions): Promise<Candidate[]> {
   const seen = new Set<string>();
-  if (options.exclude) {
-    const excluded = JSON.parse(await readFile(options.exclude, 'utf8')) as PuzzleData[];
+  for (const path of options.exclude ?? []) {
+    const excluded = JSON.parse(await readFile(path, 'utf8')) as PuzzleData[];
+    if (!Array.isArray(excluded)) throw new Error('Expected a puzzle catalog in ' + path);
     for (const puzzle of excluded) seen.add(positionKey(readPuzzle(puzzle).setup.after));
   }
   if (options.mateOnly && options.nonMates) throw new Error('Choose one of --mate-only and --non-mates');
+  if (options.minMate > options.maxMate) throw new Error('--min-mate must be at most --max-mate');
   const engine = new PuzzleEngine(options.executable);
   const results: Candidate[] = [];
   const started = Date.now();
@@ -204,7 +212,7 @@ export async function generatePuzzles(path: string, options: GenerationOptions):
         preceding = current;
         if (legal < 2 || seen.has(key) || !current || !before) continue;
         let line: string[] | null = null;
-        if (!options.nonMates && isMateForMover(current) && current.value >= options.minMate && current.value <= 4 &&
+        if (!options.nonMates && isMateForMover(current) && current.value >= options.minMate && current.value <= options.maxMate &&
             !(before.type === 'mate' && before.value < 0)) {
           line = await mateLine(engine, history, chess, current.value);
         } else if (!options.mateOnly && !isMateForMover(current) &&

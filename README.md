@@ -38,7 +38,7 @@ To add an opening, add one file to `src/data/lessons/` and its positions to `tes
 
 ## Puzzles
 
-Choose a game phase or a tactic, then pick a difficulty. Play the best move and the board plays the opponent’s reply. A puzzle can appear in several categories and counts as solved in all of them. Solved puzzles are saved in this browser.
+Choose a game phase, endgame variation, or tactic, then pick a difficulty. Play the best move and the board plays the opponent’s reply. The first hint highlights the piece to move, and the second shows its move. A puzzle can appear in several categories and counts as solved in all of them. Solved puzzles are saved in this browser.
 
 Lichess puzzles come from its [CC0 puzzle export](https://database.lichess.org/#puzzles). BodurFish puzzles come from archived PGNs, Stockfish games at mixed strength settings, and Maia-3 games. Full-strength Stockfish checks the solutions offline. See the [puzzle tools and validation notes](docs/puzzle-generation.md) to refresh or extend the catalog.
 

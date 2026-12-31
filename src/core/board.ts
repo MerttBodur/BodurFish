@@ -83,6 +83,15 @@ export function materialBalance(fen: string, color: Color): number {
   return balance;
 }
 
+/** Whether there are any opposing pawns ahead on this file or either adjacent file. */
+export function isPassedPawn(chess: Chess, square: Square, color: Color): boolean {
+  const direction = color === 'w' ? 1 : -1;
+  const file = square.charCodeAt(0);
+  const rank = Number(square[1]);
+  return !chess.board().flat().some(piece => piece?.type === 'p' && piece.color !== color &&
+    Math.abs(piece.square.charCodeAt(0) - file) <= 1 && (Number(piece.square[1]) - rank) * direction > 0);
+}
+
 /** The square of the captured piece (the pawn sits beside the destination for en passant). */
 export function capturedSquare(to: Square, flags: string, mover: Color): Square {
   if (!flags.includes('e')) return to;

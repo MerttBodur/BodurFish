@@ -4,9 +4,38 @@ import { classifyPhase, clearWinner, pointsFor } from '../scripts/puzzles/genera
 import { MAIA_LEVELS, STOCKFISH_LEVELS, matchups, randomStream } from '../scripts/puzzles/games';
 import { csvFields } from '../scripts/puzzles/import';
 import { sampleMove } from '../scripts/puzzles/maia';
+import { appendPuzzles, type ReviewedCandidate } from '../scripts/puzzles/publish';
+import { puzzleThemes } from '../scripts/puzzles/themes';
+import type { PuzzleData } from '../src/core/puzzles';
 
 test('reads empty fields, commas and escaped quotes from the export', () => {
   expect(csvFields('ab123,"text, here",,"say ""hi""",')).toEqual(['ab123', 'text, here', '', 'say "hi"', '']);
+});
+
+test('appends reviewed puzzles without changing existing entries or reusing an ID or position', () => {
+  const current: PuzzleData = {
+    id: 'bodurfish:existing', fen: '6k1/5Q2/6K1/8/8/8/8/8 b - - 0 1', setup: 'g8h8',
+    line: ['f7f8'], categories: ['endgame', 'mate'], difficulty: 'Easy', origin: 'pgn',
+  };
+  const reviewed: ReviewedCandidate = {
+    ...current, id: 'bodurfish:added', fen: '8/8/8/8/8/1k6/2q5/1K6 w - - 0 1', setup: 'b1a1',
+    line: ['c2c1'], origin: 'stockfish', mate: true, gamePly: 1,
+  };
+  const published = appendPuzzles([reviewed], [], [current]);
+  expect(published[0]).toEqual(current);
+  expect(published[1]).toMatchObject({ id: reviewed.id, line: reviewed.line, origin: 'stockfish' });
+  expect(published[1]).not.toHaveProperty('gamePly');
+  expect(() => appendPuzzles([reviewed], [], published)).toThrow(/Duplicate puzzle/);
+  expect(() => appendPuzzles([{ ...reviewed, id: current.id }], [], [current])).toThrow(/Duplicate puzzle/);
+  expect(() => appendPuzzles([{ ...reviewed, id: 'bodurfish:renamed' }], [{ ...reviewed, origin: 'lichess' }], []))
+    .toThrow(/Duplicate puzzle/);
+});
+
+test('derives endgame, passed-pawn, and discovered-check tags from the played position', () => {
+  expect(puzzleThemes('7k/8/8/8/8/8/5BN1/7K w - - 0 1', ['g2f4'])).toEqual(['bishopKnightEndgame']);
+  expect(puzzleThemes('7k/6p1/8/4P3/8/8/8/7K w - - 0 1', ['e5e6'])).toContain('passedPawn');
+  expect(puzzleThemes('7k/5p2/8/4P3/8/8/8/7K w - - 0 1', ['e5e6'])).not.toContain('passedPawn');
+  expect(puzzleThemes('4k3/8/8/8/8/8/4B3/4R1K1 w - - 0 1', ['e2f3'])).toContain('discoveredCheck');
 });
 
 test('keeps the deepest complete set of alternatives instead of mixing depths or bounds', () => {

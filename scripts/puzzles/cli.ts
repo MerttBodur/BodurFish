@@ -3,20 +3,26 @@ import { dirname } from 'node:path';
 import { importPuzzles } from './import';
 import type { PuzzleData } from '../../src/core/puzzles';
 import { benchmark, describeCatalog } from './benchmark';
-import { publishPuzzles, type ReviewedCandidate } from './publish';
+import { appendPuzzles, publishPuzzles, type ReviewedCandidate } from './publish';
 import { generatePuzzles, type GenerationOptions } from './generate';
 import { openingSeeds, playMaia, playStockfish, randomStream, type OpeningSeed, type PlayedGame } from './games';
 
 const USAGE = [
-  'npm run puzzles -- import <export.csv[.zst]> <catalog.json> [--prefix]',
+  'npm run puzzles -- import <export.csv[.zst]> <catalog.json> [--prefix] [--limit 900 [--preserve <lichess.json>] [--exclude <bodurfish.json>]]',
   'npm run puzzles -- seeds <games.pgn[.zst]> <seeds.json> [--prefix] [--seed 71]',
   'npm run puzzles -- simulate <seeds.json> <games.json> [--mode stockfish|maia] [--seed 71]',
-  'npm run puzzles -- publish <reviewed.json> <catalog.json> --existing <lichess.json>',
+  'npm run puzzles -- publish <reviewed.json> <catalog.json> --existing <lichess.json> [--append]',
   'npm run puzzles -- benchmark <lichess.json> <report.json> --human <games.pgn[.zst]> --stockfish <games.json> --maia <games.json>',
   'npm run puzzles -- generate <games.pgn[.zst]|simulations.json> <candidates.json> [--games 100] [--limit 30]',
-  '  Generation options: [--prefix] [--offset 0] [--exclude <catalog.json>] [--scan-nodes 150000] [--mate-only|--non-mates] [--min-mate 1]',
+  '  Generation options: [--prefix] [--offset 0] [--exclude <catalog.json>]... [--scan-nodes 150000] [--mate-only|--non-mates] [--min-mate 1] [--max-mate 4]',
   '  Stockfish options: [--ms 200] [--plies 200] [--jobs 4] [--engine <executable>]',
 ].join('\n');
+
+async function readCatalog(path: string): Promise<PuzzleData[]> {
+  const puzzles: unknown = JSON.parse(await readFile(path, 'utf8'));
+  if (!Array.isArray(puzzles)) throw new Error('Expected a puzzle catalog in ' + path);
+  return puzzles as PuzzleData[];
+}
 
 export async function writeJson(path: string, value: unknown): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
@@ -57,8 +63,17 @@ export async function run(args: string[]): Promise<void> {
   const options = new Options(rest);
   if (command === 'import') {
     const prefix = options.flag('prefix');
+    const limit = options.number('limit', 0, 0, 1_000_000);
+    const preserve = options.take('preserve');
+    const exclude = options.take('exclude');
     options.check();
-    const puzzles = await importPuzzles(input, 10, prefix);
+    if (!limit && (preserve || exclude)) throw new Error('Supply --limit with --preserve or --exclude');
+    const selection = limit ? {
+      limit,
+      preserve: preserve ? await readCatalog(preserve) : undefined,
+      exclude: exclude ? await readCatalog(exclude) : undefined,
+    } : undefined;
+    const puzzles = await importPuzzles(input, 10, prefix, selection);
     await writeJson(output, puzzles);
     console.log('Imported ' + puzzles.length + ' Lichess puzzles.');
   } else if (command === 'seeds') {
@@ -89,12 +104,15 @@ export async function run(args: string[]): Promise<void> {
     console.log('Saved ' + games.length + ' ' + mode + ' games.');
   } else if (command === 'generate') {
     const executable = options.take('engine');
+    const exclude: string[] = [];
+    for (let path = options.take('exclude'); path; path = options.take('exclude')) exclude.push(path);
     const generation: GenerationOptions = {
-      executable, prefix: options.flag('prefix'), exclude: options.take('exclude'),
+      executable, prefix: options.flag('prefix'), exclude,
       limit: options.number('limit', 30, 1, 10_000), games: options.number('games', 100, 1, 1_000_000),
       scanNodes: options.number('scan-nodes', 150_000, 2_000, 1_000_000),
       offset: options.number('offset', 0, 0, 1_000_000), mateOnly: options.flag('mate-only'),
-      minMate: options.number('min-mate', 1, 1, 4), nonMates: options.flag('non-mates'),
+      minMate: options.number('min-mate', 1, 1, 4), maxMate: options.number('max-mate', 4, 1, 4),
+      nonMates: options.flag('non-mates'),
     };
     options.check();
     const puzzles = await generatePuzzles(input, generation);
@@ -102,11 +120,15 @@ export async function run(args: string[]): Promise<void> {
     await writeJson(output, puzzles);
   } else if (command === 'publish') {
     const existing = options.take('existing');
+    const append = options.flag('append');
     options.check();
     if (!existing) throw new Error('Supply --existing with the Lichess catalog');
-    const catalog = JSON.parse(await readFile(existing, 'utf8')) as PuzzleData[];
+    const catalog = await readCatalog(existing);
     const reviewed = JSON.parse(await readFile(input, 'utf8')) as ReviewedCandidate[];
-    const published = publishPuzzles(reviewed, catalog);
+    if (!Array.isArray(reviewed) || !reviewed.length) throw new Error('Expected at least one reviewed puzzle');
+    const published = append
+      ? appendPuzzles(reviewed, catalog, await readCatalog(output))
+      : publishPuzzles(reviewed, catalog);
     await writeJson(output, published);
     console.log(JSON.stringify(describeCatalog(published), null, 2));
   } else if (command === 'benchmark') {

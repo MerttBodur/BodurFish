@@ -3,7 +3,16 @@ import { tryMove } from './board';
 
 export const PHASES = ['opening', 'middlegame', 'endgame'] as const;
 export const TACTICS = ['mate', 'fork', 'pin', 'skewer', 'sacrifice'] as const;
-export const CATEGORIES = [...PHASES, ...TACTICS] as const;
+export const ENDGAME_VARIATIONS = [
+  'queenEndgame', 'pawnEndgame', 'rookEndgame', 'queenRookEndgame',
+  'bishopEndgame', 'knightEndgame', 'bishopKnightEndgame',
+] as const;
+export const MORE_TACTICS = [
+  'discoveredAttack', 'discoveredCheck', 'decoy', 'deflection', 'passedPawn',
+  'trappedPiece', 'defensiveMove', 'zugzwang', 'waitingMove',
+] as const;
+export const BASE_CATEGORIES = [...PHASES, ...TACTICS] as const;
+export const CATEGORIES = [...BASE_CATEGORIES, ...ENDGAME_VARIATIONS, ...MORE_TACTICS] as const;
 export const DIFFICULTIES = ['Easy', 'Medium', 'Hard'] as const;
 
 export type Category = (typeof CATEGORIES)[number];

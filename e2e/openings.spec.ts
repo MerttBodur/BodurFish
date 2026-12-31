@@ -250,6 +250,13 @@ test('lessons finished before there were more still count', async ({ page }) => 
   await expect(choice(page, 'Anti-Fried Liver')).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('a finished lesson does not mark the lesson of the same name in another opening', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('bodurfish.lessons', JSON.stringify(['french-defense/exchange'])));
+  await openings(page);
+  await expect(card(page, 'French Defense')).toContainText('1 of 6 done');
+  await expect(card(page, 'Caro-Kann Defense')).toContainText('6 lessons');
+});
+
 test('the last lesson has no Next lesson', async ({ page }) => {
   await lesson(page, 'Italian Game', 'Evans Gambit');
   await finish(page, 4);

@@ -70,6 +70,14 @@ const POSITIONS: Record<string, Record<string, string>> = {
     'main-line': 'e4 d5 exd5 Qxd5 Nc3 Qa5',
     'tennison-gambit': 'e4 d5 Nf3',
   },
+  'caro-kann-defense': {
+    main: 'e4 c6',
+    exchange: 'e4 c6 d4 d5 exd5',
+    advance: 'e4 c6 d4 d5 e5 Bf5',
+    'against-2-bc4': 'e4 c6 Bc4',
+    'botvinnik-carls': 'e4 c6 d4 d5 e5 c5',
+    classical: 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5',
+  },
 };
 
 const lessons = COURSES.flatMap(c => c.lessons);

@@ -24,7 +24,7 @@
       ],
       "plan": {
         "next": [
-          "If a pawn on c4 or a knight on c3 attacks your queen on d5, move her to f5.",
+          "If a pawn on c4 or a knight on c3 attacks your queen on d5, move her to f5, or to a5 if a white piece could take her on f5.",
           "Bring the knight from g8 to f6."
         ],
         "watch": "If h3 attacks your bishop, take on f3. If the bishop takes back and hits your queen, take d4 with her if only White's queen guards it, or else go to d7."
@@ -140,7 +140,7 @@
       ],
       "plan": {
         "next": [
-          "Bring the bishop from c8 to g4, before your e-pawn shuts it in.",
+          "While White's knight is on f3, bring the bishop from c8 to g4. If a pawn on h3 guards g4, go to f5 instead.",
           "Push e6, to open the way for your bishop on f8."
         ],
         "watch": "With a white bishop on d2, the knight on c3 can jump away and uncover an attack on your queen. When it jumps, move her back to d8."

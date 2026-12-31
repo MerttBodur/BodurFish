@@ -24,8 +24,8 @@
       ],
       "plan": {
         "next": [
-          "Bring the knight from g8 to f6.",
-          "Bring the bishop from f8 to e7."
+          "Bring the knight from g8 to f6, unless a white pawn can take it there.",
+          "Bring the bishop from f8 to e7, unless White's queen attacks g7: the bishop protects that pawn."
         ],
         "watch": "If White pushes a pawn to e5 and attacks your knight on f6, step back to d7."
       },
@@ -59,7 +59,7 @@
       "plan": {
         "next": [
           "Push e6, to open the way for your bishop on f8.",
-          "Bring that bishop to d6, to offer a trade with the bishop on f4."
+          "Bring that bishop to d6 while your queen protects that square, to offer a trade with the bishop on f4."
         ],
         "watch": "If Qb3 looks at b7 and d5, play Qd7 to protect b7. Your knight on f6 already guards d5."
       },
@@ -125,7 +125,7 @@
       ],
       "plan": {
         "next": [
-          "Bring the bishop from c8 to f5, before e6 shuts it in.",
+          "Bring the bishop from c8 to f5, before e6 shuts it in, if nothing can take it there.",
           "Push e6, then bring the other bishop to d6."
         ],
         "watch": "If White plays c4 to attack d5, take on c4 with that pawn. White's d4 pawn then has no pawn beside it to protect it."
@@ -155,9 +155,9 @@
       ],
       "plan": {
         "next": [
-          "If nothing protects e5, take that pawn with your knight.",
+          "If nothing protects e5 and no white pawn is on c6, take e5 with your knight.",
           "If e5 is protected and only the bishop on e3 guards c5, trade bishops there and take back with your knight.",
-          "Bring the knight from g8 to e7."
+          "Bring the knight from g8 to f6 if the pawn on e5 is gone, or else to e7."
         ],
         "watch": "If Bb5 pins your knight on d7 to your king, do not trade on c5: the knight cannot take back. Push a6 to attack that bishop."
       },
@@ -192,7 +192,7 @@
       ],
       "plan": {
         "next": [
-          "If h5 comes, move your bishop to h7.",
+          "If h5 comes, move your bishop from g6 to h7. If White plays Bd3, take that bishop with yours.",
           "Push e6, to open the way for your bishop on f8.",
           "Bring the knight from g8 to f6, unless a white pawn can take it there."
         ],

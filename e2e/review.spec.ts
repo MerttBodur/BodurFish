@@ -523,7 +523,10 @@ test('the coach speaks once per action', async ({ page }) => {
     return Object.fromEntries(written);
   };
   await page.getByLabel('Paste a PGN').fill(SHORT);
-  await button(page, 'Review game').click();
+  await button(page, 'Open on board').click();
+  await expect(page.locator('.coach-title')).toHaveText('Your game is on the board');
+  await said();
+  await button(page, 'Review').click();
   await expect(moves(page)).toHaveCount(4);
   expect(await said()).toMatchObject({ 'coach-tag': 'Game start', 'coach-title': 'Which side were you?' });
   await answerSide(page, 'Ann');

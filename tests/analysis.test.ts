@@ -96,31 +96,31 @@ test('a loaded game stands on the board as one line, with its players', () => {
 
 test('the loaded game is reviewed as it is, from any place in it', () => {
   const board = createAnalysis(START, GAME);
-  for (const line of [null, 2, 4]) expect(gameOnBoard(board, linesOf(GAME), { ply: 0, line })).toBe(GAME);
+  for (const line of [null, 2, 4]) expect(gameOnBoard({ review: board, lines: linesOf(GAME), place: { ply: 0, line } })).toBe(GAME);
 });
 
 test('a changed game is not the game of its players', () => {
   const board = createAnalysis(START, GAME);
   const { lines, place } = play(board, 'f1c4', { ply: 0, line: 2 }, linesOf(GAME));
-  const game = gameOnBoard(board, lines, place)!;
+  const game = gameOnBoard({ review: board, lines, place })!;
   expect(game).toMatchObject({ white: 'White', black: 'Black', date: '', result: '*' });
   expect(game.whiteElo).toBeUndefined();
   expect(game.moves.map(m => m.san)).toEqual(['e4', 'e5', 'Bc4']);
-  expect(gameOnBoard(board, lines, { ply: 0, line: 4 })).toBe(GAME);
+  expect(gameOnBoard({ review: board, lines, place: { ply: 0, line: 4 } })).toBe(GAME);
   const longer = play(board, 'f1b5', { ply: 0, line: 4 }, linesOf(GAME));
-  expect(gameOnBoard(board, longer.lines, longer.place)).toMatchObject({ white: 'White', result: '*' });
+  expect(gameOnBoard({ review: board, lines: longer.lines, place: longer.place })).toMatchObject({ white: 'White', result: '*' });
 });
 
 test('moves played by hand are a game, with the result they lead to', () => {
   const board = createAnalysis(START);
-  expect(gameOnBoard(board, [], AT_START)).toBeNull();
+  expect(gameOnBoard({ review: board, lines: [], place: AT_START })).toBeNull();
   const { lines, place } = play(board, 'f2f3 e7e5 g2g4 d8h4');
-  const game = gameOnBoard(board, lines, place)!;
+  const game = gameOnBoard({ review: board, lines, place })!;
   expect(game).toEqual({ ...parseGame('1. f3 e5 2. g4 Qh4# 0-1') });
 });
 
 test('a game from a FEN is the one a PGN with that FEN gives', () => {
   const fen = '4k3/8/8/8/8/8/8/4K2R b K - 5 23';
   const { lines, place } = play(createAnalysis(fen), 'e8d7 e1g1');
-  expect(gameOnBoard(createAnalysis(fen), lines, place)).toEqual(parseGame(`[FEN "${fen}"]\n\n23... Kd7 24. O-O *`));
+  expect(gameOnBoard({ review: createAnalysis(fen), lines, place })).toEqual(parseGame(`[FEN "${fen}"]\n\n23... Kd7 24. O-O *`));
 });

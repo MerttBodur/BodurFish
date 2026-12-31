@@ -10,14 +10,15 @@ import './analyze.css';
 import './openings.css';
 import './puzzles.css';
 import { DEFAULT_POSITION } from 'chess.js';
-import { createAnalysis } from '../core/analysis';
 import { guessSide } from '../core/badges';
+import { gameOnBoard, openBoard, type Board } from '../core/boardGame';
 import { COURSES } from '../core/courses';
 import { groupGames } from '../core/gameGroups';
 import { SourceError, playerRatings, recentGames, type Site } from '../core/gameSources';
 import { GameError } from '../core/gameError';
 import { MAX_FILE_BYTES, listGames, parseGame } from '../core/pgn';
 import { rateGame } from '../core/rateGame';
+import { startFenOf } from '../core/lines';
 import { playerRating } from '../core/playerRating';
 import { evaluateCached, isCurrentReview, reviewGame, type Evaluator } from '../core/review';
 import type { Color, GameReview, ParsedGame } from '../core/types';
@@ -71,6 +72,7 @@ async function main(root: HTMLElement) {
   let shown: GameReview | null = null;          // the saved record of the review on screen
   let lastPlayer: string | null = null;         // the name last used for "Find games"
   let page: Page = 'home';
+  let reviewed: Board | null = null;            // the analysis board that the review on screen was started from
   let searching: object | null = null;          // the latest "Find games"; older answers are dropped
 
   const engine = lazy(async () => {
@@ -113,6 +115,7 @@ async function main(root: HTMLElement) {
   const leave = () => {
     running?.abort();
     running = null;
+    reviewed = null;
     review.stop();
     openings.stop();
     puzzles.stop();
@@ -128,12 +131,13 @@ async function main(root: HTMLElement) {
     window.scrollTo(0, 0);
   };
   // Never saved, so nothing of it is kept here.
-  const showAnalysis = (startFen = DEFAULT_POSITION) => {
+  const showBoard = (board: Board) => {
     leave();
     shown = null;
     showPage('analyze');
-    review.showAnalysis(createAnalysis(startFen));
+    review.showBoard(board);
   };
+  const showAnalysis = (startFen = DEFAULT_POSITION) => showBoard(openBoard(startFen));
   const showOpenings = () => {
     leave();
     shown = null;
@@ -187,11 +191,11 @@ async function main(root: HTMLElement) {
       running = null;
       if (e instanceof MaiaError) maia.drop();
       if (e instanceof EngineError) engine.drop();
-      review.showRatingError(e instanceof MaiaError ? e.message : messageOf(e));
+      review.showProblem(e instanceof MaiaError ? e.message : messageOf(e));
     }
   }
 
-  async function startReview(game: ParsedGame, color: Color | null = null) {
+  async function startReview(game: ParsedGame, color: Color | null = null, onFail: (e: unknown) => void = fail) {
     const controller = begin();
     const isCurrent = () => running === controller;
     showPage('review');
@@ -212,21 +216,31 @@ async function main(root: HTMLElement) {
     } catch (e) {
       if (!isCurrent()) return;           // an older review that was replaced or stopped
       if (e instanceof EngineError) engine.drop();
-      fail(e);
+      onFail(e);
     }
   }
+  // Moves can be entered by hand, so the board comes back when the review fails.
+  function reviewBoard(board: Board) {
+    const game = gameOnBoard(board);
+    if (!game) return;
+    void startReview(game, null, e => {
+      showBoard(board);
+      review.showProblem(messageOf(e));
+    });
+    reviewed = board;      // after `startReview` has left the board
+  }
 
-  const reviewPgn = (pgn: string) => {
+  const openPgn = (pgn: string) => {
     const game = parseGame(pgn);            // throws before the dialog closes, so its message shows there
     dialog.close();
-    void startReview(game);
+    showBoard(openBoard(startFenOf(game), game));
   };
   const openText = (text: string) => {
     dialog.showError(null);
     try {
       const games = listGames(text);
       dialog.showGames(games.length > 1 ? games : []);
-      if (games.length <= 1) reviewPgn(games[0]?.pgn ?? text);
+      if (games.length <= 1) openPgn(games[0]?.pgn ?? text);
     } catch (e) {
       dialog.showError(messageOf(e));
     }
@@ -238,7 +252,7 @@ async function main(root: HTMLElement) {
       try { openText(await file.text()); } catch (e) { dialog.showError(messageOf(e)); }
     },
     onPickGame(summary) {
-      try { reviewPgn(summary.pgn); } catch (e) { dialog.showError(messageOf(e)); }
+      try { openPgn(summary.pgn); } catch (e) { dialog.showError(messageOf(e)); }
     },
   });
 
@@ -283,7 +297,8 @@ async function main(root: HTMLElement) {
       load.showReviews(await store.listReviews());
     },
   });
-  const review = createReviewScreen({ onNewGame: showLoad, onLoadPgn: dialog.open, onLoadFen: showAnalysis }, analyst);
+  const review = createReviewScreen({ onNewGame: showLoad, onLoadPgn: dialog.open, onLoadFen: showAnalysis, onReview: reviewBoard },
+    analyst);
   // An analyst of its own: a lesson and a review do not get each other's news.
   const openings = createOpeningsPage({
     courses: COURSES, progress: createLessonProgress(), analyst: newAnalyst(), onAnalyze: showAnalysis,
@@ -292,7 +307,10 @@ async function main(root: HTMLElement) {
     createCompletion('bodurfish.puzzles'));
   const header = createHeader({
     onHome: showLoad,
-    onAnalyze: () => { if (page !== 'analyze') showAnalysis(); },    // a line on the board is not thrown away
+    // A line on the board is not thrown away, and a review of it leads back to it.
+    onAnalyze() {
+      if (page !== 'analyze') showBoard(reviewed ?? openBoard(DEFAULT_POSITION));
+    },
     onOpenings: showOpenings,
     onPuzzles: showPuzzles,
   }, review.head);

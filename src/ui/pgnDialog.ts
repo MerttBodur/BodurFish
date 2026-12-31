@@ -14,7 +14,7 @@ export interface PgnDialog {
   readonly element: HTMLDialogElement;
   /** What was typed before is still there, unless `close` was called. */
   open(): void;
-  /** For a game that is being reviewed: the next one starts from an empty dialog. */
+  /** For a game that is on the board now: the next one starts from an empty dialog. */
   close(): void;
   showError(message: string | null): void;
   showGames(games: GameSummary[]): void;
@@ -56,7 +56,7 @@ export function createPgnDialog({ onText, onFile, onPickGame }: PgnDialogHandler
   const closeButton = el('button', { type: 'button', className: 'secondary' }, 'Close');
   const pgn = el('textarea', { id: 'pgn', rows: 8, spellcheck: false, autofocus: true,
     placeholder: '[White "…"]\n[Black "…"]\n\n1. e4 e5 2. Nf3 …' });
-  const reviewButton = el('button', { type: 'button', className: 'primary' }, 'Review game');
+  const openButton = el('button', { type: 'button', className: 'primary' }, 'Open on board');
   const file = el('input', { type: 'file', className: 'visually-hidden', accept: '.pgn,.txt,text/plain,application/x-chess-pgn' });
   const error = el('p', { className: 'error', hidden: true });
   error.setAttribute('role', 'alert');
@@ -64,7 +64,7 @@ export function createPgnDialog({ onText, onFile, onPickGame }: PgnDialogHandler
   const element = el('dialog', { className: 'pgn-dialog' },
     el('div', { className: 'dialog-head' }, heading, closeButton),
     el('label', { htmlFor: 'pgn' }, 'Paste a PGN'), pgn,
-    el('div', { className: 'row' }, reviewButton, el('span', { className: 'or' }, 'or'),
+    el('div', { className: 'row' }, openButton, el('span', { className: 'or' }, 'or'),
       el('label', { className: 'file-button' }, 'Choose a PGN file', file)),
     error, choice.element);
   element.setAttribute('aria-labelledby', heading.id);
@@ -75,7 +75,7 @@ export function createPgnDialog({ onText, onFile, onPickGame }: PgnDialogHandler
     if (message !== null) error.scrollIntoView({ block: 'nearest' });
   }
   closeButton.addEventListener('click', () => element.close());
-  reviewButton.addEventListener('click', () => onText(pgn.value));
+  openButton.addEventListener('click', () => onText(pgn.value));
   file.addEventListener('change', () => {
     const chosen = file.files?.[0];
     file.value = '';

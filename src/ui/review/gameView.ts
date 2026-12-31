@@ -3,6 +3,7 @@ import type { Square } from 'chess.js';
 import type { Key } from 'chessground/types';
 import { isAnalysis } from '../../core/analysis';
 import { badgeFor, type Badge } from '../../core/badges';
+import type { Board } from '../../core/boardGame';
 import { coachMoveAt, type Coach } from '../../core/coach';
 import { explainAt, explainGame, type Explanation } from '../../core/explain';
 import { lineReview, resultAt } from '../../core/lineReview';
@@ -17,7 +18,7 @@ import { createBoard, type BoardView, type PlayerInfo } from './board';
 import { createCoachColumn, type CoachHandlers } from './coachCard';
 import { createControls } from './controls';
 import { createEngineCard, type EvalView } from './engineCard';
-import { evalText, evalWords, movesText, notation, scoreAt, whitePercent } from './format';
+import { evalText, evalWords, notation, pgnText, scoreAt, whitePercent } from './format';
 import { createGraph } from './graph';
 import { createLineEngine, scoreOf, type Known, type LineEngine } from './lineEngine';
 import { createLineMenu, type LineMenuHandlers } from './lineMenu';
@@ -47,6 +48,8 @@ interface Shown {
 export interface GameView {
   readonly element: HTMLElement;
   show(review: GameReview, playerRating: number | null): void;
+  /** An analysis, as it was left or just opened. */
+  showBoard(board: Board): void;
   setRatings(ratings: readonly TurnRating[]): void;
   setPlayerRating(rating: number | null): void;
   /** A quiet line under the move list; null hides it. */
@@ -133,10 +136,11 @@ interface PartHandlers extends BoardHandlers, Omit<CoachHandlers, 'onArrow'>, Om
   onBack(): void;
   onEngineToggle(): void;
   onLoadFen(fen: string): void;
+  onReview(): void;
 }
 
 function createParts(handlers: PartHandlers) {
-  const { onPick, onStep, onBack, onEngineToggle, onLoadFen } = handlers;
+  const { onPick, onStep, onBack, onEngineToggle, onLoadFen, onReview } = handlers;
   const board = createBoard(handlers);
   board.element.setAttribute('role', 'group');
   const position = createPositionText(onLoadFen);
@@ -150,12 +154,15 @@ function createParts(handlers: PartHandlers) {
   const graph = createGraph(onPick);
   const status = el('p', { className: 'rating-status', hidden: true });
   const controls = createControls(onStep);
+  const reviewButton = el('button', { type: 'button', className: 'primary review-line', hidden: true }, 'Review');
+  reviewButton.addEventListener('click', onReview);
   const element = el('div', { className: 'review-columns' },
     section('Coach', 'review-left', coach.element),
     section('Board', 'review-board', board.element, position.element),
     section('Analysis', 'review-right', engine.element, el('div', { className: 'moves-card' },
-      el('div', { className: 'moves-head' }, el('h2', {}, 'Moves'), back), moveList.element, status, graph.element, controls.element, lineMenu.element)));
-  return { element, board, position, coach, summary, engine, moveList, lineMenu, back, graph, status, controls };
+      el('div', { className: 'moves-head' }, el('h2', {}, 'Moves'), back), moveList.element, status, graph.element, controls.element,
+      reviewButton, lineMenu.element)));
+  return { element, board, position, coach, summary, engine, moveList, lineMenu, back, graph, status, controls, reviewButton };
 }
 type Parts = ReturnType<typeof createParts>;
 
@@ -237,14 +244,16 @@ function showPlayer(parts: Parts, shown: Shown) {
   showGraph(parts, shown);
 }
 
-function showSteps({ controls }: Parts, { review, lines, place }: Shown) {
+/** What can be done from here: the step buttons, and `Review` on an analysis with moves. */
+function showSteps({ controls, reviewButton }: Parts, { review, lines, place }: Shown) {
   controls.update(isSamePlace(place, START), isSamePlace(place, stepFrom(review.game, lines, place, 'next')));
+  reviewButton.disabled = lines.length === 0;
 }
 
 /** A review shows its whole game; an analysis the moves up to the position on the board. */
 function pgnOf({ review, lines, place }: Shown): string {
-  if (!isAnalysis(review)) return `${movesText(review.moves)} ${review.game.result}`;
-  return place.line === null ? '' : movesText(pathTo(lines, place.line).map(l => l.move));
+  if (!isAnalysis(review)) return `${pgnText(review.moves)} ${review.game.result}`;
+  return place.line === null ? '' : pgnText(pathTo(lines, place.line).map(l => l.move));
 }
 
 function showMove(parts: Parts, shown: Shown) {
@@ -282,7 +291,9 @@ function showReview(parts: Parts, shown: Shown) {
   parts.lineMenu.close();
   parts.board.setOrientation(sideUp(you));
   parts.moveList.render(review.moves);
+  if (shown.lines.length > 0) parts.moveList.setLines(shown.lines, shown.known.judged);
   parts.position.setEditable(isAnalysis(review));
+  parts.reviewButton.hidden = !isAnalysis(review);
   if (isAnalysis(review)) parts.board.setEval(50, 'Evaluation: thinking…');     // not where the last review left it
   showPlayer(parts, shown);
   showMove(parts, shown);
@@ -325,9 +336,11 @@ export interface GameViewHandlers {
   onSide(you: Color | null): void;
   /** Another position for the analysis on screen. */
   onLoadFen(fen: string): void;
+  /** `Review` on an analysis with moves. */
+  onReview(board: Board): void;
 }
 
-export function createGameView({ onSide, onLoadFen }: GameViewHandlers, analyst: LineAnalyst): GameView {
+export function createGameView({ onSide, onLoadFen, onReview }: GameViewHandlers, analyst: LineAnalyst): GameView {
   let shown: Shown | null = null;
   const change = (next: (now: Shown) => Shown) => { if (shown) shown = next(shown); };
   const lineEngine = createLineEngine(analyst, known => change(now => showKnown(parts, now, known)));
@@ -352,6 +365,9 @@ export function createGameView({ onSide, onLoadFen }: GameViewHandlers, analyst:
     },
     onEngineToggle: () => { if (shown) showEval(parts, shown); },
     onLoadFen,
+    onReview() {
+      if (shown) onReview({ review: shown.review, lines: shown.lines, place: shown.place });
+    },
   });
 
   const update = (news: Partial<Shown>) => change(now => {
@@ -362,15 +378,18 @@ export function createGameView({ onSide, onLoadFen }: GameViewHandlers, analyst:
     return next;
   });
 
+  function open({ review, lines, place }: Board, playerRating: number | null) {
+    const nothing = lineEngine.reset();
+    const known = isAnalysis(review) ? lineEngine.follow(review, lines, place, false) : nothing;
+    shown = { review, you: review.you, ratings: review.ratings ?? null, playerRating, place, lines,
+      known, explanations: explainGame(review), status: null };
+    showReview(parts, shown);
+  }
+
   return {
     element: parts.element,
-    show(review, playerRating) {
-      const nothing = lineEngine.reset();
-      const known = isAnalysis(review) ? lineEngine.follow(review, [], START, false) : nothing;
-      shown = { review, you: review.you, ratings: review.ratings ?? null, playerRating, place: START, lines: [],
-        known, explanations: explainGame(review), status: null };
-      showReview(parts, shown);
-    },
+    show: (review, playerRating) => open({ review, lines: [], place: START }, playerRating),
+    showBoard: board => open(board, null),
     setRatings: ratings => update({ ratings }),
     setPlayerRating: playerRating => update({ playerRating }),
     setStatus: status => change(now => showStatus(parts, { ...now, status })),

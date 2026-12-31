@@ -1,3 +1,6 @@
+import { DEFAULT_POSITION } from 'chess.js';
+import type { Board } from '../core/boardGame';
+import { startFenOf } from '../core/lines';
 import type { Color, GameReview, ParsedGame, TurnRating } from '../core/types';
 import type { LineAnalyst } from '../engine/lineAnalyst';
 import { el } from './loadScreen';
@@ -12,10 +15,11 @@ export interface ReviewScreen {
   setProgress(done: number, total: number): void;
   showReview(review: GameReview, playerRating: number | null): void;
   /** A board without a game. */
-  showAnalysis(review: GameReview): void;
+  showBoard(board: Board): void;
   setRatingProgress(done: number, total: number): void;
   showRatings(ratings: TurnRating[]): void;
-  showRatingError(message: string): void;
+  /** A quiet message under the moves. */
+  showProblem(message: string): void;
   /** `cb` must answer with `setPlayerRating`, which also shows the new side. */
   onSideChange(cb: (you: Color | null) => void): void;
   /** Replaces the rating used for Growth badges, e.g. once the side is known. */
@@ -49,10 +53,12 @@ export interface ReviewScreenHandlers {
   onLoadPgn(): void;
   /** Another position for the analysis on screen. */
   onLoadFen(fen: string): void;
+  /** `Review` on an analysis with moves. */
+  onReview(board: Board): void;
 }
 
 export function createReviewScreen(handlers: ReviewScreenHandlers, analyst: LineAnalyst): ReviewScreen {
-  const { onNewGame, onLoadPgn, onLoadFen } = handlers;
+  const { onNewGame, onLoadPgn, onLoadFen, onReview } = handlers;
   let sideChanged: (you: Color | null) => void = () => {};
   const opening = el('p', { className: 'opening' });
   const newGame = el('button', { type: 'button', className: 'secondary' }, 'New game');
@@ -60,7 +66,7 @@ export function createReviewScreen(handlers: ReviewScreenHandlers, analyst: Line
   const loadPgn = el('button', { type: 'button', className: 'secondary', hidden: true }, 'Load a PGN');
   loadPgn.addEventListener('click', onLoadPgn);
   const analysis = createProgress();
-  const view = createGameView({ onSide: you => sideChanged(you), onLoadFen }, analyst);
+  const view = createGameView({ onSide: you => sideChanged(you), onLoadFen, onReview }, analyst);
   const head = el('div', { className: 'review-head' }, opening, newGame, loadPgn);
   const element = el('section', { className: 'review-screen' }, analysis.element, view.element);
   listenForSteps(() => !element.hidden && !view.element.hidden, view.step);
@@ -70,11 +76,10 @@ export function createReviewScreen(handlers: ReviewScreenHandlers, analyst: Line
     newGame.hidden = !isGame;
     loadPgn.hidden = isGame;
   }
-  function showView(title: string, review: GameReview, playerRating: number | null, isGame: boolean) {
+  function showView(title: string, isGame: boolean) {
     setHead(title, isGame);
     analysis.element.hidden = true;
     view.element.hidden = false;
-    view.show(review, playerRating);
   }
 
   return {
@@ -88,17 +93,22 @@ export function createReviewScreen(handlers: ReviewScreenHandlers, analyst: Line
     },
     setProgress: analysis.set,
     showReview(review, playerRating) {
-      const title = review.opening ? `${review.opening.eco} ${review.opening.name}` : 'Unknown opening';
-      showView(title, review, playerRating, true);
+      const unnamed = startFenOf(review.game) === DEFAULT_POSITION ? 'Unknown opening' : 'Game from a set position';
+      const title = review.opening ? `${review.opening.eco} ${review.opening.name}` : unnamed;
+      showView(title, true);
+      view.show(review, playerRating);
     },
-    showAnalysis: review => showView('Analysis board', review, null, false),
+    showBoard(board) {
+      showView('Analysis board', false);
+      view.showBoard(board);
+    },
     setRatingProgress: (done, total) => view.setStatus(`Finding Growth moves… ${done} of ${total}`),
     showRatings(ratings) {
       view.setStatus(null);
       view.setRatings(ratings);
     },
     // Without ratings there are no badges; the coach and the mistakes list do not need them.
-    showRatingError: view.setStatus,
+    showProblem: view.setStatus,
     onSideChange(cb) { sideChanged = cb; },
     setPlayerRating: view.setPlayerRating,
     stop: view.stop,

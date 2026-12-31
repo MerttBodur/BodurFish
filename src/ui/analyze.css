@@ -17,6 +17,8 @@ h1 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .fen-form input { flex: 1; }
 .position-text .error { grid-column: 2; margin: 0; }
 
+.review-line { min-height: 48px; }
+
 .pgn-dialog {
   width: min(560px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);

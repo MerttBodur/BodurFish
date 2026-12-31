@@ -1,6 +1,7 @@
+import { parseGame } from '../src/core/pgn';
 import { expect, test } from 'vitest';
 import type { GameReview, Label, ReviewedMove } from '../src/core/types';
-import { betterMove, evalText, evalWords, graphLabel, graphPaths, graphPly, movesText, nextMistake, playerMistakes, stickerAt, whitePoints } from '../src/ui/review/format';
+import { betterMove, evalText, evalWords, graphLabel, graphPaths, graphPly, movesText, pgnText, nextMistake, playerMistakes, stickerAt, whitePoints } from '../src/ui/review/format';
 import { pieceCss } from '../src/ui/review/pieces';
 
 test.each([
@@ -77,6 +78,15 @@ test('nextMistake is the first one after the current ply, else the first of all'
   expect(nextMistake([3, 7, 13], 8)).toBe(13);
   expect(nextMistake([3, 7, 13], 13)).toBe(3);
   expect(nextMistake([], 5)).toBeNull();
+});
+
+test('pgnText can be loaded again, also from a set position', () => {
+  const FEN = '4k3/8/8/8/8/8/8/4K2R b K - 5 23';
+  const { moves } = parseGame(`[FEN "${FEN}"]\n\n23... Kd7 24. O-O *`);
+  expect(pgnText(moves)).toBe(`[SetUp "1"] [FEN "${FEN}"] 23... Kd7 24. O-O`);
+  expect(parseGame(pgnText(moves)).moves).toEqual(moves);
+  expect(pgnText(parseGame('1. e4 e5 *').moves)).toBe('1. e4 e5');
+  expect(pgnText([])).toBe('');
 });
 
 test('movesText numbers the moves as in a PGN', () => {

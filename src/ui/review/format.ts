@@ -1,5 +1,5 @@
 // Text and numbers the review screen shows. Pure: no DOM.
-import type { Square } from 'chess.js';
+import { DEFAULT_POSITION, type Square } from 'chess.js';
 import type { Color as Orientation } from 'chessground/types';
 import type { Color, GameReview, Label, ParsedMove, ReviewedMove, Score } from '../../core/types';
 
@@ -19,6 +19,12 @@ export const movesText = (moves: readonly ParsedMove[]): string => moves.map(({ 
   if (color === 'w') return `${Math.ceil(ply / 2)}. ${san}`;
   return i === 0 ? `${Math.ceil(ply / 2)}... ${san}` : san;
 }).join(' ');
+
+/** The moves as a PGN that can be loaded again: from a set position it needs the FEN too. */
+export function pgnText(moves: readonly ParsedMove[]): string {
+  const start = moves[0]?.fenBefore ?? DEFAULT_POSITION;
+  return start === DEFAULT_POSITION ? movesText(moves) : `[SetUp "1"] [FEN "${start}"] ${movesText(moves)}`;
+}
 
 /** The evaluation after `ply` moves, from White's side; null when the game is over there. */
 export function scoreAt(review: GameReview, ply: number): Score | null {

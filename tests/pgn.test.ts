@@ -62,6 +62,18 @@ test('a set position without its SetUp tag, and with castling rights it cannot h
   const g = parseGame('[FEN "4k3/8/8/8/8/8/8/4K2R w KQkq - 0 1"]\n\n1. O-O *');
   expect(g.moves[0].fenBefore).toBe('4k3/8/8/8/8/8/8/4K2R w K - 0 1');
 });
+test.each([
+  ['indented tags', '[White "A"]\n  [SetUp "1"]\n  [FEN "4k3/8/8/8/8/8/8/4K2R b K - 5 23"]\n\n23... Kd7 *'],
+  ['tags and moves on one line', '[SetUp "1"] [FEN "4k3/8/8/8/8/8/8/4K2R b K - 5 23"] 23... Kd7 *'],
+])('the FEN is read from %s', (_name, pgn) => {
+  expect(parseGame(listGames(pgn)[0].pgn).moves[0]).toMatchObject({ ply: 46, color: 'b', fenBefore: '4k3/8/8/8/8/8/8/4K2R b K - 5 23' });
+});
+test('a bad FEN is refused wherever its tag stands', () => {
+  expect(() => parseGame('[SetUp "1"] [FEN "4k3/8/8/8/8/8/4Q3/4K3 w - - 0 1"] 1. Qd2 *')).toThrow(expect.objectContaining({ code: 'bad-fen' }));
+});
+test('a FEN in a comment is not the start of the game', () => {
+  expect(parseGame('1. e4 {\n[FEN "4k3/8/8/8/8/8/8/4K3 w - - 0 1"]\n} e5 *').moves).toHaveLength(2);
+});
 test('the same moves from two positions are two games', () => {
   const from = (fen: string) => parseGame(`[FEN "${fen}"]\n\n1. Kd2 *`).id;
   expect(from('4k3/8/8/8/8/8/8/4K3 w - - 0 1')).not.toBe(from('4k3/8/8/8/8/8/P7/4K3 w - - 0 1'));

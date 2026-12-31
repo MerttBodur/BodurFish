@@ -22,9 +22,11 @@ Your lines never change the game's labels, accuracy or mistakes, and they are go
 
 **Analyze**, at the top of every page, opens a board with the engine and no game. Play moves for either side: each one gets the same evaluation, arrow, mark and coach comment as a move of your own in a review, and lines can branch and be deleted the same way.
 
-It starts on the normal starting position. To look at another position, paste its FEN below the board and press **Load**. **Load a PGN** takes a pasted game or a PGN file and opens it as a full review.
+It starts on the normal starting position. To look at another position, paste its FEN below the board and press **Load**. **Load a PGN** takes a pasted game or a PGN file and opens it on the board, where you can step through it and try other moves. A PGN may also start from a set position.
 
-Nothing on the analysis board is saved: leaving it, or loading another position, clears it. **BodurFish** at the top leads back to the main page.
+**Review**, below the moves, turns the line on the board into a full review: the accuracy of both sides, how many moves of each type they played, the graph and the coach. It takes the line you are on to its end and leaves out the other branches. A loaded game keeps its players; once you change its moves it is reviewed as White vs Black. From that review, **Analyze** leads back to the board as you left it.
+
+Nothing on the analysis board itself is saved, only its reviews: leaving it, or loading another position, clears it. **BodurFish** at the top leads back to the main page.
 
 ## Opening lessons
 

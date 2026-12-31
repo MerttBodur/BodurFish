@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { button, click, fen, holdEngine, openPgnDialog, pastePgn, play, playAll, recordCommands } from './support';
+import { button, click, fen, holdEngine, loadPgn, openPgnDialog, pastePgn, play, playAll, recordCommands } from './support';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const BAD_FEN = 'This position cannot be analyzed. Check that it is a complete FEN.';
@@ -34,12 +34,14 @@ test('Analyze opens a board with the engine and no game', async ({ page }) => {
   await expect(pgn(page)).toHaveValue('');
   await expect(coach(page, 'title')).toHaveText('Your move');
   await expect(coach(page, 'tag')).toHaveText('Analysis');
-  await expect(coach(page, 'text')).toHaveText('Play a move for either side and I will tell you what I think of it.');
+  await expect(coach(page, 'text')).toHaveText('Play a move for either side and I will tell you what I think of it. '
+    + 'Press Review to have the whole line reviewed.');
   await expect(page.locator('.opening')).toHaveText('Analysis board');
   await expect(button(page, 'Analyze')).toHaveAttribute('aria-current', 'page');
   await expect(engineNumber(page)).toHaveText(NUMBER);
   await expect(page.locator('.cg-shapes line')).toHaveCount(1);
   await expect(page.locator('.player-name')).toHaveText(['Black', 'White']);
+  await expect(button(page, 'Review')).toBeDisabled();
   await click(page, 'g1');
   await expect(page.locator('cg-board .move-dest')).toHaveCount(2);
   for (const text of ['Who was winning', 'Which side were you?', 'Change side', 'Back to game', 'New game', 'Jump to next mistake']) {
@@ -95,7 +97,7 @@ test('a pasted FEN opens that position', async ({ page }) => {
   await expect(coach(page, 'title')).toHaveText('Your move');
   await playAll(page, 'e8d7');
   await expect(lineMoves(page)).toHaveText(['23… Kd7']);
-  await expect(pgn(page)).toHaveValue('23... Kd7');
+  await expect(pgn(page)).toHaveValue('[SetUp "1"] [FEN "4k3/8/8/8/8/8/8/4K2R b K - 5 23"] 23... Kd7');
   await label(page, 1);
   await expect(coach(page, 'tag')).toHaveText(/^23… Kd7: /);
 });
@@ -198,12 +200,25 @@ const gameMoves = (page: Page) => page.locator('[data-ply]:visible');
 const chooseFile = (page: Page, text: string) => page.getByLabel('Choose a PGN file')
   .setInputFiles({ name: 'games.pgn', mimeType: 'text/plain', buffer: Buffer.from(text) });
 
-test('a pasted PGN opens as a full review', async ({ page }) => {
-  await pastePgn(page, GAME);
+test('a pasted PGN opens on the board, and Review reviews it', async ({ page }) => {
+  await loadPgn(page, GAME);
   await expect(dialog(page)).toBeHidden();
+  await expect(gameMoves(page)).toHaveCount(0);
+  await expect(lineMoves(page)).toHaveText(['1. e4', 'e5', '2. Nf3', 'Nc6']);
+  await expect(page.locator('.player-name')).toHaveText(['Bob', 'Ann']);
+  await expect(coach(page, 'title')).toHaveText('Your game is on the board');
+  await expect(fen(page)).toHaveValue(START);
+  await expect(engineNumber(page)).toHaveText(NUMBER);
+  await expect(page.locator('[data-line][data-label]')).toHaveCount(0);      // not analyzed before it is asked for
+  await button(page, 'Next move').click();
+  await label(page, 1);
+  await button(page, 'Review').click();
   await expect(gameMoves(page)).toHaveCount(4);
   await expect(page.getByRole('heading', { name: 'Who was winning' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Move summary' })).toBeVisible();
+  await expect(page.locator('.accuracy')).toHaveCount(2);
   await expect(button(page, 'New game')).toBeVisible();
+  await expect(button(page, 'Review')).toBeHidden();
   await expect(button(page, 'Load a PGN')).toBeHidden();
   await expect(button(page, 'Analyze')).not.toHaveAttribute('aria-current', /./);
   await openPgnDialog(page);                                   // for the next game it is empty again
@@ -212,7 +227,7 @@ test('a pasted PGN opens as a full review', async ({ page }) => {
 
 test('a bad PGN keeps the dialog and the text', async ({ page }) => {
   const bad = '1. e4 e5 2. Ke3 *';
-  await pastePgn(page, bad);
+  await loadPgn(page, bad);
   await expect(dialog(page).getByRole('alert')).toHaveText('This game could not be read. Check that it is a complete PGN.');
   await expect(page.getByLabel('Paste a PGN')).toHaveValue(bad);
   await button(page, 'Close').click();
@@ -221,16 +236,15 @@ test('a bad PGN keeps the dialog and the text', async ({ page }) => {
   await expect(page.getByLabel('Paste a PGN')).toHaveValue(bad);
 });
 
-test('a file with two games asks which one to review', async ({ page }) => {
+test('a file with two games asks which one to open', async ({ page }) => {
   const other = '[White "Cat"]\n[Black "Dan"]\n[Date "2024.01.02"]\n[Result "0-1"]\n\n1. d4 d5 0-1\n';
   await openPgnDialog(page);
   await chooseFile(page, `${GAME}\n${other}`);
   await expect(page.getByRole('button', { name: /Ann vs Bob/ })).toBeVisible();
   await page.getByRole('button', { name: /Cat vs Dan/ }).click();
   await expect(dialog(page)).toBeHidden();
-  await expect(gameMoves(page)).toHaveCount(2);
-  await expect(page.locator('.player-name')).toContainText(['Cat']);
-  await expect(page.locator('[data-ply="1"]')).toContainText('d4');
+  await expect(lineMoves(page)).toHaveText(['1. d4', 'd5']);
+  await expect(page.locator('.player-name')).toHaveText(['Dan', 'Cat']);
 });
 
 test('a list of many games scrolls inside the dialog on a phone', async ({ page }) => {
@@ -245,7 +259,7 @@ test('a list of many games scrolls inside the dialog on a phone', async ({ page 
   expect(box.x + box.width).toBeLessThanOrEqual(360);
   expect(box.y + box.height).toBeLessThanOrEqual(640);
   await page.getByRole('button', { name: /^Ann59 vs Bob/ }).click();
-  await expect(gameMoves(page)).toHaveCount(4);
+  await expect(lineMoves(page)).toHaveCount(4);
 });
 
 test('Escape closes the dialog and keeps the analysis', async ({ page }) => {
@@ -264,9 +278,88 @@ test('keys in the dialog do not step the board', async ({ page }) => {
   await playAll(page, 'e2e4');
   const before = await fen(page).inputValue();
   await button(page, 'Load a PGN').click();
-  await button(page, 'Review game').focus();
+  await button(page, 'Open on board').focus();
   await page.keyboard.press('ArrowLeft');
   await expect(fen(page)).toHaveValue(before);
+});
+
+test('moves played by hand are reviewed and saved', async ({ page }) => {
+  await analyze(page);
+  await playAll(page, 'f2f3 e7e5 g2g4 d8h4');
+  await page.keyboard.press('Home');                           // the whole line is reviewed from any place in it
+  await button(page, 'Review').click();
+  await expect(gameMoves(page)).toHaveCount(4);
+  await expect(page.locator('.accuracy')).toHaveCount(2);
+  await expect(page.locator('[data-ply="3"]')).toHaveAttribute('data-label', 'Blunder');
+  const count = (name: string) => page.getByRole('region', { name: 'Move summary' })
+    .getByRole('row').filter({ has: page.getByRole('rowheader', { name, exact: true }) }).locator('.count');
+  await expect(count('Blunder')).toHaveText(['1', '0']);
+  await home(page).click();
+  await expect(page.locator('.reviews li')).toHaveCount(1);
+  await button(page, 'Open').click();
+  await expect(gameMoves(page)).toHaveCount(4);
+});
+
+test('a line from a FEN is reviewed, with Black to move first', async ({ page }) => {
+  await analyze(page);
+  await loadFen(page, '6k1/5ppp/8/8/8/8/r4PPP/1R4K1 b - - 0 23');
+  await playAll(page, 'a2a5 b1b8');
+  await button(page, 'Review').click();
+  await expect(gameMoves(page)).toHaveCount(2);
+  await expect(page.locator('.opening')).toHaveText('Game from a set position');
+  await expect(page.locator('.move-row')).toHaveText([/^23…Ra5\?\?$/, /^24Rb8#/]);
+  await button(page, 'Black').click();
+  await button(page, 'Mistakes (1)').click();
+  await page.getByRole('button', { name: /Move 23, Ra5/ }).click();
+  await expect(page.locator('[data-ply="1"]')).toHaveAttribute('aria-current', 'step');
+  await expect(coach(page, 'tag')).toHaveText(/^23… Ra5: blunder/);
+  await expect(coach(page, 'text')).toContainText('Rb8#');
+  await page.keyboard.press('End');
+  await expect(page.locator('[data-ply="2"]')).toHaveAttribute('aria-current', 'step');
+  await expect(page.locator('.engine-words')).toHaveText('White won');
+});
+
+test('a review of a changed game does not get the names of its players', async ({ page }) => {
+  await loadPgn(page, GAME);
+  await button(page, 'Next move').click();
+  await button(page, 'Next move').click();
+  await playAll(page, 'f1c4');
+  await button(page, 'Review').click();
+  await expect(gameMoves(page)).toHaveCount(3);
+  await expect(page.locator('.player-name')).toHaveText(['Black', 'White']);
+});
+
+test('the board comes back with its branches when the engine cannot review it', async ({ page }) => {
+  await page.route('**/engine/*', route => route.abort());
+  await loadPgn(page, GAME);
+  await button(page, 'Next move').click();
+  await button(page, 'Next move').click();
+  await playAll(page, 'f1c4');
+  await button(page, 'Review').click();
+  await expect(page.getByText(/^The engine stopped/)).toBeVisible();
+  await expect(lineMoves(page)).toHaveText(['1. e4', 'e5', '2. Nf3', '2. Bc4', '2… Nc6']);
+  await expect(page.locator('[data-line="5"]')).toHaveAttribute('aria-current', 'step');
+  await expect(page.locator('.player-name')).toHaveText(['Bob', 'Ann']);
+  await expect(button(page, 'Review')).toBeEnabled();
+});
+
+test('Analyze leads from a review back to its board, also while it is running', async ({ page }) => {
+  const release = await holdEngine(page);
+  await analyze(page);
+  await playAll(page, 'e2e4 e7e5');
+  await button(page, 'Review').click();
+  await expect(page.getByText('Starting the engine…')).toBeVisible();
+  await button(page, 'Analyze').click();
+  await expect(lineMoves(page)).toHaveText(['1. e4', 'e5']);
+  release();
+  await button(page, 'Review').click();
+  await expect(gameMoves(page)).toHaveCount(2);
+  await button(page, 'Analyze').click();
+  await expect(lineMoves(page)).toHaveText(['1. e4', 'e5']);
+  await expect(page.locator('[data-ply]')).toHaveCount(0);
+  await home(page).click();                                    // leaving it for another page clears it
+  await analyze(page);
+  await expect(lineMoves(page)).toHaveCount(0);
 });
 
 test('the page fits a phone', async ({ page }) => {

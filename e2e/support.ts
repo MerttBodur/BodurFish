@@ -10,10 +10,17 @@ export async function openPgnDialog(page: Page) {
   await button(page, 'Load a PGN').click();
 }
 
-export async function pastePgn(page: Page, text: string) {
+/** Opens a game on the analysis board, or leaves the dialog open when it cannot be read. */
+export async function loadPgn(page: Page, text: string) {
   await openPgnDialog(page);
   await page.getByLabel('Paste a PGN').fill(text);
-  await button(page, 'Review game').click();
+  await button(page, 'Open on board').click();
+}
+
+/** Opens a game and reviews it. */
+export async function pastePgn(page: Page, text: string) {
+  await loadPgn(page, text);
+  await button(page, 'Review').click();
 }
 
 /** The cards of the openings, from any page. */

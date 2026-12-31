@@ -6,8 +6,9 @@ import type { GameSummary, ParsedGame, ParsedMove } from './types';
 export const MAX_FILE_BYTES = 5_000_000;
 const MAX_PLIES = 600;
 const TAG_LINE = /^\[\w+ "/;
-// In any case, as chess.js reads it.
-const FEN_TAG = /^\[FEN "([^"]*)"\][ \t]*$/im;
+// The tags before the first move, however they are spaced, and the FEN among them in any case, as chess.js reads it.
+const TAG_SECTION = /^(?:\s*\[\s*\w+\s+"(?:[^"\\]|\\.)*"\s*\])*/;
+const FEN_TAG = /\[\s*FEN\s+"([^"]*)"\s*\]/i;
 
 const clean = (text: string) => text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
 
@@ -72,18 +73,21 @@ export function parseGame(pgn: string): ParsedGame {
   const tags = readTags(text);
   // Lichess marks games from a set-up position as "From Position".
   if (tags.Variant && !['standard', 'from position'].includes(tags.Variant.toLowerCase())) throw new GameError('variant');
-  const fenTag = FEN_TAG.exec(text)?.[1];
+  const tagSection = TAG_SECTION.exec(text)?.[0] ?? '';
+  const fenTag = FEN_TAG.exec(tagSection)?.[1];
   const startFen = fenTag ? readFen(fenTag) : DEFAULT_POSITION;
 
   const chess = new Chess();
   try {
     // chess.js cannot read escaped characters in tags; it only needs the moves and Result from them.
-    chess.loadPgn(text.replace(FEN_TAG, `[FEN "${startFen}"]`).replace(/^\[.*$/gm, line => line.replace(/\\./g, '')));
+    const checked = tagSection.replace(FEN_TAG, `[FEN "${startFen}"]`) + text.slice(tagSection.length);
+    chess.loadPgn(checked.replace(/^\[.*$/gm, line => line.replace(/\\./g, '')));
   } catch {
     throw new GameError('unreadable');
   }
   const history = chess.history({ verbose: true });
   if (history.length === 0) throw new GameError('no-moves');
+  if (history[0].before !== startFen) throw new GameError('unreadable');      // chess.js found another FEN, which is not checked
   if (history.length > MAX_PLIES) throw new GameError('too-long');
 
   const { white, black, date } = summarize(text);

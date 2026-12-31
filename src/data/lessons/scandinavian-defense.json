@@ -1,0 +1,181 @@
+{
+  "id": "scandinavian-defense",
+  "name": "Scandinavian Defense",
+  "group": "black-e4",
+  "share": 6.6,
+  "idea": "Attack the center on the first move.",
+  "lessons": [
+    {
+      "id": "main",
+      "name": "The main idea",
+      "after": 0,
+      "shows": "e4 d5",
+      "moves": [
+        { "san": "e4", "why": "The pawn takes space in the center and opens lines for the queen and the bishop on f1." },
+        { "san": "d5", "why": "Black attacks e4 on the very first move. The queen behind d5 is ready to take back." },
+        { "san": "exd5", "why": "White takes the pawn, so that e4 is no longer under attack." },
+        { "san": "Qxd5", "why": "The queen takes back and the pawns are even again. She is out early, so watch for pieces that attack her." },
+        { "san": "Nf3", "why": "The knight comes out and waits with Nc3, which would attack the queen. The c-pawn stays free to move for now." },
+        { "san": "Bg4", "why": "The bishop pins the knight on f3: if the knight moves, the bishop can take the queen behind it on d1." },
+        { "san": "Be2", "why": "The bishop steps in between. Now the knight can move again without losing the queen." },
+        { "san": "Nc6", "why": "The knight comes out and watches d4 with the queen. Now nothing stands between your king and the rook on a8." },
+        { "san": "d4", "why": "White's pawn takes the center and opens the way for the bishop on c1." },
+        { "san": "O-O-O", "why": "Black castles long: the king goes two squares toward a8 and the rook jumps to d8, behind the queen." }
+      ],
+      "plan": {
+        "next": [
+          "If a pawn on c4 or a knight on c3 attacks your queen, move her to f5.",
+          "Bring the knight from g8 to f6."
+        ],
+        "watch": "If h3 attacks your bishop, take the knight on f3 with it. If the white bishop takes back and attacks your queen, move her, for example to d7."
+      },
+      "sources": [
+        "Chess Opening Theory/1. e4/1...d5",
+        "Chess Opening Theory/1. e4/1...d5/2. exd5",
+        "Chess Opening Theory/1. e4/1...d5/2. exd5/2...Qxd5"
+      ]
+    },
+    {
+      "id": "against-2-e5",
+      "name": "Against 2. e5",
+      "after": 2,
+      "intro": "White pushes the e-pawn on to e5 instead of taking on d5. No pawns are traded, so you can bring your bishop out before your e-pawn shuts it in.",
+      "shows": "e4 d5 e5",
+      "moves": [
+        { "san": "e5", "why": "The pawn gains space and takes the square f6 away from the knight on g8." },
+        { "san": "Bf5", "why": "The bishop comes out now, before your e-pawn would shut it in." },
+        { "san": "d4", "why": "White's pawn protects e5 and takes more space in the center." },
+        { "san": "e6", "why": "The pawn supports d5 and opens the way for the bishop on f8. Your other bishop is already outside the pawns." },
+        { "san": "Nf3", "why": "The knight comes out and protects d4 and e5." },
+        { "san": "c5", "why": "Black attacks d4, which holds up e5. If White takes on c5, your bishop on f8 can take back." }
+      ],
+      "plan": {
+        "next": [
+          "Bring the knight from b8 to c6, to attack d4 too.",
+          "Then bring the knight from g8 to e7."
+        ],
+        "watch": "If White gives check (attacks your king) with Bb5+, block with a knight on c6 or d7. Not with the queen: the bishop would win her."
+      },
+      "sources": [
+        "Chess Opening Theory/1. e4/1...d5",
+        "Chess Opening Theory/1. e4/1...d5/2. e5"
+      ]
+    },
+    {
+      "id": "modern",
+      "name": "Modern",
+      "after": 3,
+      "intro": "White has just taken on d5. Instead of taking back with your queen, bring out a knight first and take the pawn back one move later.",
+      "shows": "e4 d5 exd5 Nf6",
+      "moves": [
+        { "san": "Nf6", "why": "Black gives the pawn for now: the knight attacks d5 and can take it next move, so the queen does not come out early." },
+        { "san": "d4", "why": "White does not cling to the pawn. This one takes the center and opens the way for the bishop on c1." },
+        { "san": "Nxd5", "why": "The knight takes the pawn back, so the pawns are even again, and it stands well in the center." },
+        { "san": "Nf3", "why": "White's knight comes out and controls e5." },
+        { "san": "g6", "why": "This makes room for the bishop on g7. From there it will look along the long slanting line at d4." }
+      ],
+      "plan": {
+        "next": [
+          "If c4 attacks your knight, move it to b6.",
+          "Bring the bishop from f8 to g7.",
+          "Castle: your king goes to safety beside the rook."
+        ],
+        "watch": "If c5 then attacks the knight on b6, go back to d5. If a bishop on c4 or a knight on c3 attacks it there, support it with c6."
+      },
+      "sources": [
+        "Chess Opening Theory/1. e4/1...d5",
+        "Chess Opening Theory/1. e4/1...d5/2. exd5",
+        "Chess Opening Theory/1. e4/1...d5/2. exd5/2...Nf6",
+        "Chess Opening Theory/1. e4/1...d5/2. exd5/2...Nf6/3. d4"
+      ]
+    },
+    {
+      "id": "queen-back-to-d8",
+      "name": "Queen back to d8",
+      "after": 4,
+      "intro": "Your queen has just taken on d5. Now White's knight comes to c3 and attacks her, and this time she goes all the way home.",
+      "shows": "e4 d5 exd5 Qxd5 Nc3 Qd8",
+      "moves": [
+        { "san": "Nc3", "why": "The knight comes out and attacks the queen. White brings out a piece while Black has to move the queen again." },
+        { "san": "Qd8", "why": "The queen goes back to d8, where she is very safe. It costs a move, but no white piece can easily chase her." },
+        { "san": "d4", "why": "White takes the center and opens the way for the bishop on c1." },
+        { "san": "Nf6", "why": "The knight comes out and watches the central squares d5 and e4." },
+        { "san": "Nf3", "why": "White's second knight comes out and protects d4." },
+        { "san": "Bg4", "why": "The bishop comes out before e6 would shut it in. It pins the knight: if that moved, the queen on d1 could be taken." },
+        { "san": "h3", "why": "White asks the bishop to choose: step back or take the knight." },
+        { "san": "Bxf3", "why": "Black gives up the bishop for the knight, one of the guards of d4, instead of stepping back." },
+        { "san": "Qxf3", "why": "The queen takes back and now looks along the slanting line at b7." },
+        { "san": "c6", "why": "The pawn shuts the queen out of b7. Taking d4 with your queen was bad: Qxb7 would then win your rook on a8." }
+      ],
+      "plan": {
+        "next": [
+          "Push e6, to open the way for your bishop on f8.",
+          "Bring the knight from b8 to d7."
+        ],
+        "watch": "If g5 attacks your knight on f6, move it to d5."
+      },
+      "sources": [
+        "Chess Opening Theory/1. e4/1...d5",
+        "Chess Opening Theory/1. e4/1...d5/2. exd5/2...Qxd5",
+        "Chess Opening Theory/1. e4/1...d5/2. exd5/2...Qxd5/3. Nc3",
+        "Chess Opening Theory/1. e4/1...d5/2. exd5/2...Qxd5/3. Nc3/3...Qd8"
+      ]
+    },
+    {
+      "id": "main-line",
+      "name": "Main line",
+      "after": 4,
+      "intro": "White's knight comes to c3 and attacks your queen. Here she steps aside to a5 and stays active, instead of going home.",
+      "shows": "e4 d5 exd5 Qxd5 Nc3 Qa5",
+      "moves": [
+        { "san": "Nc3", "why": "The knight comes out and attacks the queen, so Black must move her again." },
+        { "san": "Qa5", "why": "From a5 the queen is hard to attack again. She also waits for White's d-pawn to move, to pin the knight." },
+        { "san": "d4", "why": "White takes the center. Now the knight on c3 is pinned: it cannot move, as the king behind it would be attacked." },
+        { "san": "Nf6", "why": "The knight comes out and watches d5 and e4." },
+        { "san": "Nf3", "why": "White's other knight comes out and protects d4." },
+        { "san": "c6", "why": "The pawn gives your queen a road back through c7, in case White chases her. It also guards b5 and d5." }
+      ],
+      "plan": {
+        "next": [
+          "Bring the bishop from c8 to g4, before your e-pawn shuts it in.",
+          "Push e6, to open the way for your bishop on f8."
+        ],
+        "watch": "With a white bishop on d2, the knight on c3 can jump away and uncover an attack on your queen. When it jumps, move her back to d8."
+      },
+      "sources": [
+        "Chess Opening Theory/1. e4/1...d5/2. exd5/2...Qxd5/3. Nc3",
+        "Chess Opening Theory/1. e4/1...d5/2. exd5/2...Qxd5/3. Nc3/3...Qa5"
+      ]
+    },
+    {
+      "id": "tennison-gambit",
+      "name": "Tennison Gambit",
+      "after": 2,
+      "intro": "White brings out a knight and lets you take on e4. This is a gambit: White gives up a pawn to get the pieces out fast.",
+      "shows": "e4 d5 Nf3",
+      "moves": [
+        { "san": "Nf3", "why": "White leaves the pawn on e4 to be taken, and hopes to aim at f7 with quick pieces." },
+        { "san": "dxe4", "why": "Black takes the free pawn, and it attacks the knight at once." },
+        { "san": "Ng5", "why": "The knight moves away, attacks e4 and looks at f7, which only your king protects." },
+        { "san": "Nf6", "why": "The knight comes out and protects the pawn on e4." },
+        { "san": "Bc4", "why": "The bishop aims at f7 too. White threatens Bxf7+, a check: an attack on your king." },
+        { "san": "e6", "why": "The pawn closes the bishop's road to f7. Your weak square is safe and you are still a pawn ahead." }
+      ],
+      "plan": {
+        "next": [
+          "Bring the bishop from f8 to e7.",
+          "Castle: your king goes to safety beside the rook.",
+          "If a white knight takes on e4, trade it with your knight."
+        ],
+        "watch": "Do not spend moves clinging to the pawn on e4. White may win it back, but your king's safety and your developed pieces matter more."
+      },
+      "sources": [
+        "Chess Opening Theory/1. e4/1...d5",
+        "Chess Opening Theory/1. e4/1...d5/2. Nf3",
+        "Chess Opening Theory/1. e4/1...d5/2. Nf3/2...dxe4",
+        "Chess Opening Theory/1. e4/1...d5/2. Nf3/2...dxe4/3. Ng5",
+        "Chess Opening Theory/1. e4/1...d5/2. Nf3/2...dxe4/3. Ng5/3...Nf6"
+      ]
+    }
+  ]
+}

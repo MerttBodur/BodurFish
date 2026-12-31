@@ -56,7 +56,7 @@
       ],
       "plan": {
         "next": [
-          "Take on d4 with the pawn from c5. If White takes back with the knight, trade it with yours.",
+          "Take on d4 with the pawn from c5. If White takes back with the knight at once, trade it with yours.",
           "Bring the bishop from c8 to d7. If your other bishop stands on c5, push a5 too, so that a pawn on b4 cannot trap it.",
           "Bring the knight from g8 to e7, but first play a6 if a white knight is on b5. Then go on to f5, if no white pawn or bishop can take you there."
         ],

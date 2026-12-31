@@ -26,8 +26,8 @@
       "plan": {
         "next": [
           "Castle: the king goes to a safe place and the rook on h1 comes into the game.",
-          "Put a rook on e1, behind the pawn on e4. If a black bishop comes to b4, play Bd2 first, so that it cannot take the rook.",
-          "If Black pushes d4, move your knight from c3 to e2; later it can go on to g3."
+          "Put a rook on e1, behind the pawn on e4. If a black bishop comes to b4 or a black queen to a5, play Bd2 at once, or c3 if your knight has left that square.",
+          "If Black pushes d4, move your knight from c3 to e2, and later to g3. If your bishop on d2 would then be lost, go back to b1 to protect it."
         ],
         "watch": "Black can push a5, so that a4 would attack your bishop. Answer with your own pawn to a4 before you do anything else."
       },

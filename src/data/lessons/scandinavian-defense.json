@@ -54,7 +54,7 @@
         "next": [
           "Bring the knight from b8 to c6, to attack d4 too.",
           "If a white pawn comes to c3, take on d4 with your c-pawn.",
-          "Then bring the knight from g8 to e7. If a white knight is on b5, first chase it with a6."
+          "Then bring the knight from g8 to e7. If a white knight is already on b5, chase it with a6 before that."
         ],
         "watch": "If White gives check (attacks your king) with Bb5+, block with a knight on c6 or d7. Not with the queen: the bishop would win her."
       },

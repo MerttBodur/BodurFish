@@ -94,7 +94,7 @@
         "next": [
           "Bring the knight from b8 to c6, to attack d4 too.",
           "If a white pawn comes to c3, take on d4 with your c-pawn.",
-          "Then bring the knight from g8 to e7. If a white knight is on b5, first chase it with a6."
+          "Then bring the knight from g8 to e7. If a white knight is already on b5, chase it with a6 before that."
         ],
         "watch": "With a white bishop on e3, take on c5 with your bishop only if a second piece of yours can take back there."
       },

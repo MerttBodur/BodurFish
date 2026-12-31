@@ -348,7 +348,7 @@
       "plan": {
         "next": [
           "Bring the knight from b8 to d7. Whenever White plays Bh6, take that bishop with yours first.",
-          "Then push a5, if no white knight stands on a4. If your b-pawn goes to b4 later, this pawn guards it."
+          "Then push a5, if your pawn is still on c6 and no white knight stands on a4. If your b-pawn goes to b4 later, this pawn guards it."
         ],
         "watch": "If White pushes a4, answer with b4 and then a5. If White pushes d5, take it with your c-pawn, but push b4 first if your knight is still on b8."
       },

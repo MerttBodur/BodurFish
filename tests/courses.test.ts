@@ -94,6 +94,14 @@ const POSITIONS: Record<string, Record<string, string>> = {
     'austrian-attack': 'e4 d6 d4 Nf6 Nc3 g6 f4',
     '150-attack': 'e4 d6 d4 Nf6 Nc3 g6 Be3',
   },
+  'english-opening': {
+    main: 'c4',
+    'against-1-nf6': 'c4 Nf6',
+    symmetrical: 'c4 c5',
+    'against-1-e6': 'c4 e6',
+    'against-1-d5': 'c4 d5',
+    'against-1-g6': 'c4 g6',
+  },
 };
 
 const lessons = COURSES.flatMap(c => c.lessons);

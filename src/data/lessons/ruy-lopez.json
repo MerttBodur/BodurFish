@@ -59,11 +59,11 @@
       ],
       "plan": {
         "next": [
-          "If Black takes on d4 with the pawn, take back with your knight from f3.",
+          "Play h3, so that no black piece can come to g4.",
           "Put a rook on e1, behind the pawn on e4.",
-          "Bring out the bishop on c1."
+          "Then bring the bishop on c1 to e3."
         ],
-        "watch": "If a black knight takes on d4, first trade your bishop on d7, then take back on d4. If a knight comes to g4, play h3."
+        "watch": "If Black takes on d4, take back with your knight from f3. If Black takes there again, use your bishop if it is on e3, or else your queen."
       },
       "sources": [
         "Chess Opening Theory/1. e4",
@@ -73,7 +73,8 @@
         "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. Bb5",
         "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. Bb5/3...d6",
         "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. Bb5/3...d6/4. d4"
-      ]
+      ],
+      "partly": true
     },
     {
       "id": "berlin",
@@ -137,7 +138,7 @@
         "next": [
           "If a black knight comes to a5, move your bishop to c2.",
           "Play h3, so that no black piece can come to g4.",
-          "Then push d4. If Black takes there, take back with your c-pawn."
+          "Then push d4 and take back there with your c-pawn. If a black bishop is on h5 or has taken your knight on f3, push only to d3 instead."
         ],
         "watch": "Black wants to trap your bishop with pawns on a6, b5 and c4. Keep c2 free, so the bishop can step back there."
       },

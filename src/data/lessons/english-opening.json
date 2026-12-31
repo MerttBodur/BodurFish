@@ -161,11 +161,11 @@
       ],
       "plan": {
         "next": [
-          "Bring the knight on g1 to f3.",
-          "Play d3 and then Bd2: your knight on c3 is then free to move again.",
-          "Then castle, to put your king in a safe place."
+          "Push the pawn to d3, to open the way for the bishop on c1. If a black bishop comes to b4, play Bd2 at once.",
+          "Bring the knight on g1 to f3 and then castle, to put your king in a safe place.",
+          "Then play Bd2, to give your knight on c3 a second guard."
         ],
-        "watch": "Black can push e5 and then e4. If e4 hits your knight on f3, take it if your d-pawn is on d3; if not, move the knight to d4."
+        "watch": "If Black pushes a pawn to e4 against your knight on f3, take it with your pawn on d3."
       },
       "sources": [
         "Chess Opening Theory/1. c4",
@@ -202,8 +202,10 @@
       },
       "sources": [
         "Chess Opening Theory/1. c4",
-        "Chess Opening Theory/1. c4/1...g6"
-      ]
+        "Chess Opening Theory/1. c4/1...g6",
+        "Chess Opening Theory/1. c4/1...c5"
+      ],
+      "partly": true
     }
   ]
 }

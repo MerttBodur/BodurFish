@@ -183,7 +183,7 @@
           "Play b3, to attack the pawn on c4 that holds Black's space.",
           "Bring out the bishop on f1 and castle, so that your king goes to safety."
         ],
-        "watch": "Black's queen attacks b2, and only your queen protects that pawn. If your queen has to move, choose a square from which it still guards b2."
+        "watch": "Black's queen attacks b2, and only your queen protects that pawn. Before your queen leaves it unguarded, check what you get for it."
       },
       "sources": [
         "Chess Opening Theory/1. d4/1...d5",

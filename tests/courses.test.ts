@@ -30,6 +30,22 @@ const POSITIONS: Record<string, Record<string, string>> = {
     'baltic-defense': 'd4 d5 c4 Bf5',
     'chigorin-defense': 'd4 d5 c4 Nc6',
   },
+  'bishops-opening': {
+    main: 'e4 e5 Bc4',
+    'against-2-nc6': 'e4 e5 Bc4 Nc6',
+    'boi-variation': 'e4 e5 Bc4 Bc5',
+    'against-2-d6': 'e4 e5 Bc4 d6',
+    'philidor-counterattack': 'e4 e5 Bc4 c6',
+    'urusov-gambit': 'e4 e5 Bc4 Nf6 d4 exd4 Nf3',
+  },
+  'scotch-game': {
+    main: 'e4 e5 Nf3 Nc6 d4',
+    'scotch-gambit': 'e4 e5 Nf3 Nc6 d4 exd4 Bc4',
+    'against-3-d6': 'e4 e5 Nf3 Nc6 d4 d6',
+    classical: 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5',
+    schmidt: 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6',
+    'goring-gambit': 'e4 e5 Nf3 Nc6 d4 exd4 c3',
+  },
 };
 
 const lessons = COURSES.flatMap(c => c.lessons);
@@ -45,6 +61,9 @@ test.each(COURSES.map(c => [c.id, c] as const))('%s has a main idea and five var
   expect(c.lessons).toHaveLength(6);
   expect(c.lessons[0].name).toBe('The main idea');
 });
+
+test.each(COURSES.map(c => [c.id, c] as const))('%s lists its lessons in the order of the design', (_, c) =>
+  expect(c.lessons.map(l => l.id.split('/')[1])).toEqual(Object.keys(POSITIONS[c.id])));
 
 test.each(lessons.map(l => [l.id, l] as const))('%s keeps the rules for lessons', (_, l) => {
   expect(learnerMoves(l)).toBeGreaterThanOrEqual(3);

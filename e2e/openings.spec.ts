@@ -181,7 +181,6 @@ test('the credit links to Wikibooks and the license', async ({ page }) => {
   await expect(credit.getByRole('link').first()).toHaveAttribute('href',
     'https://en.wikibooks.org/wiki/Chess_Opening_Theory/1._e4/1...e5/2._Nf3/2...Nc6/3._Bc4');
   await expect(credit.getByRole('link').last()).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
-  await expect(page.locator('footer')).toContainText('Opening lessons are based on Wikibooks (CC BY-SA 4.0), changed.');
 });
 
 test('Openings is marked and always leads to the cards', async ({ page }) => {

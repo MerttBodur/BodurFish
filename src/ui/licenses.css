@@ -1,0 +1,16 @@
+/* licenses.html, a page without a script: it takes the look of the site from here. */
+@import '@fontsource/rubik/400.css';
+@import '@fontsource/rubik/500.css';
+@import '@fontsource/rubik/700.css';
+@import '@fontsource/rubik/800.css';
+@import './style.css';
+@import './analyze.css';
+
+main { margin-bottom: 40px; }
+.text { overflow-wrap: anywhere; }
+.text > * { max-width: 75ch; }
+.text h2 { font-size: 1.5rem; }
+.text h3 { margin: 24px 0 4px; font-size: 1.05rem; }
+.text p { margin: 4px 0 12px; }
+.text ul { margin: 4px 0 12px; padding-left: 20px; }
+.text li + li { margin-top: 8px; }

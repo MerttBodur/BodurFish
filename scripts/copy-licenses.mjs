@@ -1,5 +1,6 @@
-// Writes public/licenses.txt: the license notice of every library that is part of the built site.
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+// Writes public/licenses.txt, the license notice of every library that is part of the built site,
+// and copies the license of BodurFish itself to public/LICENSE.txt.
+import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 // Never in the built site: types only. Stockfish has its own file next to the engine.
 const isLeftOut = name => name.startsWith('@types/') || name === 'undici-types' || name === 'stockfish';
@@ -32,15 +33,20 @@ INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
 LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
 OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.`;
+// The .wasm file of ONNX Runtime has other libraries inside, and the package does not name them. This is
+// ThirdPartyNotices.txt of https://github.com/microsoft/onnxruntime at the tag of the version in the file name:
+// after an update of onnxruntime-web, download the new one.
+const ortNotices = () => readFileSync(`scripts/notices/onnxruntime-${readPackage('onnxruntime-web').version}.txt`, 'utf8');
+
+const readPackage = name => JSON.parse(readFileSync(`node_modules/${name}/package.json`, 'utf8'));
+
 // Packages that name their license but come without its text.
 const ORT = `MIT License\n\nCopyright (c) Microsoft Corporation\n\n${MIT}`;
 const TEXTS = {
-  'onnxruntime-web': ORT,
+  'onnxruntime-web': `${ORT}\n\n${ortNotices()}`,
   'onnxruntime-common': ORT,
   'guid-typescript': `ISC License\n\nCopyright (c) nicolas\n\n${ISC}`,
 };
-
-const readPackage = name => JSON.parse(readFileSync(`node_modules/${name}/package.json`, 'utf8'));
 
 function withDependencies(names, found = new Set()) {
   for (const name of names) {
@@ -63,3 +69,4 @@ const { dependencies } = JSON.parse(readFileSync('package.json', 'utf8'));
 const line = `\n\n${'='.repeat(78)}\n\n`;
 writeFileSync('public/licenses.txt',
   ['The libraries in BodurFish and their license notices.', ...withDependencies(Object.keys(dependencies)).map(notice)].join(line) + '\n');
+copyFileSync('LICENSE', 'public/LICENSE.txt');

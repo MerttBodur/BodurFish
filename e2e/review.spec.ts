@@ -913,18 +913,6 @@ test('ratings that cannot start leave the labels', async ({ page }) => {
   await expect(page.locator('[data-ply="9"]')).toContainText('cxb8=Q');
 });
 
-test('the footer credits Maia-3 and ONNX Runtime', async ({ page }) => {
-  await expect(page.getByRole('link', { name: 'Maia-3' })).toHaveAttribute('href', 'https://github.com/CSSLab/maia3');
-  await expect(page.getByRole('link', { name: 'ONNX Runtime' }))
-    .toHaveAttribute('href', 'https://github.com/microsoft/onnxruntime');
-});
-
-test('the footer credits lichess-puzzler and Rubik', async ({ page }) => {
-  await expect(page.getByRole('link', { name: 'lichess-puzzler' }))
-    .toHaveAttribute('href', 'https://github.com/ornicar/lichess-puzzler');
-  await expect(page.getByRole('link', { name: 'Rubik' })).toHaveAttribute('href', 'https://github.com/googlefonts/rubik');
-});
-
 test('no request leaves the site origin', async ({ page }) => {
   const origin = new URL(page.url()).origin;
   const foreign: string[] = [];

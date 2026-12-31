@@ -375,12 +375,8 @@ footer {
   color: var(--ink-2);
   font-size: 0.9rem;
 }
-footer p { margin: 4px 0; }
-footer h2 { margin: 0 0 4px; font-size: 1rem; }
-footer h3 { margin: 16px 0 4px; font-size: 0.9rem; }
-footer ul { margin: 4px 0; padding-left: 20px; }
-.privacy { max-width: 75ch; margin-bottom: 24px; }
-.privacy summary { padding: 6px 0; font-weight: 500; cursor: pointer; }
+footer nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+footer a { padding: 10px 0; }
 
 @media (max-width: 699px) {
   .move-list { max-height: 40vh; }

@@ -78,7 +78,11 @@ On Windows, run the tests from a path that starts with an uppercase `C:\`. With 
 
 ## Licenses
 
-BodurFish is free software under the [GNU Affero General Public License, version 3 or later](LICENSE).
+Copyright © 2026 the BodurFish authors. BodurFish is free software under the [GNU Affero General Public License, version 3 or later](LICENSE). It comes without any warranty.
+
+The site shows its licenses and the privacy text on [licenses.html](licenses.html), linked at the bottom of every page. Keep that page and this list the same. The build collects the license notices of the libraries into `licenses.txt`. After an update of `onnxruntime-web`, add the `ThirdPartyNotices.txt` of its new version to `scripts/notices/`: the build stops without it.
+
+The AGPL and the GPL ask for the source code of the version that is online, so push a version to GitHub before you publish it.
 
 It includes:
 
@@ -88,6 +92,8 @@ It includes:
 - [chessground](https://github.com/lichess-org/chessground), GPL-3.0-or-later
 - [chess.js](https://github.com/jhlywa/chess.js), BSD-2-Clause
 - [idb](https://github.com/jakearchibald/idb), ISC
+- Coach rules based on [lichess-puzzler](https://github.com/ornicar/lichess-puzzler), AGPL-3.0
+- [Rubik](https://github.com/googlefonts/rubik), the font, SIL Open Font License 1.1
 - Move sounds by [Enigmahack](https://github.com/Enigmahack), from the `sfx` set of [Lichess](https://github.com/lichess-org/lila), AGPL-3.0-or-later
 - The [Lichess opening list](https://github.com/lichess-org/chess-openings), CC0
 - Opening lessons based on [Chess Opening Theory](https://en.wikibooks.org/wiki/Chess_Opening_Theory) on Wikibooks, changed, [CC BY-SA 4.0](src/data/lessons/LICENSE.md)

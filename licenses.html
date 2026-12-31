@@ -1,0 +1,98 @@
+<!doctype html>
+<!-- The licenses and the privacy text. It has no script, so it can be read without JavaScript.
+     The privacy text describes what the code does: change it when the site stores or sends something new.
+     The browser tests compare the versions of Stockfish and Maia-3 with the ones in use. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="The licenses of BodurFish and of everything it is made of, and how it handles your data." />
+    <title>Licenses and privacy – BodurFish</title>
+    <link rel="stylesheet" href="./src/ui/licenses.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header><h1><a href="./">BodurFish</a></h1></header>
+      <main>
+        <section class="panel text" id="licenses">
+          <h2>Licenses</h2>
+          <p>Copyright © 2026 the BodurFish authors.</p>
+          <p>BodurFish is free software: you can use it, share it and change it under the
+            <a href="LICENSE.txt">AGPL-3.0-or-later</a>. It comes without any warranty, as far as the law allows.</p>
+          <p>The <a href="https://github.com/MerttBodur/BodurFish">source code of BodurFish</a> is on GitHub.</p>
+          <p>BodurFish is not affiliated with Stockfish, Lichess or Chess.com.</p>
+
+          <h3>Chess engine and move ratings</h3>
+          <ul>
+            <li><a href="https://github.com/official-stockfish/Stockfish">Stockfish</a>, through stockfish.js:
+              <a href="engine/Copying.txt">GPL-3.0</a>.
+              <a href="https://github.com/nmrugg/stockfish.js/tree/v19.0.2">Stockfish source code</a> of the version in use.</li>
+            <li><a href="https://github.com/CSSLab/maia3">Maia-3</a>, the model behind the move ratings: AGPL-3.0.
+              <a href="https://huggingface.co/bqrio/maia3-onnx/tree/923df9a2e9396b54a09b168bb858ebbd5e5b76bc">Maia-3 model files</a>
+              of the version in use.</li>
+            <li><a href="https://github.com/microsoft/onnxruntime">ONNX Runtime</a>, which runs Maia-3: MIT.</li>
+          </ul>
+
+          <h3>Board, moves and coach</h3>
+          <ul>
+            <li><a href="https://github.com/lichess-org/chessground">chessground</a>, the board: GPL-3.0-or-later.</li>
+            <li><a href="https://github.com/jhlywa/chess.js">chess.js</a>, the rules of chess: BSD-2-Clause.</li>
+            <li><a href="https://github.com/jakearchibald/idb">idb</a>, for saving reviews in your browser: ISC.</li>
+            <li><a href="https://github.com/ornicar/lichess-puzzler">lichess-puzzler</a>, which the coach comments use ideas and code from:
+              AGPL-3.0.</li>
+          </ul>
+
+          <h3>Openings, sounds and font</h3>
+          <ul>
+            <li>The opening lessons are based on
+              <a href="https://en.wikibooks.org/wiki/Chess_Opening_Theory">Chess Opening Theory</a> on Wikibooks, by its authors.
+              They were shortened and changed. The lesson texts are under
+              <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, and each lesson links its pages.</li>
+            <li>The names of the openings come from the
+              <a href="https://github.com/lichess-org/chess-openings">Lichess opening list</a>: CC0.</li>
+            <li>The move sounds are by <a href="https://github.com/Enigmahack">Enigmahack</a>, from Lichess: AGPL-3.0-or-later.</li>
+            <li>The font is <a href="https://github.com/googlefonts/rubik">Rubik</a>: SIL Open Font License 1.1.</li>
+          </ul>
+
+          <h3>Full texts</h3>
+          <p>All libraries in BodurFish, with their copyright lines and <a href="licenses.txt">license notices</a>.</p>
+        </section>
+
+        <section class="panel text" id="privacy">
+          <h2>Privacy</h2>
+          <p>BodurFish has no accounts, no cookies, no ads and no tracking.
+            Your games are analyzed on your own device and are not sent to us.</p>
+
+          <h3>What stays in your browser</h3>
+          <ul>
+            <li>The games you review: the moves, the details in the game file (such as player names and ratings),
+              the results of the review and the side you chose.</li>
+            <li>The engine results of positions, so the same position is not calculated twice.</li>
+            <li>The opening lessons you have finished.</li>
+          </ul>
+          <p>This is saved only in this browser, on this device. We cannot see it.</p>
+
+          <h3>What is sent when you look for a player</h3>
+          <p>When you press Find games, your browser asks Lichess or Chess.com for the public games and ratings of that player.
+            The site you chose gets the player name, your IP address and the technical details that a browser always sends.
+            We do not get them. That site’s own rules apply:
+            <a href="https://lichess.org/privacy">Lichess privacy policy</a>,
+            <a href="https://www.chess.com/legal/privacy">Chess.com privacy policy</a>.</p>
+
+          <h3>Visiting this site</h3>
+          <p>Like every website, BodurFish is delivered by a web host. The host gets your IP address and sees which files
+            your browser asks for, and may keep this in its logs. Links to other sites open only when you click them.</p>
+
+          <h3>How to delete your data</h3>
+          <p>Press Delete next to a review to remove that review. To remove everything, engine results and finished lessons too,
+            clear the data of this site in the settings of your browser.</p>
+
+          <h3>Questions</h3>
+          <p>Ask on <a href="https://github.com/MerttBodur/BodurFish/issues">the GitHub page of BodurFish</a>.
+            Everyone can read what is written there, so do not share private details.</p>
+          <p>Last changed on December 26, 2026.</p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

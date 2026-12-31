@@ -17,11 +17,11 @@ async function linkedText(page: Page, name: string): Promise<string> {
 test.describe('the bottom of every page', () => {
   test.beforeEach(({ page }) => page.goto('./'));
 
-  test('links to the licenses, the privacy text and the source code', async ({ page }) => {
+  test('links to the licenses and the privacy text only', async ({ page }) => {
     const check = async () => {
       await expect(footerLink(page, 'Licenses')).toHaveAttribute('href', 'licenses.html');
       await expect(footerLink(page, 'Privacy')).toHaveAttribute('href', 'licenses.html#privacy');
-      await expect(footerLink(page, 'Source code')).toHaveAttribute('href', 'https://github.com/MerttBodur/BodurFish');
+      await expect(page.locator('footer').getByRole('link')).toHaveCount(2);
     };
     await check();
     await button(page, 'Analyze').click();
@@ -79,6 +79,11 @@ test.describe('the licenses page', () => {
     ]) {
       await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
     }
+  });
+
+  test('links the source code of BodurFish', async ({ page }) => {
+    await expect(page.getByRole('link', { name: 'source code of BodurFish' }))
+      .toHaveAttribute('href', 'https://github.com/MerttBodur/BodurFish');
   });
 
   test('links the source code of the Stockfish version and the Maia-3 model in use', async ({ page }) => {

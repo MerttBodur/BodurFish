@@ -6,5 +6,4 @@ const link = (href: string, text: string) => el('a', { href, target: '_blank', r
 
 export const createFooter = (): HTMLElement => el('footer', {}, el('nav', { ariaLabel: 'About this site' },
   link('licenses.html', 'Licenses'),
-  link('licenses.html#privacy', 'Privacy'),
-  link('https://github.com/MerttBodur/BodurFish', 'Source code')));
+  link('licenses.html#privacy', 'Privacy')));

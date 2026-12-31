@@ -24,10 +24,10 @@
       ],
       "plan": {
         "next": [
-          "If a pawn on c4 or a knight on c3 attacks your queen, move her to f5.",
+          "If a pawn on c4 or a knight on c3 attacks your queen on d5, move her to f5.",
           "Bring the knight from g8 to f6."
         ],
-        "watch": "If h3 attacks your bishop, take the knight on f3 with it. If the white bishop takes back and attacks your queen, move her, for example to d7."
+        "watch": "If h3 attacks your bishop, take on f3. If the bishop takes back and hits your queen, take d4 with her if only White's queen guards it, or else go to d7."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...d5",

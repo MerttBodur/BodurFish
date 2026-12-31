@@ -28,7 +28,7 @@
           "Bring the bishop from f8 to e7 and castle: your king goes to safety beside the rook.",
           "If White takes on c5, take back with your bishop. If a knight then attacks it from b3, move it to b6."
         ],
-        "watch": "White can bring a bishop to b5 to pin your knight on c6: it could not move, as your king is behind it. Castling ends the pin."
+        "watch": "A bishop on b5 pins your knight on c6: it cannot move, as your king is behind it. If Ne5 attacks it too, put your bishop on d7."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...e6",
@@ -52,13 +52,13 @@
         { "san": "c3", "why": "White gets ready to take back on d4 with a pawn." },
         { "san": "Nc6", "why": "The knight comes out and attacks d4 too." },
         { "san": "Nf3", "why": "The knight protects d4 and e5." },
-        { "san": "Qb6", "why": "The queen attacks d4 a third time and also looks at b2." }
+        { "san": "Qb6", "why": "The queen backs up the pawn on c5 in the fight for d4 and attacks the pawn on b2." }
       ],
       "plan": {
         "next": [
           "Take on d4 with the pawn from c5.",
           "Bring the bishop from c8 to d7.",
-          "Bring the knight from g8 to e7 and then to f5, where it attacks d4."
+          "Bring the knight from g8 to e7. Go on to f5 to attack d4, but not if a white bishop can take you there: your pawn on d5 would then fall."
         ],
         "watch": "White can bring a knight to a4 to attack your queen. Move her to d8, or give a check from a5: an attack on the king."
       },
@@ -76,17 +76,17 @@
       "id": "exchange",
       "name": "Exchange",
       "after": 4,
-      "intro": "White takes on d5 at once. Both e-pawns leave the board, the position is the same on both sides, and the bishop on c8 gets free.",
+      "intro": "White takes on d5 at once and Black takes back. After that the position is the same on both sides, and the bishop on c8 gets free.",
       "shows": "e4 e6 d4 d5 exd5",
       "moves": [
         { "san": "exd5", "why": "White trades the e-pawn for the d-pawn. It opens the e-file, the column of squares from e1 to e8." },
         { "san": "exd5", "why": "The e-pawn takes back. Black keeps a pawn in the center and the bishop on c8 is free." },
-        { "san": "Bd3", "why": "The bishop comes out and looks toward h7." },
+        { "san": "Nf3", "why": "The knight comes out and controls e5." },
+        { "san": "Nf6", "why": "Black does the same: the knight comes out and controls e4." },
+        { "san": "Bd3", "why": "The bishop comes out and looks toward h7. White is now ready to castle: the king goes to safety beside a rook." },
         { "san": "Bd6", "why": "Black does the same: the bishop looks toward h2." },
-        { "san": "Nf3", "why": "The knight comes out. White is now ready to castle: the king goes to safety beside a rook." },
-        { "san": "Nf6", "why": "The knight comes out and controls e4." },
-        { "san": "O-O", "own": true, "why": "White castles: the king is safe and the rook can come into the game." },
-        { "san": "O-O", "own": true, "why": "Black castles too: the king is safe, and both sides now stand the same way." }
+        { "san": "O-O", "why": "White castles: the king is safe and the rook can come into the game." },
+        { "san": "O-O", "why": "Black castles too: the king is safe, and both sides now stand the same way." }
       ],
       "plan": {
         "next": [
@@ -96,9 +96,9 @@
         "watch": "White can play Bg5 and pin your knight on f6: if it moved, your queen behind it would be attacked. Your knight on d7 can help there."
       },
       "sources": [
+        "Chess Opening Theory/1. e4/1...e6/2. d4",
         "Chess Opening Theory/1. e4/1...e6/2. d4/2...d5/3. exd5",
         "Chess Opening Theory/1. e4/1...e6/2. d4/2...d5/3. exd5/3...exd5",
-        "Chess Opening Theory/1. e4/1...e6/2. d4/2...d5/3. exd5/3...exd5/4. Bd3",
         "Chess Opening Theory/1. e4/1...e6/2. d4/2...d5/3. exd5/3...exd5/4. Nf3"
       ],
       "partly": true
@@ -171,7 +171,7 @@
       "id": "two-knights",
       "name": "Two Knights",
       "after": 2,
-      "intro": "White brings out both knights before pushing the d-pawn. Black sets up the French wall and then attacks it from the side.",
+      "intro": "White brings out both knights before pushing the d-pawn. Black sets up the French wall and then attacks the white center with c5.",
       "shows": "e4 e6 Nf3 d5 Nc3",
       "moves": [
         { "san": "Nf3", "why": "The knight comes out and waits with the d-pawn." },
@@ -187,7 +187,7 @@
         "next": [
           "Bring the knight from b8 to c6 to attack d4 and e5 too.",
           "Bring the bishop from f8 to e7.",
-          "Castle: the king goes to safety beside the rook."
+          "Castle: the king goes to safety beside the rook. But wait while a white bishop on d3 could take on h7 and start an attack."
         ],
         "watch": "White can play Nb5 to reach d6. Chase it with a6, and if it jumps to d6, take it with your bishop."
       },

@@ -61,11 +61,26 @@ npx vite preview       # serve the built site
 
 ## Development and production
 
-`main` is production: only finished work goes there. All work happens on `dev`, on your own machine.
+`main` is production: only finished work goes there. Each large feature has its own branch, made from `dev` and merged back into `dev`. Only `dev` goes into `main`.
+
+```text
+openings ──┐
+           ├──> dev ──> main (production)
+puzzles ───┘
+```
+
+Work on any of them on your own machine:
+
+```sh
+git switch openings    # or puzzles, or dev for small changes
+npm run dev            # http://localhost:5173, updates as you save
+```
+
+When a feature is finished, bring it into `dev`:
 
 ```sh
 git switch dev
-npm run dev            # http://localhost:5173, updates as you save
+git merge openings
 ```
 
 Reviews and finished lessons are saved per address, so the local site never touches the ones saved on the live site.

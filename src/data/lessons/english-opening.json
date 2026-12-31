@@ -15,14 +15,14 @@
         { "san": "e5", "why": "Black takes space in the center and opens lines for the queen and the bishop on f8." },
         { "san": "Nc3", "why": "The knight comes out and controls d5 together with the pawn on c4." },
         { "san": "Nf6", "why": "The knight comes out and fights for d5 too." },
+        { "san": "Nf3", "why": "The knight comes out and attacks the pawn on e5, which nothing protects." },
+        { "san": "Nc6", "why": "The knight comes out and protects the pawn on e5." },
         { "san": "g3", "why": "White makes room for the bishop on g2. A bishop placed there is called a fianchetto and looks along a long diagonal." },
         { "san": "d5", "why": "Black takes the center before that bishop arrives. The pawn attacks c4." },
-        { "san": "cxd5", "own": true, "why": "White takes the pawn: a pawn from the side is traded for one from the center." },
-        { "san": "Nxd5", "own": true, "why": "The knight takes back and stands in the center, protected by the queen." },
-        { "san": "Bg2", "own": true, "why": "The bishop takes its place on the long diagonal. It now attacks the knight on d5, and so does the knight on c3." },
-        { "san": "Nb6", "own": true, "why": "The knight steps back to safety: two white pieces attacked it and only the queen protected it." },
-        { "san": "Nf3", "own": true, "why": "The knight comes out and attacks the pawn on e5, which nothing protects." },
-        { "san": "Nc6", "why": "The knight comes out and protects the pawn on e5." }
+        { "san": "cxd5", "why": "White takes the pawn: a pawn from the side is traded for one from the center." },
+        { "san": "Nxd5", "why": "The knight takes back and stands in the center, protected by the queen." },
+        { "san": "Bg2", "why": "The bishop comes to g2, and White is ready to castle. When the knight leaves f3, the bishop will look down the long diagonal." },
+        { "san": "Nb6", "why": "The knight steps back before White can trade it or open the bishop's line to it. Black keeps both knights." }
       ],
       "plan": {
         "next": [
@@ -36,8 +36,7 @@
         "Chess Opening Theory/1. c4",
         "Chess Opening Theory/1. c4/1...e5",
         "Chess Opening Theory/1. c4/1...e5/2. Nc3",
-        "Chess Opening Theory/1. c4/1...e5/2. Nc3/2...Nf6",
-        "Chess Opening Theory/1. c4/1...e5/2. Nc3/2...Nf6/3. g3"
+        "Chess Opening Theory/1. c4/1...e5/2. Nc3/2...Nf6"
       ],
       "partly": true
     },

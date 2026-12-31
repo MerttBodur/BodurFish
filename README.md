@@ -59,6 +59,29 @@ npx vite preview       # serve the built site
 
 `dist/` is plain static files and can be hosted anywhere.
 
+## Development and production
+
+`main` is production: only finished work goes there. All work happens on `dev`, on your own machine.
+
+```sh
+git switch dev
+npm run dev            # http://localhost:5173, updates as you save
+```
+
+Reviews and finished lessons are saved per address, so the local site never touches the ones saved on the live site.
+
+To release, run the tests, then bring `dev` into `main`:
+
+```sh
+npm test
+npm run build
+git switch main
+git pull --ff-only
+git merge dev
+git push
+git switch dev
+```
+
 ## Test it
 
 ```sh

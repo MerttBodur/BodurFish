@@ -143,4 +143,6 @@ test.each(lessons.map(l => [l.id, l] as const))('%s keeps the rules for lessons'
     expect(sentences(m.why), m.san).toBeLessThanOrEqual(2);
     if (m.isOwn) expect(isBookPosition(m.fenAfter), `${m.san} is theory`).toBe(false);
   }
+  for (const text of [...l.plan.next, l.plan.watch]) expect(sentences(text), text).toBeLessThanOrEqual(2);
+  expect(sentences(l.intro ?? ''), l.intro).toBeLessThanOrEqual(3);
 });

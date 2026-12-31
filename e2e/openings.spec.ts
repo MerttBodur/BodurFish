@@ -315,7 +315,7 @@ test('with Black, the first move of White is played by itself', async ({ page })
 test('the plan waits for the last answer of the other side', async ({ page }) => {
   await lesson(page, 'English Opening', 'The main idea');
   await finish(page, 6);
-  await expect(page.locator('.lesson-said').last()).toHaveText(/^Black: Nb6\. /);
+  expect(await page.locator('.lesson-said').last().textContent()).toMatch(/^Black: Nb6\. /);
   await expect(now(page)).toBeHidden();
 });
 

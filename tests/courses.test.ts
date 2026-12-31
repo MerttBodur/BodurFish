@@ -54,6 +54,14 @@ const POSITIONS: Record<string, Record<string, string>> = {
     alapin: 'e4 c5 c3',
     najdorf: 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6',
   },
+  'french-defense': {
+    main: 'e4 e6',
+    advance: 'e4 e6 d4 d5 e5',
+    exchange: 'e4 e6 d4 d5 exd5',
+    'against-2-bc4': 'e4 e6 Bc4',
+    classical: 'e4 e6 d4 d5 Nc3 Nf6',
+    'two-knights': 'e4 e6 Nf3 d5 Nc3',
+  },
 };
 
 const lessons = COURSES.flatMap(c => c.lessons);

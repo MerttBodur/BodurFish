@@ -293,3 +293,14 @@ test('a new view starts at the top', async ({ page }) => {
   await expect(page.locator('.lesson-choice')).toHaveCount(6);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
+
+test('with Black, the first move of White is played by itself', async ({ page }) => {
+  await lesson(page, 'French Defense', 'Advance');
+  await expect(now(page)).toHaveText('Now play c5.');
+  await expect(page.locator('.lesson .cg-wrap')).toHaveClass(/orientation-black/);
+  await move(page, 'c7c5');
+  await expect(now(page)).toHaveText('Now play Nc6.');
+  await button(page, 'Back').click();
+  await expect(now(page)).toHaveText('Now play c5.');
+  await finish(page, 3);
+});

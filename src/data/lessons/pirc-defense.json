@@ -288,13 +288,11 @@
         },
         {
           "san": "O-O",
-          "why": "White castles: the king goes two squares toward the corner and the rook jumps over it, so the king is safe.",
-          "own": true
+          "why": "White castles: the king goes two squares toward the corner and the rook jumps over it, so the king is safe."
         },
         {
           "san": "c5",
-          "why": "Now Black hits the center. If White takes on c5, your knight on a6 can take back.",
-          "own": true
+          "why": "Now Black hits the center. If White takes on c5, your knight on a6 can take back."
         }
       ],
       "plan": {
@@ -308,7 +306,8 @@
         "Chess Opening Theory/1. e4/1...d6/2. d4/2...Nf6/3. Nc3/3...g6/4. f4",
         "Chess Opening Theory/1. e4/1...d6/2. d4/2...Nf6/3. Nc3/3...g6/4. f4/4...Bg7",
         "Chess Opening Theory/1. e4/1...d6/2. d4/2...Nf6/3. Nc3/3...g6/4. f4/4...Bg7/5. Nf3",
-        "Chess Opening Theory/1. e4/1...d6/2. d4/2...Nf6/3. Nc3/3...g6/4. f4/4...Bg7/5. Nf3/5...O-O"
+        "Chess Opening Theory/1. e4/1...d6/2. d4/2...Nf6/3. Nc3/3...g6/4. f4/4...Bg7/5. Nf3/5...O-O",
+        "Chess Opening Theory/1. e4"
       ]
     },
     {
@@ -349,9 +348,9 @@
       "plan": {
         "next": [
           "Bring the knight from b8 to d7.",
-          "Then push a5, to support your pawn on b5."
+          "Then push a5. If your b-pawn goes to b4 later, this pawn guards it."
         ],
-        "watch": "If White plays Bh6, take it with your bishop. If White pushes a4 or d5, answer by pushing your pawn to b4."
+        "watch": "If White pushes a4, answer with b4 and then a5. If White pushes d5, answer with b4 and then take on d5 with your c-pawn."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...d6/2. d4/2...Nf6/3. Nc3/3...g6",

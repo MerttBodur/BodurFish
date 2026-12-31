@@ -55,9 +55,9 @@
       ],
       "plan": {
         "next": [
-          "Castle, so that your king is safe and the rook on h1 can join.",
-          "Play d3: it protects e4 and opens the way for the bishop on c1.",
-          "If Black pushes h5, play h3: then a bishop cannot safely come to g4, where it could trap your queen."
+          "Play d3 before you castle: it protects e4 and opens the way for the bishop on c1.",
+          "Then castle, so that your king is safe and the rook on h1 can join.",
+          "If Black pushes h5, play h3 and then d3. If Black pushes g5 or h5, do not castle toward h1: those pawns would attack your king."
         ],
         "watch": "Black can play Nd4 to attack your queen. Take it with the knight on e2; the pawn that takes back then attacks your other knight."
       },

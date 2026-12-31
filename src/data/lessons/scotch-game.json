@@ -54,9 +54,9 @@
       ],
       "plan": {
         "next": [
-          "If Black protects c6 with Bd7, take the knight there with your bishop.",
+          "If Black plays Bd7, or moves the king to safety beside a rook (castles), take on c6 with your bishop before you castle.",
           "Castle: the king goes to safety beside the rook, which comes into the game.",
-          "After you have taken on c6 and castled, push the pawn to f3 to chase the knight on e4."
+          "After you have taken on c6 and castled, push the pawn to f3 to chase the knight on e4, but not if the black queen is on e7 or e8."
         ],
         "watch": "Black can play Bc5 and attack your knight on d4. Protect it with your bishop from c1, on e3."
       },

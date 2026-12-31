@@ -126,7 +126,7 @@
           "Push h6, so that no white knight or bishop can safely come to g5.",
           "Then bring the knight from b8 to d7."
         ],
-        "watch": "If White pushes d4, take it with your e-pawn. From then on your pawn on d6 can be a target, so keep an eye on it."
+        "watch": "If White pushes d4, take it with your e-pawn. Then leave your knight on b8 for now: on d7 it would stop your queen from guarding d6."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...d6"
@@ -211,19 +211,16 @@
           "own": true
         },
         {
-          "san": "O-O",
-          "why": "Black castles too. The rook now stands on f8 and helps the king guard f7.",
-          "own": true
+          "san": "c6",
+          "why": "The pawn takes d5 and b5 away from White's pieces and opens a slanting road for your queen."
         },
         {
           "san": "Re1",
-          "why": "The rook stands behind the pawn on e4 and gives it a second guard.",
-          "own": true
+          "why": "The rook stands behind the pawn on e4 and gives it a second guard."
         },
         {
-          "san": "c6",
-          "why": "The pawn takes d5 and b5 away from White's pieces and opens a slanting road for your queen.",
-          "own": true
+          "san": "O-O",
+          "why": "Black castles too. The rook now stands on f8 and helps the king guard f7."
         }
       ],
       "plan": {
@@ -231,11 +228,12 @@
           "Push h6, so that no white knight or bishop can safely come to g5.",
           "Then bring the knight from b8 to d7."
         ],
-        "watch": "If White pushes d4, take it with your e-pawn. From then on your pawn on d6 can be a target, so keep an eye on it."
+        "watch": "If White pushes d4, take it with your e-pawn. Then leave your knight on b8 for now: on d7 it would stop your queen from guarding d6."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...d6",
-        "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...d6/3. Bc4"
+        "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...d6/3. Bc4",
+        "Chess Opening Theory/1. e4/1...e5/2. Bc4/2...Nf6/3. d3"
       ],
       "partly": true
     },
@@ -262,7 +260,7 @@
         },
         {
           "san": "fxe6",
-          "why": "Black takes back. The doubled pawns guard d5 and f5, and the line where your f-pawn stood is now open for a rook.",
+          "why": "Black takes back. The pawn on e6 guards d5 and f5, and the line where your f-pawn stood is now open for a rook.",
           "own": true
         },
         {
@@ -288,8 +286,8 @@
       ],
       "plan": {
         "next": [
-          "Bring the knight from b8 to c6.",
-          "Then push your pawn on e6 to e5. It takes space, and it hits a white knight if one is still on d4."
+          "If White's knight is on d4 and no white pawn can take on e5, push your pawn from e6 to e5. It attacks the knight.",
+          "Then bring the knight from b8 to c6."
         ],
         "watch": "If White's queen gives check (attacks your king) from h5, block with g6. If she then moves to b5, trade queens and step your king to d7."
       },
@@ -342,7 +340,7 @@
           "Push c6, to take d5 and b5 away from White's pieces.",
           "Then bring the knight from b8 to d7."
         ],
-        "watch": "Do not push d5 while a white knight stands on f3: your d-pawn would stop guarding e5, and the knight could take there."
+        "watch": "Do not push d5 while only your d-pawn guards e5 and a white knight stands on f3: the knight could take on e5."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...d6",

@@ -159,7 +159,7 @@
           "If e5 is protected and only the bishop on e3 guards c5, trade bishops there and take back with your knight.",
           "Bring the knight from g8 to f6 if the pawn on e5 is gone, or else to e7."
         ],
-        "watch": "If Bb5 pins your knight on d7 to your king, do not trade on c5: the knight cannot take back. Push a6 to attack that bishop."
+        "watch": "If Bb5 pins your knight to your king before you trade on c5, do not trade: the knight cannot take back. Push a6 to attack that bishop."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...c6/2. d4/2...d5",
@@ -193,7 +193,7 @@
       "plan": {
         "next": [
           "If h5 comes, move your bishop from g6 to h7. If White plays Bd3, take that bishop with yours.",
-          "Push e6, to open the way for your bishop on f8.",
+          "Push e6, to open the way for your bishop on f8. If a white pawn comes to d5, take it with your c-pawn first.",
           "Bring the knight from g8 to f6, unless a white pawn can take it there."
         ],
         "watch": "If White's knight jumps to e5, take it with your knight from d7. Left there, it can take your bishop on g6."

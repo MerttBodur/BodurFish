@@ -1,0 +1,204 @@
+[
+  {
+    "id": "bodurfish:9fd0384222749fc09e50",
+    "fen": "3r1bk1/3n1pp1/p1p1b2p/q3p3/2rP4/2B2NNP/P1Q2PP1/3R1RK1 w - - 0 24",
+    "setup": "d4d5",
+    "line": [
+      "c4c3",
+      "c2c3",
+      "a5c3"
+    ],
+    "categories": [
+      "middlegame"
+    ],
+    "difficulty": "Medium",
+    "origin": "stockfish",
+    "provenance": "Stockfish 19 WASM · 1400 White vs 1400 Black · Caro-Kann Defense"
+  },
+  {
+    "id": "bodurfish:977e61807830e4fb2076",
+    "fen": "8/1kn5/3r4/p7/P6p/7P/2rp2PK/R7 w - - 2 52",
+    "setup": "a1e1",
+    "line": [
+      "d2e1n",
+      "h2h1",
+      "e1f3",
+      "g2g3",
+      "d6d1"
+    ],
+    "categories": [
+      "endgame",
+      "mate"
+    ],
+    "difficulty": "Hard",
+    "origin": "stockfish",
+    "provenance": "Stockfish 19 WASM · 1600 White vs 1800 Black · Van't Kruijs Opening"
+  },
+  {
+    "id": "bodurfish:30f95837cea7341ff4f3",
+    "fen": "2k5/1p2npb1/p1n1r3/6pp/PP6/r6P/2R1BPPB/1K1R4 w - - 2 30",
+    "setup": "f2f3",
+    "line": [
+      "a3a1"
+    ],
+    "categories": [
+      "middlegame",
+      "mate"
+    ],
+    "difficulty": "Easy",
+    "origin": "stockfish",
+    "provenance": "Stockfish 19 WASM · 1400 White vs 2400 Black · Caro-Kann Defense"
+  },
+  {
+    "id": "bodurfish:409d189747537a99d040",
+    "fen": "4N1k1/7R/5pPp/2p2b2/P5n1/1p2P3/8/5RK1 b - - 0 40",
+    "setup": "f5d3",
+    "line": [
+      "f1f6",
+      "d3c4",
+      "h7g7",
+      "g8h8",
+      "f6f8",
+      "c4g8",
+      "f8g8"
+    ],
+    "categories": [
+      "endgame",
+      "mate"
+    ],
+    "difficulty": "Hard",
+    "origin": "stockfish",
+    "provenance": "Stockfish 19 WASM · 2000 White vs 1800 Black · Mieses Opening"
+  },
+  {
+    "id": "bodurfish:a153a925b31cd91d5bdc",
+    "fen": "rn1qkbnr/pp3ppp/2p1p3/5bNQ/2B1p3/8/PPPP1PPP/RNB1K2R b KQkq - 1 6",
+    "setup": "g8f6",
+    "line": [
+      "h5f7"
+    ],
+    "categories": [
+      "opening",
+      "mate"
+    ],
+    "difficulty": "Easy",
+    "origin": "maia",
+    "provenance": "maia3-5m-fp16 · 1200 White vs 1200 Black · Zukertort Opening"
+  },
+  {
+    "id": "bodurfish:78a863fef1324ebbb043",
+    "fen": "r6k/p2n3p/1ppbb2r/3p2q1/3Pp2N/4B1P1/PP4BP/R3QRK1 b - - 5 22",
+    "setup": "g5g4",
+    "line": [
+      "e3h6"
+    ],
+    "categories": [
+      "middlegame"
+    ],
+    "difficulty": "Medium",
+    "origin": "maia",
+    "provenance": "maia3-5m-fp16 · 1200 White vs 1600 Black · Mieses Opening"
+  },
+  {
+    "id": "bodurfish:7c4e75b0c0635513b9f6",
+    "fen": "3q1rk1/p2b1ppp/Q4n2/8/1rP5/2b1P3/P4PPP/R1B1K1NR w KQ - 0 18",
+    "setup": "e1d1",
+    "line": [
+      "d7a4",
+      "d1e2",
+      "d8d1"
+    ],
+    "categories": [
+      "middlegame",
+      "mate"
+    ],
+    "difficulty": "Medium",
+    "origin": "maia",
+    "provenance": "maia3-5m-fp16 · 800 White vs 1200 Black · English Opening"
+  },
+  {
+    "id": "bodurfish:03c7eda045f6078f8be2",
+    "fen": "8/8/5k2/p7/6K1/2PBP3/PP3P2/1RB4R b - - 1 32",
+    "setup": "f6e5",
+    "line": [
+      "h1h6",
+      "a5a4",
+      "e3e4",
+      "a4a3",
+      "f2f4"
+    ],
+    "categories": [
+      "endgame",
+      "mate"
+    ],
+    "difficulty": "Hard",
+    "origin": "maia",
+    "provenance": "maia3-5m-fp16 · 1600 White vs 1200 Black · Mieses Opening"
+  },
+  {
+    "id": "bodurfish:20b75d68abba1c3c11f8",
+    "fen": "8/3R4/6k1/3K1p2/r7/8/8/3r4 w - - 6 53",
+    "setup": "d5e6",
+    "line": [
+      "a4e4"
+    ],
+    "categories": [
+      "endgame",
+      "mate"
+    ],
+    "difficulty": "Easy",
+    "origin": "pgn",
+    "provenance": "https://lichess.org/game/IfpLcmIp"
+  },
+  {
+    "id": "bodurfish:117311c7dca2fbeb181a",
+    "fen": "r1b2rk1/2p2p2/p6p/1p2B1p1/4n3/2PB4/P1P2PPP/3R1RK1 b - - 1 16",
+    "setup": "e4c3",
+    "line": [
+      "e5c3"
+    ],
+    "categories": [
+      "middlegame"
+    ],
+    "difficulty": "Easy",
+    "origin": "pgn",
+    "provenance": "https://lichess.org/game/ErOj2ztJ"
+  },
+  {
+    "id": "bodurfish:2ed9d221a5535b7a2faa",
+    "fen": "3q2kr/8/2r4p/pBPpB1pQ/1p1Pnp1P/8/PP4P1/5RK1 b - - 1 28",
+    "setup": "c6g6",
+    "line": [
+      "h5g6",
+      "g8f8",
+      "g6g7"
+    ],
+    "categories": [
+      "middlegame",
+      "mate",
+      "fork"
+    ],
+    "difficulty": "Medium",
+    "origin": "pgn",
+    "provenance": "https://lichess.org/game/kAYDUmWA"
+  },
+  {
+    "id": "bodurfish:0372e177f4d4a9281740",
+    "fen": "1rb2rk1/p3ppbp/2pp2p1/q7/4P3/2NBP2P/PPP1Q1P1/2KR3R w - - 3 14",
+    "setup": "c1b1",
+    "line": [
+      "a5c3",
+      "b1c1",
+      "c3b2",
+      "c1d2",
+      "g7c3"
+    ],
+    "categories": [
+      "middlegame",
+      "mate"
+    ],
+    "difficulty": "Hard",
+    "origin": "pgn",
+    "provenance": "https://lichess.org/game/Bd5Me3wz"
+  }
+]

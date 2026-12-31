@@ -38,7 +38,7 @@ async function mockLichess(page: Page, player = 'magnus', games = MAGNUS, rating
 
 async function find(page: Page, player = 'magnus', site = 'Lichess') {
   await page.getByLabel('Player name').fill(player);
-  await page.getByLabel('Site').selectOption({ label: site });
+  await page.getByRole('combobox', { name: 'Site', exact: true }).selectOption({ label: site });
   await page.getByRole('button', { name: 'Find games' }).click();
 }
 

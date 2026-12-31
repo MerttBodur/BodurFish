@@ -8,6 +8,7 @@ import './games.css';
 import './lines.css';
 import './analyze.css';
 import './openings.css';
+import './puzzles.css';
 import { DEFAULT_POSITION } from 'chess.js';
 import { createAnalysis } from '../core/analysis';
 import { guessSide } from '../core/badges';
@@ -25,12 +26,14 @@ import { workerPort } from '../engine/workerPort';
 import { Maia, MaiaError } from '../maia/maia';
 import { startWorkerRuntime } from '../maia/workerRuntime';
 import { createLessonProgress } from '../storage/lessonProgress';
+import { createCompletion } from '../storage/completion';
 import { openStore } from '../storage/store';
 import { createFooter } from './footer';
 import { createHeader, type Page } from './header';
 import { createLoadScreen, el } from './loadScreen';
 import { createOpeningsPage } from './openings/openingsPage';
 import { createPgnDialog } from './pgnDialog';
+import { createPuzzlesPage } from './puzzles/page';
 import { createReviewScreen } from './reviewScreen';
 
 const ENGINE_URL = new URL('engine/stockfish-19-lite-single.js', document.baseURI).href;
@@ -103,20 +106,22 @@ async function main(root: HTMLElement) {
     load.element.hidden = next !== 'home';
     review.element.hidden = next !== 'review' && next !== 'analyze';
     openings.element.hidden = next !== 'openings';
+    puzzles.element.hidden = next !== 'puzzles';
   };
-  // Stops all work on the review or the lesson on screen.
+  // Stops all work on the screen being left.
   const leave = () => {
     running?.abort();
     running = null;
     review.stop();
     openings.stop();
+    puzzles.stop();
   };
   const showLoad = () => {
     leave();
     goTo('home');
     void store.listReviews().then(load.showReviews, () => load.showReviews([]));
   };
-  const showPage = (next: 'review' | 'analyze' | 'openings') => {
+  const showPage = (next: 'review' | 'analyze' | 'openings' | 'puzzles') => {
     load.showError(null);
     goTo(next);
     window.scrollTo(0, 0);
@@ -133,6 +138,13 @@ async function main(root: HTMLElement) {
     shown = null;
     showPage('openings');
     openings.show();
+  };
+  const showPuzzles = () => {
+    if (page === 'puzzles') return;
+    leave();
+    shown = null;
+    showPage('puzzles');
+    puzzles.show();
   };
   const fail = (e: unknown) => {
     showLoad();
@@ -275,10 +287,13 @@ async function main(root: HTMLElement) {
   const openings = createOpeningsPage({
     courses: COURSES, progress: createLessonProgress(), analyst: newAnalyst(), onAnalyze: showAnalysis,
   });
+  const puzzles = createPuzzlesPage(() => import('../data/puzzles/catalog').then(data => data.PUZZLES),
+    createCompletion('bodurfish.puzzles'));
   const header = createHeader({
     onHome: showLoad,
     onAnalyze: () => { if (page !== 'analyze') showAnalysis(); },    // a line on the board is not thrown away
     onOpenings: showOpenings,
+    onPuzzles: showPuzzles,
   }, review.head);
   review.onSideChange(you => {
     if (!shown) return;
@@ -290,7 +305,7 @@ async function main(root: HTMLElement) {
   const notice = el('p', { className: 'notice', hidden: store.persistent }, 'Reviews cannot be saved in this browser window.');
   root.replaceChildren(
     header.element,
-    el('main', {}, notice, load.element, review.element, openings.element, dialog.element),
+    el('main', {}, notice, load.element, review.element, openings.element, puzzles.element, dialog.element),
     createFooter());
   showLoad();
 }

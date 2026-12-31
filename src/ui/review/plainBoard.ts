@@ -23,6 +23,7 @@ export interface PlainBoard {
   /** The moves the player can make in the position shown, all by `color`. */
   setMovable(moves: Map<Square, Square[]>, color: Color): void;
   setArrow(uci: string | null): void;
+  cancelMove(): void;
   /** Puts that side at the bottom. */
   setOrientation(color: Color): void;
   orientation(): Color;
@@ -85,6 +86,10 @@ export function createPlainBoard({ onMove }: BoardHandlers): PlainBoard {
     setMovable(moves, color) {
       movable = { dests: moves, color: moves.size > 0 ? color : undefined };
       cg.set({ movable });
+    },
+    cancelMove() {
+      promotion.close();
+      cg.cancelMove();
     },
     setArrow(uci) {
       cg.setAutoShapes(uci ? [{ orig: uci.slice(0, 2) as Key, dest: uci.slice(2, 4) as Key, brush: 'best' }] : []);

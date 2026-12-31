@@ -286,8 +286,8 @@
       ],
       "plan": {
         "next": [
-          "If White's knight is on d4 and no white pawn can take on e5, push your pawn from e6 to e5. It attacks the knight.",
-          "Then bring the knight from b8 to c6."
+          "If White's knight is on d4 and no white piece or pawn can take on e5, push your pawn from e6 to e5. It attacks the knight.",
+          "Then, if that pawn can take the knight, take it. If not, bring your knight from b8 to c6."
         ],
         "watch": "If White's queen gives check (attacks your king) from h5, block with g6. If she then moves to b5, trade queens and step your king to d7."
       },

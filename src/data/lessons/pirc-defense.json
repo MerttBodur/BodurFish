@@ -347,10 +347,10 @@
       ],
       "plan": {
         "next": [
-          "Bring the knight from b8 to d7.",
-          "Then push a5. If your b-pawn goes to b4 later, this pawn guards it."
+          "Bring the knight from b8 to d7. Whenever White plays Bh6, take that bishop with yours first.",
+          "Then push a5, if no white knight stands on a4. If your b-pawn goes to b4 later, this pawn guards it."
         ],
-        "watch": "If White pushes a4, answer with b4 and then a5. If White pushes d5, answer with b4 and then take on d5 with your c-pawn."
+        "watch": "If White pushes a4, answer with b4 and then a5. If White pushes d5, take it with your c-pawn, but push b4 first if your knight is still on b8."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...d6/2. d4/2...Nf6/3. Nc3/3...g6",

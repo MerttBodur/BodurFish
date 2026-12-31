@@ -102,6 +102,14 @@ const POSITIONS: Record<string, Record<string, string>> = {
     'against-1-d5': 'c4 d5',
     'against-1-g6': 'c4 g6',
   },
+  'ruy-lopez': {
+    main: 'e4 e5 Nf3 Nc6 Bb5',
+    steinitz: 'e4 e5 Nf3 Nc6 Bb5 d6',
+    berlin: 'e4 e5 Nf3 Nc6 Bb5 Nf6',
+    morphy: 'e4 e5 Nf3 Nc6 Bb5 a6',
+    exchange: 'e4 e5 Nf3 Nc6 Bb5 a6 Bxc6',
+    cozio: 'e4 e5 Nf3 Nc6 Bb5 Nge7',
+  },
 };
 
 const lessons = COURSES.flatMap(c => c.lessons);

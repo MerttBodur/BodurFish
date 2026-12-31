@@ -33,7 +33,8 @@
         "Chess Opening Theory/1. e4/1...d5",
         "Chess Opening Theory/1. e4/1...d5/2. exd5",
         "Chess Opening Theory/1. e4/1...d5/2. exd5/2...Qxd5"
-      ]
+      ],
+      "partly": true
     },
     {
       "id": "against-2-e5",
@@ -59,7 +60,8 @@
       "sources": [
         "Chess Opening Theory/1. e4/1...d5",
         "Chess Opening Theory/1. e4/1...d5/2. e5"
-      ]
+      ],
+      "partly": true
     },
     {
       "id": "modern",
@@ -119,7 +121,8 @@
         "Chess Opening Theory/1. e4/1...d5/2. exd5/2...Qxd5",
         "Chess Opening Theory/1. e4/1...d5/2. exd5/2...Qxd5/3. Nc3",
         "Chess Opening Theory/1. e4/1...d5/2. exd5/2...Qxd5/3. Nc3/3...Qd8"
-      ]
+      ],
+      "partly": true
     },
     {
       "id": "main-line",

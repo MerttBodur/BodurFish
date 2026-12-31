@@ -59,11 +59,11 @@
       ],
       "plan": {
         "next": [
-          "Play h3, so that no black piece can come to g4.",
-          "Put a rook on e1, behind the pawn on e4.",
+          "If a pawn on a6 or a knight on a7 attacks your bishop on b5, take the knight on c6, or the bishop on d7 if c6 is empty. Then play Re1.",
+          "Play h3, so that no black piece can come to g4. Then put a rook on e1, behind the pawn on e4.",
           "Then bring the bishop on c1 to e3."
         ],
-        "watch": "If Black takes on d4, take back with your knight from f3. If Black takes there again, use your bishop if it is on e3, or else your queen."
+        "watch": "If the e-pawn or a knight takes on d4, take back with your knight from f3. If Black takes there again, use the bishop from e3, or else the queen."
       },
       "sources": [
         "Chess Opening Theory/1. e4",

@@ -121,6 +121,9 @@ test('every opening shows the positions of the design', () => {
     c.lessons.map(l => [l.id.split('/')[1], l.shows.map(m => m.san).join(' ')]))]))).toEqual(POSITIONS);
 });
 
+test('there are 7 openings for White and 6 for Black against 1. e4', () =>
+  expect((['white', 'black-e4', 'black-d4'] as const).map(g => COURSES.filter(c => c.group === g).length)).toEqual([7, 6, 0]));
+
 test.each(COURSES.map(c => [c.id, c] as const))('%s has a main idea and five variants', (_, c) => {
   expect(c.lessons).toHaveLength(6);
   expect(c.lessons[0].name).toBe('The main idea');

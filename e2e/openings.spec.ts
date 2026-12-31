@@ -318,3 +318,30 @@ test('the plan waits for the last answer of the other side', async ({ page }) =>
   await expect(page.locator('.lesson-said').last()).toHaveText(/^Black: Nb6\. /);
   await expect(now(page)).toBeHidden();
 });
+
+test('thirteen openings in two groups', async ({ page }) => {
+  await openings(page);
+  await expect(page.locator('.opening-cards')).toHaveCount(2);
+  await expect(page.locator('.opening-count')).toHaveText(Array(13).fill('6 lessons'));
+});
+
+test('a lesson with Black can be played to its end', async ({ page }) => {
+  await lesson(page, 'Caro-Kann Defense', 'The main idea');
+  for (const [san, uci] of [['c6', 'c7c6'], ['d5', 'd7d5'], ['Bg4', 'c8g4'], ['Bxf3', 'g4f3'], ['e6', 'e7e6']]) {
+    // The text says whose turn it is at once; the arrow alone may still be the one of the move before.
+    await expect(now(page)).toHaveText(`Now play ${san}.`);
+    await expect(arrow(page)).toHaveCount(1);
+    await move(page, uci);
+  }
+  await expect(plan(page)).toBeVisible();
+});
+
+test('no opening is wider than a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  for (let i = 0; i < 13; i++) {
+    await openings(page);
+    await page.locator('.opening-card').nth(i).click();
+    await expect(page.locator('.lesson-choice')).toHaveCount(6);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  }
+});

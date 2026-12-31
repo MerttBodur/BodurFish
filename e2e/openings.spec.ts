@@ -250,6 +250,13 @@ test('lessons finished before there were more still count', async ({ page }) => 
   await expect(choice(page, 'Anti-Fried Liver')).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('a finished lesson does not mark the lesson of the same name in another opening', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('bodurfish.lessons', JSON.stringify(['french-defense/exchange'])));
+  await openings(page);
+  await expect(card(page, 'French Defense')).toContainText('1 of 6 done');
+  await expect(card(page, 'Caro-Kann Defense')).toContainText('6 lessons');
+});
+
 test('the last lesson has no Next lesson', async ({ page }) => {
   await lesson(page, 'Italian Game', 'Evans Gambit');
   await finish(page, 4);
@@ -292,4 +299,49 @@ test('a new view starts at the top', async ({ page }) => {
   await card(page, 'Italian Game').dispatchEvent('click');
   await expect(page.locator('.lesson-choice')).toHaveCount(6);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('with Black, the first move of White is played by itself', async ({ page }) => {
+  await lesson(page, 'French Defense', 'Advance');
+  await expect(now(page)).toHaveText('Now play c5.');
+  await expect(page.locator('.lesson .cg-wrap')).toHaveClass(/orientation-black/);
+  await move(page, 'c7c5');
+  await expect(now(page)).toHaveText('Now play Nc6.');
+  await button(page, 'Back').click();
+  await expect(now(page)).toHaveText('Now play c5.');
+  await finish(page, 3);
+});
+
+test('the plan waits for the last answer of the other side', async ({ page }) => {
+  await lesson(page, 'English Opening', 'The main idea');
+  await finish(page, 6);
+  expect(await page.locator('.lesson-said').last().textContent()).toMatch(/^Black: Nb6\. /);
+  await expect(now(page)).toBeHidden();
+});
+
+test('thirteen openings in two groups', async ({ page }) => {
+  await openings(page);
+  await expect(page.locator('.opening-cards')).toHaveCount(2);
+  await expect(page.locator('.opening-count')).toHaveText(Array(13).fill('6 lessons'));
+});
+
+test('a lesson with Black can be played to its end', async ({ page }) => {
+  await lesson(page, 'Caro-Kann Defense', 'The main idea');
+  for (const [san, uci] of [['c6', 'c7c6'], ['d5', 'd7d5'], ['Bg4', 'c8g4'], ['Bxf3', 'g4f3'], ['e6', 'e7e6']]) {
+    // The text says whose turn it is at once; the arrow alone may still be the one of the move before.
+    await expect(now(page)).toHaveText(`Now play ${san}.`);
+    await expect(arrow(page)).toHaveCount(1);
+    await move(page, uci);
+  }
+  await expect(plan(page)).toBeVisible();
+});
+
+test('no opening is wider than a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  for (let i = 0; i < 13; i++) {
+    await openings(page);
+    await page.locator('.opening-card').nth(i).click();
+    await expect(page.locator('.lesson-choice')).toHaveCount(6);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  }
 });

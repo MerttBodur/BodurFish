@@ -14,7 +14,7 @@
         { "san": "d4", "why": "The pawn takes space in the center and opens the way for the queen and the bishop on c1." },
         { "san": "d5", "why": "Black takes an equal share of the center and watches e4." },
         { "san": "c4", "why": "This is a gambit: White offers a pawn to pull d5 out of the center. White can usually get the pawn back." },
-        { "san": "Nf6", "why": "The knight comes out and protects d5, so that a piece can take back there. It also looks at e4." },
+        { "san": "Nf6", "why": "The knight comes out and protects d5, so that it can take back there instead of the queen. It also looks at e4." },
         { "san": "cxd5", "why": "White takes on d5. If a black piece takes back, White can gain time later by attacking it with a pawn." },
         { "san": "Nxd5", "why": "The knight takes back and stands in the middle of the board." },
         { "san": "Nf3", "why": "The knight comes out first and guards d4 and e5, before White takes more of the center." },
@@ -142,6 +142,7 @@
         "Chess Opening Theory/1. d4/1...d5/2. c4/2...c6/3. Nf3/3...Nf6/4. Nc3",
         "Chess Opening Theory/1. d4/1...d5/2. c4/2...c6/3. Nf3/3...Nf6/4. Nc3/4...dxc4",
         "Chess Opening Theory/1. d4/1...d5/2. c4/2...c6/3. Nf3/3...Nf6/4. Nc3/4...dxc4/5. a4",
+        "Chess Opening Theory/1. d4/1...d5/2. c4/2...c6/3. Nf3/3...Nf6/4. Nc3/4...dxc4/5. a4/5...Bf5",
         "Chess Opening Theory/1. d4/1...d5/2. c4/2...c6/3. Nf3/3...Nf6/4. Nc3/4...dxc4/5. a4/5...Bf5/6. e3",
         "Chess Opening Theory/1. d4/1...d5/2. c4/2...c6/3. Nf3/3...Nf6/4. Nc3/4...dxc4/5. a4/5...Bf5/6. e3/6...e6",
         "Chess Opening Theory/1. d4/1...d5/2. c4/2...c6/3. Nf3/3...Nf6/4. Nc3/4...dxc4/5. a4/5...Bf5/6. e3/6...e6/7. Bxc4"

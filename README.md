@@ -28,7 +28,7 @@ Nothing on the analysis board is saved: leaving it, or loading another position,
 
 ## Opening lessons
 
-**Openings**, at the top of every page, leads to guided lessons. Each opening has one lesson with its main idea and one for each popular variant. An arrow shows the next move and the coach says why it is played; you play it, and the other side answers by itself. At the end you get a short plan and one thing to watch out for.
+**Openings**, at the top of every page, leads to guided lessons. There are 13 openings with 6 lessons each: one lesson with the main idea of the opening and one for each of five popular variants. An arrow shows the next move and the coach says why it is played; you play it, and the other side answers by itself. At the end you get a short plan and one thing to watch out for.
 
 You can play another move at any time. The coach says what it does, and the piece goes back. If the move is theory too, it is named. Otherwise Stockfish adds whether it is good too, a little worse or a mistake. Theory decides what the lessons teach, not the engine: when an opening gives something up on purpose, the text says what it gets for it.
 
@@ -106,7 +106,10 @@ npx playwright test    # browser tests in Chromium, Firefox, WebKit and a phone-
 npm run check:engine   # compares the small engine with full Stockfish (slow); writes docs/engine-check.md
 npm run check:rating   # checks the move ratings against the stage 2 done test (slow); writes docs/rating-check.md
 npm run check:lessons  # checks the moves of the opening lessons that are not theory with Stockfish
+npm run lessons:texts  # prints every lesson text with facts about its squares; writes lesson-texts.html
 ```
+
+`LESSONS`, a list of opening ids with commas such as `italian-game,london-system`, limits both lesson commands to those openings. `check:lessons` needs the internet: it also asks Wikibooks whether every page the lessons list exists.
 
 On Windows, run the tests from a path that starts with an uppercase `C:\`. With a lowercase `c:\` Vitest loads twice and every test fails with "failed to find the current suite".
 

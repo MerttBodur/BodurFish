@@ -38,7 +38,7 @@ This plan replaces tasks 3, 4, 7, 8, 9 and 11 of [the plan of 2026-12-28](2026-1
 - `src/data/lessons/italian-game.json` is the model for style. Existing texts and lesson ids stay, except the three texts named in Task 6.
 - No change in `src/` outside `src/data/lessons/`. If a lesson needs one, stop and ask the owner.
 - Requests to Wikibooks use the client name `opening-research/1.0` and no personal details. Downloaded pages stay out of git.
-- **Commit on `dev`. Never commit to `main`, merge into it or push: `main` is production, and only the owner asks for a release.**
+- **Commit on the branch `openings`. Never commit to `dev`, `puzzles` or `main`, merge or push: `main` is production, and only the owner asks for a merge or a release.**
 - Commit messages end with `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
 - Run vitest from PowerShell in `C:\Users\mert_\source\BodurFish`, with a capital `C:`. From Git Bash or `c:` every test fails with "failed to find the current suite".
 
@@ -59,7 +59,7 @@ This plan replaces tasks 3, 4, 7, 8, 9 and 11 of [the plan of 2026-12-28](2026-1
 | `e2e/openings.spec.ts` | The new browser tests |
 | `README.md` | 13 openings; the lesson commands |
 
-Working files on this computer only, in `.superpowers/sdd/2026-12-28-openings-expansion-plan/`: `wikibooks/*.json` (369 saved pages and more, title to wikitext), `implementer-rules.md` and `reviewer-rules.md`. Those two hold the slips found in earlier reviews. Where they say `main`, this plan's `dev` applies.
+Working files on this computer only, in `.superpowers/sdd/2026-12-28-openings-expansion-plan/`: `wikibooks/*.json` (369 saved pages and more, title to wikitext), `implementer-rules.md` and `reviewer-rules.md`. Those two hold the slips found in earlier reviews. Where they say `main`, this plan's branch `openings` applies.
 
 ---
 

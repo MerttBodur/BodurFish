@@ -86,6 +86,14 @@ const POSITIONS: Record<string, Record<string, string>> = {
     'bishop-trade': 'e4 e5 Nf3 d6 Bc4 Be6',
     'against-3-c3': 'e4 e5 Nf3 d6 c3',
   },
+  'pirc-defense': {
+    main: 'e4 d6',
+    'against-2-bc4': 'e4 d6 Bc4',
+    'against-3-bd3': 'e4 d6 d4 Nf6 Bd3',
+    byrne: 'e4 d6 d4 Nf6 Nc3 g6 Bg5',
+    'austrian-attack': 'e4 d6 d4 Nf6 Nc3 g6 f4',
+    '150-attack': 'e4 d6 d4 Nf6 Nc3 g6 Be3',
+  },
 };
 
 const lessons = COURSES.flatMap(c => c.lessons);

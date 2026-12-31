@@ -26,7 +26,7 @@
         "next": [
           "Bring the knight from g8 to f6.",
           "Bring the bishop from f8 to e7 and castle: your king goes to safety beside the rook.",
-          "If White takes on c5, take back with your bishop. If Nb3 or Ba3 comes first, push your c5 pawn to c4. If Nb3 attacks your bishop on c5, move it to b6."
+          "If White takes on c5, take back with your bishop, and move it to b6 if Nb3 attacks it. If Nb3 or Ba3 comes first, push your c5 pawn to c4 instead."
         ],
         "watch": "A bishop on b5 pins your knight on c6: it cannot move, as your king is behind it. If Ne5 comes, play Bd7, or Rc8 if your own bishop is on e6."
       },
@@ -56,9 +56,9 @@
       ],
       "plan": {
         "next": [
-          "Take on d4 with the pawn from c5.",
-          "Bring the bishop from c8 to d7.",
-          "Bring the knight from g8 to e7. Go on to f5 to attack d4, but not if a white bishop can take you there: your pawn on d5 would then fall."
+          "Take on d4 with the pawn from c5. If White takes back with the knight, trade it with yours.",
+          "Bring the bishop from c8 to d7. If your other bishop stands on c5, push a5 too, so that a pawn on b4 cannot trap it.",
+          "Bring the knight from g8 to e7, but first play a6 if a white knight is on b5. Then go on to f5, if no white pawn or bishop can take you there."
         ],
         "watch": "White can bring a knight to a4 to attack your queen. Move her to d8, or give a check from a5: an attack on the king."
       },
@@ -79,7 +79,7 @@
       "intro": "White takes on d5 at once and Black takes back. After that the position is the same on both sides, and the bishop on c8 gets free.",
       "shows": "e4 e6 d4 d5 exd5",
       "moves": [
-        { "san": "exd5", "why": "White trades the e-pawn for the d-pawn. It opens the e-file, the column of squares from e1 to e8." },
+        { "san": "exd5", "why": "White trades the e-pawn for the d-pawn. After Black takes back, the e-file is open: the column of squares from e1 to e8." },
         { "san": "exd5", "why": "The e-pawn takes back. Black keeps a pawn in the center and the bishop on c8 is free." },
         { "san": "Nf3", "why": "The knight comes out and controls e5." },
         { "san": "Nf6", "why": "Black does the same: the knight comes out and controls e4." },
@@ -91,9 +91,9 @@
       "plan": {
         "next": [
           "Push c6 to protect the pawn on d5.",
-          "Then bring the knight from b8 to d7, where it supports the knight on f6."
+          "Then bring the knight from b8 to d7, unless White has a knight on f5 or a bishop on f4 or a3: your queen could then no longer guard d6."
         ],
-        "watch": "White can play Bg5 and pin your knight on f6: if it moved, your queen behind it would be attacked. Your knight on d7 can help there."
+        "watch": "White can play Bg5 and pin your knight on f6: if it moved, your queen behind it would be attacked. A knight on d7 protects it."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...e6/2. d4",

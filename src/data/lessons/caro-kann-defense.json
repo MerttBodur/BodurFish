@@ -88,13 +88,13 @@
         { "san": "Nf3", "why": "The knight comes out and protects d4 and e5." },
         { "san": "e6", "why": "The pawn supports d5 and opens the way for the bishop on f8. Your other bishop is already outside the pawns." },
         { "san": "Be2", "why": "The bishop comes out quietly. White is now ready to castle: the king goes to safety beside a rook." },
-        { "san": "c5", "why": "Black attacks d4, which holds up e5. If White takes on c5, your bishop on f8 can take back." }
+        { "san": "c5", "why": "Black attacks d4, which holds up e5. If White takes on c5 now, your bishop on f8 can take back." }
       ],
       "plan": {
         "next": [
           "Bring the knight from b8 to c6, to attack d4 too.",
           "If a white pawn comes to c3, take on d4 with your c-pawn.",
-          "Then bring the knight from g8 to e7."
+          "Then bring the knight from g8 to e7. If a white knight is on b5, first chase it with a6."
         ],
         "watch": "With a white bishop on e3, take on c5 with your bishop only if a second piece of yours can take back there."
       },
@@ -159,7 +159,7 @@
           "If e5 is protected and only the bishop on e3 guards c5, trade bishops there and take back with your knight.",
           "Bring the knight from g8 to f6 if the pawn on e5 is gone, or else to e7."
         ],
-        "watch": "If Bb5 pins your knight to your king before you trade on c5, do not trade: the knight cannot take back. Push a6 to attack that bishop."
+        "watch": "If Bb5 pins your knight to your king before your bishop takes on c5, do not trade: the knight cannot take back. Push a6 to attack the bishop on b5."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...c6/2. d4/2...d5",

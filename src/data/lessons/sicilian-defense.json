@@ -26,7 +26,7 @@
       ],
       "plan": {
         "next": [
-          "If a white knight comes to b5, chase it with the pawn to a6.",
+          "If a white knight comes to b5, chase it with the pawn to a6. If it comes to f5, take it with your bishop from c8.",
           "Bring the bishop from f8 to e7 and castle: your king goes to safety beside the rook.",
           "Put your other bishop on e6, to watch d5, if no white pawn is attacking that square."
         ],
@@ -94,7 +94,7 @@
       ],
       "plan": {
         "next": [
-          "Push e6, then bring the knight from g8 to e7, so that the bishop on g7 stays free.",
+          "Push e6, then bring the knight from g8 to e7, so that the bishop on g7 stays free. With a white bishop on g5 or h4, leave the e-pawn at home and play Nf6.",
           "Castle: the king goes to safety beside the rook."
         ],
         "watch": "White can push f4 and then f5 to attack near your king. With your pawns on e6 and g6 you can take on f5."
@@ -128,11 +128,11 @@
       ],
       "plan": {
         "next": [
-          "Bring the knight from g8 to f6.",
+          "Bring the knight from g8 to f6, unless a white pawn can take it there.",
           "Bring the bishop from f8 to e7.",
           "Castle: the king goes to safety beside the rook."
         ],
-        "watch": "With a white rook on d1, do not take on e5 with your d-pawn: the rook would take your queen. Push e6 to e5 first, if no white bishop is on f4."
+        "watch": "With a white rook on d1, taking on e5 with your d-pawn would lose your queen. Push e6 to e5 first, unless White has a bishop on f4 or a queen on b3 or a4."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...c5",
@@ -196,7 +196,7 @@
       ],
       "plan": {
         "next": [
-          "Bring the other bishop from c8 to e6, where it watches the d5 square.",
+          "Bring the other bishop from c8 to e6, where it watches the d5 square, unless a white pawn can take it there.",
           "Castle: the king goes to safety beside the rook.",
           "Bring the knight from b8 to d7 to protect f6. If White has taken on f6 and has no pawn on d5, use c6: on d7 it would cut your queen off from d6."
         ],
@@ -206,7 +206,8 @@
         "Chess Opening Theory/1. e4/1...c5/2. Nf3/2...d6/3. d4/3...cxd4/4. Nxd4/4...Nf6/5. Nc3",
         "Chess Opening Theory/1. e4/1...c5/2. Nf3/2...d6/3. d4/3...cxd4/4. Nxd4/4...Nf6/5. Nc3/5...a6",
         "Chess Opening Theory/1. e4/1...c5/2. Nf3/2...d6/3. d4/3...cxd4/4. Nxd4/4...Nf6/5. Nc3/5...a6/6. Be2"
-      ]
+      ],
+      "partly": true
     }
   ]
 }

@@ -29,7 +29,7 @@
           "Put a rook on e1: it protects the pawn on e4.",
           "Play h3, so that no black piece can come to g4."
         ],
-        "watch": "If Black takes on d4 with a pawn, take back with your c-pawn. If d5 then attacks e4, take that pawn with your e-pawn."
+        "watch": "If Black takes on d4 with a pawn, take back with your c-pawn. If d5 then attacks e4, push your pawn to e5, where it attacks the knight on f6."
       },
       "sources": [
         "Chess Opening Theory/1. e4",
@@ -84,7 +84,7 @@
       "shows": "e4 e5 Nf3 Nc6 Bb5 Nf6",
       "moves": [
         { "san": "Nf6", "why": "The knight comes out and attacks the pawn on e4, which nothing protects." },
-        { "san": "O-O", "why": "White castles and lets Black take e4. The black king is still in the middle, so White can win a pawn back." },
+        { "san": "O-O", "why": "White castles, which brings the king to safety, and lets Black take e4. The black king is still in the middle, so White can win a pawn back." },
         { "san": "Nxe4", "why": "Black takes the pawn and is a pawn ahead for now." },
         { "san": "d4", "why": "White opens the center and attacks e5, to get the pawn back." },
         { "san": "Nd6", "why": "The knight goes back before a rook can attack it, and attacks the bishop on b5." },
@@ -140,7 +140,7 @@
           "Play h3, so that no black piece can come to g4.",
           "Then push d4 and take back there with your c-pawn. If a black bishop is on h5 or has taken your knight on f3, push only to d3 instead."
         ],
-        "watch": "Black wants to trap your bishop with pawns on a6, b5 and c4. Keep c2 free, so the bishop can step back there."
+        "watch": "Black wants to trap your bishop with pawns on a6, b5 and c4, so keep c2 free. If Black pushes d5, take that pawn with your e-pawn."
       },
       "sources": [
         "Chess Opening Theory/1. e4",
@@ -170,7 +170,7 @@
         { "san": "a6", "why": "The pawn attacks the bishop on b5." },
         { "san": "Bxc6", "why": "White gives the bishop for the knight, so that Black gets doubled pawns: two pawns on the same file." },
         { "san": "dxc6", "why": "Black takes back with the d-pawn, which opens lines for the queen and a bishop. Black keeps both bishops." },
-        { "san": "O-O", "why": "White castles. Taking e5 now gets nothing, as Qd4 attacks the knight and e4; once a rook guards e4, e5 is really in danger." },
+        { "san": "O-O", "why": "White castles: the king is safe beside the rook. Now e5 is in danger: if Black's queen wins a pawn back on e4, Re1 attacks her in front of her king." },
         { "san": "f6", "why": "The pawn protects e5." },
         { "san": "d4", "why": "White attacks e5 and opens the center while Black's king is still in the middle." },
         { "san": "exd4", "why": "Black takes on d4 and does not let White take on e5." },
@@ -205,7 +205,7 @@
       "intro": "White has just played the bishop to b5, as in the main idea. This time Black protects the knight on c6 with the other knight.",
       "shows": "e4 e5 Nf3 Nc6 Bb5 Nge7",
       "moves": [
-        { "san": "Nge7", "why": "The knight protects c6, so no pawns get doubled there. But it stands in the way of the bishop on f8." },
+        { "san": "Nge7", "why": "The knight protects c6: if White takes there, it takes back, and no two black pawns end up on one file. But it blocks the bishop on f8." },
         { "san": "O-O", "why": "White castles: the king goes to safety and the rook comes toward the middle." },
         { "san": "g6", "why": "Black prepares to bring the bishop out to g7, since the knight is in the way on e7." },
         { "san": "c3", "own": true, "why": "The pawn prepares d4, so that a second pawn can join e4 in the center." },

@@ -21,7 +21,7 @@
         },
         {
           "san": "d4",
-          "why": "White takes the whole center. Black allows it: you get quick, safe development, and big pawns to aim at later."
+          "why": "White takes the whole center. Black allows it: you bring your pieces out quickly and safely, and get big pawns to aim at later."
         },
         {
           "san": "Nf6",
@@ -45,7 +45,7 @@
         },
         {
           "san": "Be2",
-          "why": "White develops quietly and gets ready to castle: to put the king safely beside a rook."
+          "why": "White brings the bishop out quietly and gets ready to castle: to put the king safely beside a rook."
         },
         {
           "san": "O-O",
@@ -187,7 +187,7 @@
       "plan": {
         "next": [
           "Bring the knight from b8 to d7.",
-          "Then move your queen to e7."
+          "Then move your queen to e7, if no white piece attacks that square."
         ],
         "watch": "If White takes on e5 with pawn and knight, do not grab e4 at once: Nxf7 would hit your queen. Play the knight to d7 first."
       },
@@ -210,7 +210,7 @@
         },
         {
           "san": "Bg7",
-          "why": "Black develops the bishop to its natural square. If White takes on f6, this bishop can take back."
+          "why": "Black brings the bishop out to its natural square. If White takes on f6, this bishop can take back."
         },
         {
           "san": "Qd2",
@@ -268,7 +268,7 @@
         },
         {
           "san": "Bg7",
-          "why": "Black keeps developing. The bishop aims toward White's center from the side."
+          "why": "Black goes on bringing pieces out. The bishop aims toward White's center from the side."
         },
         {
           "san": "Nf3",

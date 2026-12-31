@@ -63,7 +63,7 @@
           "Bring the knight on g1 to f3.",
           "Push the pawn to d4. If a black pawn takes it, take back with your c-pawn."
         ],
-        "watch": "If the black queen takes on f6, it looks at your pawn on c3. The pawn on d2 protects it, and on d4 it also blocks the way."
+        "watch": "If the black queen takes on f6, it looks at your pawn on c3. The pawn on d2 protects it, and after d4 your pawn there blocks the way."
       },
       "sources": [
         "Chess Opening Theory/1. c4",
@@ -126,10 +126,10 @@
       ],
       "plan": {
         "next": [
-          "If Black takes on c4, play Qa4 or Qc2 to attack that pawn. Take it with your queen only when no black pawn protects it.",
+          "If Black takes on c4, play Qa4 to attack that pawn. Take it with your queen only when nothing protects it.",
           "If your pawn is still on c4, push b3 to protect it, and then bring the bishop on c1 to b2."
         ],
-        "watch": "If Black takes on c4 after you have played b3, take back with your b-pawn."
+        "watch": "If Black takes on c4 after you have played b3, take back with your b-pawn, unless the black queen could then take your bishop on b2."
       },
       "sources": [
         "Chess Opening Theory/1. c4",
@@ -196,7 +196,7 @@
         "next": [
           "Play d3: it protects e4 and c4.",
           "Castle, so that your rook comes into the game.",
-          "Then push f4: your knight on e2 left that pawn free to move."
+          "Then push f4: your knight on e2 left that pawn free to move. If a black knight is on g4, chase it away with h3 first."
         ],
         "watch": "Black can hit your center with e5 or c5. Your pawn on d3 holds e4 and c4, so you can go on calmly."
       },

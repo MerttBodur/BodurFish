@@ -63,7 +63,7 @@
       "plan": {
         "next": [
           "Push c6, to take d5 and b5 away from White's knight and give your queen room.",
-          "Then move your queen to c7, if no white piece attacks that square and no white knight is on g5. If your d-pawn later takes on e5, she guards it."
+          "Then move your queen to c7, if White cannot take there and has no knight on f5 or g5. If your d-pawn later takes on e5, she guards it."
         ],
         "watch": "If a white knight jumps to g5 while White's pawn is still on d4, take that pawn with your e-pawn."
       },
@@ -78,7 +78,7 @@
       "id": "against-3-nc3",
       "name": "Against 3. Nc3",
       "after": 4,
-      "intro": "White brings out the other knight and does not push d4 yet. Black develops calmly and keeps the pawn on e5.",
+      "intro": "White brings out the other knight and does not push d4 yet. Black brings the pieces out calmly and keeps the pawn on e5.",
       "shows": "e4 e5 Nf3 d6 Nc3",
       "moves": [
         {
@@ -137,7 +137,7 @@
       "id": "exchange",
       "name": "Exchange",
       "after": 5,
-      "intro": "White has just pushed d4, attacking e5 again. Here you take on d4 instead of bringing a second guard to e5.",
+      "intro": "White has just pushed d4, attacking e5 again. The main idea answers with Nf6. Here you take on d4 first.",
       "shows": "e4 e5 Nf3 d6 d4 exd4",
       "moves": [
         {
@@ -162,7 +162,7 @@
         },
         {
           "san": "Be2",
-          "why": "White develops the bishop to a quiet square and gets ready to castle."
+          "why": "White brings the bishop out to a quiet square and gets ready to castle."
         },
         {
           "san": "O-O",
@@ -326,7 +326,7 @@
         },
         {
           "san": "Be2",
-          "why": "White develops the bishop behind the pawns and gets ready to castle.",
+          "why": "White brings the bishop out behind the pawns and gets ready to castle.",
           "own": true
         },
         {

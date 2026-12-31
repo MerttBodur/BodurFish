@@ -56,7 +56,7 @@
         "next": [
           "If Black plays Bd7, or moves the king to safety beside a rook (castles), take on c6 with your bishop before you castle.",
           "Castle: the king goes to safety beside the rook, which comes into the game.",
-          "After you have taken on c6 and castled, push the pawn to f3 to chase the knight on e4, but not if the black queen is on e7 or e8."
+          "After taking on c6 and castling, play f3 to chase the knight on e4. Do it only with your knight still on d4 and no black piece or pawn attacking e5."
         ],
         "watch": "Black can play Bc5 and attack your knight on d4. Protect it with your bishop from c1, on e3."
       },
@@ -113,7 +113,7 @@
         "next": [
           "Castle: the king goes to safety and the rook on h1 comes into the game.",
           "After castling, bring the knight on b1 to a3. On d2 it would block your queen, which helps to protect d4.",
-          "Put a rook on e1, behind the pawn on e4."
+          "Put a rook on e1, behind the bishop on e3."
         ],
         "watch": "Black can play Ne5 and attack your bishop on c4. Move the bishop back to e2 before anything else."
       },
@@ -121,7 +121,8 @@
         "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. d4/3...exd4/4. Nxd4",
         "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. d4/3...exd4/4. Nxd4/4...Bc5",
         "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. d4/3...exd4/4. Nxd4/4...Bc5/5. Be3"
-      ]
+      ],
+      "partly": true
     },
     {
       "id": "schmidt",
@@ -178,7 +179,8 @@
         "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. d4/3...exd4",
         "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. d4/3...exd4/4. c3",
         "Chess Opening Theory/1. e4/1...e5/2. d4/2...exd4/3. c3/3...dxc3"
-      ]
+      ],
+      "partly": true
     }
   ]
 }

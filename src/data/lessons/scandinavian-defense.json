@@ -15,12 +15,12 @@
         { "san": "d5", "why": "Black attacks e4 on the very first move. The queen behind d5 is ready to take back." },
         { "san": "exd5", "why": "White takes the pawn, so that e4 is no longer under attack." },
         { "san": "Qxd5", "why": "The queen takes back and the pawns are even again. She is out early, so watch for pieces that attack her." },
-        { "san": "Nf3", "why": "The knight comes out and waits with Nc3, which would attack the queen. The c-pawn stays free to move for now." },
+        { "san": "Nf3", "why": "The knight comes out. White keeps Nc3, which would attack the queen, for later, so the c-pawn stays free to move." },
         { "san": "Bg4", "why": "The bishop pins the knight on f3: if the knight moves, the bishop can take the queen behind it on d1." },
         { "san": "Be2", "why": "The bishop steps in between. Now the knight can move again without losing the queen." },
         { "san": "Nc6", "why": "The knight comes out and watches d4 with the queen. Now nothing stands between your king and the rook on a8." },
         { "san": "d4", "why": "White's pawn takes the center and opens the way for the bishop on c1." },
-        { "san": "O-O-O", "why": "Black castles long: the king goes two squares toward a8 and the rook jumps to d8, behind the queen." }
+        { "san": "O-O-O", "why": "Black castles long: the king goes two squares toward a8 and the rook jumps to d8, where it supports the queen against d4." }
       ],
       "plan": {
         "next": [
@@ -48,12 +48,13 @@
         { "san": "d4", "why": "White's pawn protects e5 and takes more space in the center." },
         { "san": "e6", "why": "The pawn supports d5 and opens the way for the bishop on f8. Your other bishop is already outside the pawns." },
         { "san": "Nf3", "why": "The knight comes out and protects d4 and e5." },
-        { "san": "c5", "why": "Black attacks d4, which holds up e5. If White takes on c5, your bishop on f8 can take back." }
+        { "san": "c5", "why": "Black attacks d4, which holds up e5. If White takes on c5 now, your bishop on f8 can take back." }
       ],
       "plan": {
         "next": [
           "Bring the knight from b8 to c6, to attack d4 too.",
-          "Then bring the knight from g8 to e7."
+          "If a white pawn comes to c3, take on d4 with your c-pawn.",
+          "Then bring the knight from g8 to e7. If a white knight is on b5, first chase it with a6."
         ],
         "watch": "If White gives check (attacks your king) with Bb5+, block with a knight on c6 or d7. Not with the queen: the bishop would win her."
       },
@@ -170,7 +171,7 @@
           "Castle: your king goes to safety beside the rook.",
           "If a white knight takes on e4, trade it with your knight."
         ],
-        "watch": "Do not spend moves clinging to the pawn on e4. White may win it back, but your king's safety and your developed pieces matter more."
+        "watch": "Do not spend moves clinging to the pawn on e4. White may win it back, but your king's safety and the pieces you have brought out matter more."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...d5",

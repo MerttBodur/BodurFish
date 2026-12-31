@@ -21,12 +21,12 @@
         { "san": "d5", "why": "Black attacks the bishop and e4 and does not guard e5: after Nxe5, dxc4 would take the bishop." },
         { "san": "Bb3", "why": "The bishop steps back to safety and still presses on the pawn on d5." },
         { "san": "Bd6", "why": "The bishop protects the pawn on e5. Black is now ready to castle too." },
-        { "san": "Nc3", "own": true, "why": "The knight comes out. It protects e4 a second time and adds pressure on the pawn on d5." }
+        { "san": "Nc3", "why": "The knight comes out. It protects e4 a second time and adds pressure on the pawn on d5." }
       ],
       "plan": {
         "next": [
           "Castle: the king goes to a safe place and the rook on h1 comes into the game.",
-          "Put a rook on e1, behind the pawn on e4.",
+          "Put a rook on e1, behind the pawn on e4. If a black bishop comes to b4, play Bd2 first, so that it cannot take the rook.",
           "If Black pushes d4, move your knight from c3 to e2; later it can go on to g3."
         ],
         "watch": "Black can push a5, so that a4 would attack your bishop. Answer with your own pawn to a4 before you do anything else."
@@ -34,8 +34,10 @@
       "sources": [
         "Chess Opening Theory/1. e4/1...e5/2. Bc4",
         "Chess Opening Theory/1. e4/1...e5/2. Bc4/2...Nf6",
-        "Chess Opening Theory/1. e4/1...e5/2. Bc4/2...Nf6/3. d3"
-      ]
+        "Chess Opening Theory/1. e4/1...e5/2. Bc4/2...Nf6/3. d3",
+        "Chess Opening Theory/1. e4/1...e5"
+      ],
+      "partly": true
     },
     {
       "id": "against-2-nc6",
@@ -57,9 +59,9 @@
         "next": [
           "Play d3 before you castle: it protects e4 and opens the way for the bishop on c1.",
           "Then castle, so that your king is safe and the rook on h1 can join.",
-          "If Black pushes h5, play h3 and then d3. If Black pushes g5 or h5, do not castle toward h1: those pawns would attack your king."
+          "If Black pushes g5 or h5, answer with h3. Then move the bishop from c1 and castle toward a1, away from those pawns."
         ],
-        "watch": "Black can play Nd4 to attack your queen. Take it with the knight on e2; the pawn that takes back then attacks your other knight."
+        "watch": "Black can play Nd4 to attack your queen. Take it with the knight on e2, and if a pawn takes back, move your other knight to d5."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...e5/2. Bc4",
@@ -150,7 +152,7 @@
       "plan": {
         "next": [
           "If Black plays Nxe5, answer Nf3. If the knights are traded, your queen lands on f3 and attacks d5.",
-          "Castle when you can: the king goes to safety beside a rook."
+          "Castle: the king goes to safety beside a rook. If the queens face each other on the e-file, trade them first."
         ],
         "watch": "After that knight trade, Black can check your king with Qe7+. Block with Qe2 and offer to trade queens."
       },
@@ -187,8 +189,10 @@
       "sources": [
         "Chess Opening Theory/1. e4/1...e5/2. Bc4/2...Nf6/3. d4",
         "Chess Opening Theory/1. e4/1...e5/2. Bc4/2...Nf6/3. d4/3...exd4",
-        "Chess Opening Theory/1. e4/1...e5/2. Bc4/2...Nf6/3. d4/3...exd4/4. Nf3"
-      ]
+        "Chess Opening Theory/1. e4/1...e5/2. Bc4/2...Nf6/3. d4/3...exd4/4. Nf3",
+        "Chess Opening Theory/1. e4/1...e5/2. Bc4/2...Nf6"
+      ],
+      "partly": true
     }
   ]
 }

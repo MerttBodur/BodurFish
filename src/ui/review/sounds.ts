@@ -10,7 +10,7 @@ const SOUND_KEY = 'bodurfish.sound';
 const SECOND_TAP_MS = 120;
 
 /** The sound of playing a move. */
-export function soundOf({ san, captured }: ParsedMove): Sound {
+export function soundOf({ san, captured }: Pick<ParsedMove, 'san' | 'captured'>): Sound {
   if (san.endsWith('#')) return 'checkmate';
   if (san.endsWith('+')) return 'check';
   if (san.startsWith('O-O')) return 'castle';

@@ -36,6 +36,12 @@ Finished lessons are marked, in your browser only.
 
 To add an opening, add one file to `src/data/lessons/` and its positions to `tests/courses.test.ts`, then run `npm test` and `npm run check:lessons`. The texts there are under [CC BY-SA 4.0](src/data/lessons/LICENSE.md).
 
+## Puzzles
+
+Choose a game phase, endgame variation, or tactic, then pick a difficulty. Play the best move and the board plays the opponent’s reply. The first hint highlights the piece to move, and the second shows its move. A puzzle can appear in several categories and counts as solved in all of them. Solved puzzles are saved in this browser.
+
+Lichess puzzles come from its [CC0 puzzle export](https://database.lichess.org/#puzzles). BodurFish puzzles come from archived PGNs, Stockfish games at mixed strength settings, and Maia-3 games. Full-strength Stockfish checks the solutions offline. See the [puzzle tools and validation notes](docs/puzzle-generation.md) to refresh or extend the catalog.
+
 ## Finding your games
 
 Type a Lichess or Chess.com name and BodurFish loads the player's last 50 standard games (for Chess.com, from the last 12 months at most). They are grouped into one bar per game type, such as Bullet, Blitz or Rapid, with the player's rating in that type on that site. A bar opens to its games, each with its time control, opponent, color, result and day. Games you reviewed are listed below, to open again or delete. A game from anywhere else can be loaded as a PGN on the analysis board.
@@ -83,7 +89,7 @@ git switch dev
 git merge openings
 ```
 
-Reviews and finished lessons are saved per address, so the local site never touches the ones saved on the live site.
+Reviews, finished lessons, and solved puzzles are saved per address. The local and live sites each keep their own progress.
 
 To release, run the tests, then bring `dev` into `main`:
 
@@ -138,6 +144,6 @@ It includes:
 - Move sounds by [Enigmahack](https://github.com/Enigmahack), from the `sfx` set of [Lichess](https://github.com/lichess-org/lila), AGPL-3.0-or-later
 - The [Lichess opening list](https://github.com/lichess-org/chess-openings), CC0
 - Opening lessons based on [Chess Opening Theory](https://en.wikibooks.org/wiki/Chess_Opening_Theory) on Wikibooks, changed, [CC BY-SA 4.0](src/data/lessons/LICENSE.md)
-- Test games from the [Lichess open database](https://database.lichess.org/) (CC0) and the 1997 Kasparov vs Deep Blue match file from [python-chess](https://github.com/niklasf/python-chess)
+- Puzzles, opening seed games, and test games from the [Lichess open database](https://database.lichess.org/) (CC0) and the 1997 Kasparov vs Deep Blue match file from [python-chess](https://github.com/niklasf/python-chess)
 
 BodurFish is not affiliated with Stockfish, Lichess or Chess.com.

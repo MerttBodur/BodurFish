@@ -1,12 +1,13 @@
-// The top of every page: the way back to the main page, to the analysis board and to the openings.
+// The top of every page, with links to the site's practice and analysis tools.
 import { el } from './loadScreen';
 
-export type Page = 'home' | 'review' | 'analyze' | 'openings';
+export type Page = 'home' | 'review' | 'analyze' | 'openings' | 'puzzles';
 
 export interface HeaderHandlers {
   onHome(): void;
   onAnalyze(): void;
   onOpenings(): void;
+  onPuzzles(): void;
 }
 
 export interface Header {
@@ -24,17 +25,21 @@ function navButton(text: string, onClick: () => void): HTMLButtonElement {
 }
 
 /** `head` is what the review screen adds to the header. */
-export function createHeader({ onHome, onAnalyze, onOpenings }: HeaderHandlers, head: HTMLElement): Header {
+export function createHeader({ onHome, onAnalyze, onOpenings, onPuzzles }: HeaderHandlers, head: HTMLElement): Header {
   const home = el('a', { href: './' }, 'BodurFish');
   home.addEventListener('click', e => {
     if (!isPlainClick(e)) return;
     e.preventDefault();
     onHome();
   });
-  const pages = { analyze: navButton('Analyze', onAnalyze), openings: navButton('Openings', onOpenings) };
+  const pages = {
+    analyze: navButton('Analyze', onAnalyze),
+    openings: navButton('Openings', onOpenings),
+    puzzles: navButton('Puzzles', onPuzzles),
+  };
   const tagline = el('p', { className: 'tagline' }, 'Find your games and see where each one turned, move by move.');
   return {
-    element: el('header', {}, el('h1', {}, home), pages.analyze, pages.openings, tagline, head),
+    element: el('header', {}, el('h1', {}, home), pages.analyze, pages.openings, pages.puzzles, tagline, head),
     show(page) {
       tagline.hidden = page !== 'home';
       head.hidden = page !== 'review' && page !== 'analyze';

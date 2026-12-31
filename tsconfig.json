@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "tests", "checks", "e2e", "*.ts"]
+  "include": ["src", "tests", "checks", "e2e", "scripts/puzzles", "*.ts"]
 }

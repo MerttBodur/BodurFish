@@ -1,6 +1,6 @@
 // The quieter things a move does: castling, developing, files, pawns, squares. Used by reasons.ts.
 import { Chess, type Color, type Square } from 'chess.js';
-import { VALUES, pieceName, tryMove } from './board';
+import { isPassedPawn, VALUES, pieceName, tryMove } from './board';
 import type { Reason, Scene } from './reasons';
 
 const DEVELOPING_PLIES = 30;
@@ -59,23 +59,10 @@ function openFile({ after, move, mover }: Scene): Reason | null {
   return { kind: 'openFile', file, isHalf: pawns.length > 0 };
 }
 
-function isPassed(chess: Chess, square: Square, color: Color): boolean {
-  for (const files of [-1, 0, 1]) {
-    for (let ranks = forward(color); ; ranks += forward(color)) {
-      const ahead = Number(square[1]) + ranks;
-      if (ahead < 1 || ahead > 8) break;
-      const at = step(square, files, ranks);
-      const piece = at && chess.get(at);
-      if (piece && piece.type === 'p' && piece.color !== color) return false;
-    }
-  }
-  return true;
-}
-
 function passedPawn({ before, after, move, mover }: Scene): Reason | null {
-  if (move.piece !== 'p' || move.promotion || !isPassed(after, move.to, mover)) return null;
+  if (move.piece !== 'p' || move.promotion || !isPassedPawn(after, move.to, mover)) return null;
   if (after.moves({ verbose: true }).some((reply) => reply.isEnPassant())) return null;
-  const isNew = !isPassed(before, move.from, mover);
+  const isNew = !isPassedPawn(before, move.from, mover);
   // A passed pawn that takes something is not "pushed", and the capture says enough.
   return isNew || !move.captured ? { kind: 'passedPawn', isNew } : null;
 }

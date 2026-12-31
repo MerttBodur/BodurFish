@@ -16,6 +16,11 @@ test('game accuracy', () => {
   expect(g.w).toBe(100); expect(g.b).toBeCloseTo(50.9992, 3);
   expect(gameAccuracy([.5, .5], [0])).toEqual({ w: 100, b: null });
 });
+test('the accuracy goes to the side that moved, also when Black moves first', () => {
+  expect(gameAccuracy([.5, .5], [0], 'b')).toEqual({ w: null, b: 100 });
+  const g = gameAccuracy([.5, .5, .7, .7, .7], [0, 0.2, 0, 0], 'b');
+  expect(g.b).toBe(100); expect(g.w).toBeCloseTo(50.9992, 3);
+});
 test('move loss is 0 for the best move, never negative, and rounded', () => {
   expect(moveLoss(0.6, 0.4, true)).toBe(0);
   expect(moveLoss(0.6, 0.7, false)).toBe(0);

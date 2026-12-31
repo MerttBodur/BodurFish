@@ -1,5 +1,6 @@
 import { Chess, DEFAULT_POSITION, type Square } from 'chess.js';
 import { tryMove } from './board';
+import { pliesBefore } from './fen';
 import type { ParsedGame, ParsedMove } from './types';
 
 /** A move of the player's own, branching off the game. */
@@ -26,12 +27,6 @@ export const startFenOf = (game: ParsedGame): string => game.moves[0]?.fenBefore
 export function fenAt(game: ParsedGame, lines: Lines, place: Place): string {
   if (place.line !== null) return moveOf(lines, place.line).move.fenAfter;
   return place.ply === 0 ? startFenOf(game) : game.moves[place.ply - 1].fenAfter;
-}
-
-/** The moves played before a position, as its move number counts them. */
-function pliesBefore(fen: string): number {
-  const [, turn, , , , fullmove] = fen.split(' ');
-  return (Number(fullmove) - 1) * 2 + (turn === 'b' ? 1 : 0);
 }
 
 // The same shape parseGame gives a move of the game.

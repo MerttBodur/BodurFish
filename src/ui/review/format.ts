@@ -90,9 +90,9 @@ export function betterMove(move: ReviewedMove | undefined): string | null {
 
 const MISTAKES: ReadonlySet<Label> = new Set<Label>(['Mistake', 'Miss', 'Blunder']);
 
-/** The plies of one side's Mistake, Miss and Blunder moves; none when the side is unknown or Neither. */
+/** Where one side's Mistake, Miss and Blunder moves are, as `Place.ply` counts; none when the side is unknown or Neither. */
 export function playerMistakes(moves: readonly ReviewedMove[], you: Color | null): number[] {
-  return moves.filter(m => m.color === you && MISTAKES.has(m.label)).map(m => m.ply);
+  return moves.flatMap((m, i) => (m.color === you && MISTAKES.has(m.label) ? [i + 1] : []));
 }
 
 /** The first of `plies` after the current one, else the first of all; null when there are none. */

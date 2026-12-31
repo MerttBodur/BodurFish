@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
 import { describe, expect, test } from 'vitest';
 import { createAnalysis } from '../src/core/analysis';
+import { linesOf } from '../src/core/boardGame';
 import { coachMoveAt, type Coach } from '../src/core/coach';
 import { TEMPLATES } from '../src/core/coachTemplates';
 import { explainAt } from '../src/core/explain';
@@ -120,6 +121,17 @@ describe('neededFens', () => {
     const analysis = createAnalysis(start);
     expect(neededFens(analysis, [], at(0), new Map())).toEqual([start]);
     expect(neededFens(analysis, [], at(0), known([start]))).toEqual([]);
+  });
+
+  test('a loaded game is followed only up to the board, and the moves played beside it always', () => {
+    const loaded = parseGame(ITALIAN);
+    const fens = [loaded.moves[0].fenBefore, ...loaded.moves.map((m) => m.fenAfter)];
+    const board = createAnalysis(fens[0], loaded);
+    const lines = linesOf(loaded);
+    expect(neededFens(board, lines, at(0), new Map())).toEqual([fens[0]]);
+    expect(neededFens(board, lines, at(0, 2), new Map())).toEqual([fens[2], fens[1], fens[0]]);
+    const own = play(board, ['f1c4'], at(0, 2), lines);
+    expect(neededFens(board, own.lines, at(0), new Map())).toEqual([fens[0], fens[2], own.lines.at(-1)!.move.fenAfter]);
   });
 });
 

@@ -104,12 +104,12 @@ export async function reviewGame(game: ParsedGame, deps: { engine: Evaluator; ca
     moves.push(judgeMove(move, moves[i - 1], positions[i], positions[i + 1], inBook));
   });
 
-  const whitePoints = positions.map((p, i) => (i % 2 === 0 ? p.points : 1 - p.points));
+  const whitePoints = positions.map((p, i) => (fens[i].split(' ')[1] === 'w' ? p.points : 1 - p.points));
   return {
     game,
     opening: nameGame(game.moves.map(m => m.fenAfter)),
     moves,
-    accuracy: gameAccuracy(whitePoints, moves.map(m => m.loss)),
+    accuracy: gameAccuracy(whitePoints, moves.map(m => m.loss), game.moves[0].color),
     engineId: ENGINE_ID,
     createdAt: Date.now(),
     version: REVIEW_VERSION,

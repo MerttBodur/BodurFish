@@ -30,7 +30,8 @@ test('a bracket inside a comment does not start a new game', () => {
 test.each([
   ['', 'empty'], ['hello world', 'unreadable'], ['1. e4 e5 2. Ke3 *', 'unreadable'],
   ['[Variant "Chess960"]\n\n1. e4 *', 'variant'],
-  ['[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"]\n\n1. e4 *', 'custom-start'],
+  ['[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/4Q3/4K3 w - - 0 1"]\n\n1. Qd2 *', 'bad-fen'],
+  ['[Fen "4k3/8/8/8/8/8/4Q3/4K3 w - - 0 1"]\n\n1. Qd2 *', 'bad-fen'],
   ['[White "A"]\n\n*', 'no-moves'], [knightShuffle(602), 'too-long'],
 ])('rejects %#', (pgn, code) => expect(() => parseGame(pgn)).toThrow(expect.objectContaining({ code })));
 test('exactly 600 single moves is accepted', () => expect(parseGame(knightShuffle(600)).moves).toHaveLength(600));
@@ -52,11 +53,23 @@ test('a brace in a tag value or after a semicolon does not merge games', () => {
   expect(listGames('[Event "Club {A"]\n[White "A"]\n\n1. e4 *\n\n[White "C"]\n\n1. d4 *')).toHaveLength(2);
   expect(listGames('[White "A"]\n\n1. e4 ; note {\n*\n\n[White "C"]\n\n1. d4 *')).toHaveLength(2);
 });
-test('a Lichess "From Position" game is judged by its FEN', () => {
+test('a game from a set position is numbered from its FEN', () => {
+  const g = parseGame('[Variant "From Position"]\n[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/8/4K2R b K - 5 23"]\n\n23... Kd7 24. O-O *');
+  expect(g.moves.map(m => [m.ply, m.color, m.san])).toEqual([[46, 'b', 'Kd7'], [47, 'w', 'O-O']]);
+  expect(g.moves[0].fenBefore).toBe('4k3/8/8/8/8/8/8/4K2R b K - 5 23');
+});
+test('a set position without its SetUp tag, and with castling rights it cannot have', () => {
+  const g = parseGame('[FEN "4k3/8/8/8/8/8/8/4K2R w KQkq - 0 1"]\n\n1. O-O *');
+  expect(g.moves[0].fenBefore).toBe('4k3/8/8/8/8/8/8/4K2R w K - 0 1');
+});
+test('the same moves from two positions are two games', () => {
+  const from = (fen: string) => parseGame(`[FEN "${fen}"]\n\n1. Kd2 *`).id;
+  expect(from('4k3/8/8/8/8/8/8/4K3 w - - 0 1')).not.toBe(from('4k3/8/8/8/8/8/P7/4K3 w - - 0 1'));
+  expect(from('rnbqkbnr/pppppppp/8/8/8/8/PPP2PPP/RNBQKBNR w KQkq - 0 1')).not.toBe(parseGame('1. e4 *').id);
+});
+test('the normal start as a set position is a normal game', () => {
   const start = '[Variant "From Position"]\n[SetUp "1"]\n[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"]\n\n1. e4 *';
-  expect(parseGame(start).moves).toHaveLength(1);
-  expect(() => parseGame(start.replace(/\[FEN ".*"\]/, '[FEN "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"]')))
-    .toThrow(expect.objectContaining({ code: 'custom-start' }));
+  expect(parseGame(start).id).toBe(parseGame('1. e4 *').id);
 });
 test('the game list takes the result from the moves when there is no Result tag', () => {
   expect(listGames('[White "A"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0')[0].result).toBe('1-0');

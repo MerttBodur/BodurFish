@@ -26,15 +26,18 @@ export function scoredAt(fen: string, positions: Positions): Scored | null {
 
 /**
  * The positions still to be scored: those of the line on the board first, from the one shown back to
- * where the line starts, then those of the other line moves. An analysis also needs the one it starts on.
+ * where the line starts, then those of the other line moves. An analysis also needs the one it starts on. The moves
+ * of a loaded game wait until the board shows them: the whole game is for its review.
  */
 export function neededFens(review: GameReview, lines: Lines, place: Place, positions: Positions): string[] {
   const shown = place.line === null ? [] : pathTo(lines, place.line).reverse();
   const start = isAnalysis(review) ? [startFenOf(review.game)] : [];
+  const loaded = new Set(review.loaded?.moves.map((m) => m.fenAfter));
+  const others = lines.filter(({ move }) => !loaded.has(move.fenAfter));
   const fens = [
     ...shown.flatMap(({ move }) => [move.fenAfter, move.fenBefore]),
     ...start,
-    ...lines.flatMap(({ move }) => [move.fenBefore, move.fenAfter]),
+    ...others.flatMap(({ move }) => [move.fenBefore, move.fenAfter]),
   ];
   return [...new Set(fens)].filter((fen) => !scoredAt(fen, positions));
 }

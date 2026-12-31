@@ -1,4 +1,4 @@
-import type { Score } from './types';
+import type { Color, Score } from './types';
 
 export const round4 = (x: number) => Math.round(x * 1e4) / 1e4;
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
@@ -29,8 +29,8 @@ function colorAccuracy(accs: number[], weights: number[]): number | null {
   return (weighted + harmonic) / 2;
 }
 
-// Lichess method: each move is weighted by how much the position swings around it.
-export function gameAccuracy(whitePoints: number[], losses: number[]): { w: number | null; b: number | null } {
+/** Lichess method: each move is weighted by how much the position swings around it. `first` is the side of the first move. */
+export function gameAccuracy(whitePoints: number[], losses: number[], first: Color = 'w'): { w: number | null; b: number | null } {
   const p = whitePoints.map(x => x * 100);
   const n = p.length;
   const size = clamp(Math.floor((n - 1) / 10), 2, 8);
@@ -39,9 +39,9 @@ export function gameAccuracy(whitePoints: number[], losses: number[]): { w: numb
     ...Array.from({ length: Math.max(0, n - size + 1) }, (_, i) => p.slice(i, i + size)),
   ];
   const weights = windows.map(w => clamp(stdDev(w), 0.5, 12));
-  const pick = (color: number) => {
-    const idx = losses.map((_, i) => i).filter(i => i % 2 === color);
+  const pick = (color: Color) => {
+    const idx = losses.map((_, i) => i).filter(i => (i % 2 === 0) === (color === first));
     return colorAccuracy(idx.map(i => moveAccuracy(losses[i])), idx.map(i => weights[i]));
   };
-  return { w: pick(0), b: pick(1) };
+  return { w: pick('w'), b: pick('b') };
 }

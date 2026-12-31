@@ -55,15 +55,25 @@ export function keepVisible(list: HTMLElement, item: HTMLElement) {
 const moveRow = (number: number, ...cells: HTMLElement[]) =>
   el('div', { className: 'move-row' }, el('span', { className: 'move-number' }, String(number)), ...cells);
 
-/** The game's rows, with `linesAfter(ply)` below each move. A line below a White move splits the row. */
-function moveRows(buttons: readonly HTMLButtonElement[], linesAfter: (ply: number) => HTMLElement[]): HTMLElement[] {
-  return Array.from({ length: Math.ceil(buttons.length / 2) }, (_, i) => {
-    const [white, black] = buttons.slice(i * 2, i * 2 + 2);
-    const lines = linesAfter(i * 2 + 1);
-    if (!black) return [moveRow(i + 1, white), ...lines];
-    const below = linesAfter(i * 2 + 2);
-    if (lines.length === 0) return [moveRow(i + 1, white, black), ...below];
-    return [moveRow(i + 1, white), ...lines, moveRow(i + 1, el('span', { className: 'move-gap' }, '…'), black), ...below];
+const GAP = () => el('span', { className: 'move-gap' }, '…');
+
+/**
+ * The game's rows, with `linesAfter(ply)` below each move; `first` is the number on paper of the first one, so Black can
+ * start. A line below a White move splits the row.
+ */
+function moveRows(buttons: readonly HTMLButtonElement[], first: number,
+  linesAfter: (ply: number) => HTMLElement[]): HTMLElement[] {
+  const skipped = (first + 1) % 2;      // 1 when Black starts: the first row has no White move
+  const number = Math.ceil(first / 2);
+  return Array.from({ length: Math.ceil((buttons.length + skipped) / 2) }, (_, i) => {
+    const at = i * 2 - skipped;         // how many moves are before the row's White move
+    const [white, black] = [buttons[at], buttons[at + 1]] as (HTMLButtonElement | undefined)[];
+    const below = black ? linesAfter(at + 2) : [];
+    if (!white) return [moveRow(number, GAP(), black!), ...below];
+    const lines = linesAfter(at + 1);
+    if (!black) return [moveRow(number + i, white), ...lines];
+    if (lines.length === 0) return [moveRow(number + i, white, black), ...below];
+    return [moveRow(number + i, white), ...lines, moveRow(number + i, GAP(), black), ...below];
   }).flat();
 }
 
@@ -135,6 +145,7 @@ export function createMoveList(handlers: MoveListHandlers): MoveList {
   let badgeSlots: HTMLElement[] = [];
   let current: HTMLButtonElement | undefined;
   let shownLines: Lines = [];
+  let first = 1;        // the number on paper of the first move
 
   return {
     element,
@@ -143,14 +154,15 @@ export function createMoveList(handlers: MoveListHandlers): MoveList {
       buttons = moves.map((m, i) => {
         const button = el('button', { type: 'button', className: 'move' },
           el('span', { className: 'san' }, m.san), ...markTags(m.label), badgeSlots[i]);
-        button.dataset.ply = String(m.ply);
+        button.dataset.ply = String(i + 1);
         button.dataset.label = m.label;
-        button.addEventListener('click', () => handlers.onPick(m.ply));
+        button.addEventListener('click', () => handlers.onPick(i + 1));
         return button;
       });
       lineButtons.clear();
       shownLines = [];
-      element.replaceChildren(...moveRows(buttons, () => []));
+      first = moves[0]?.ply ?? 1;
+      element.replaceChildren(...moveRows(buttons, first, () => []));
     },
     setBadges(badges) {
       badgeSlots.forEach((slot, i) => {
@@ -163,7 +175,7 @@ export function createMoveList(handlers: MoveListHandlers): MoveList {
       const linesFrom = (from: number) => lineBlocks(lines, from).map(block => lineButtons.block(block, lines));
       if (lines !== shownLines) {
         lineButtons.keepOnly(lines);
-        changeRows(element, () => [...moveRows(buttons, ply => linesFrom(ply - 1)), ...linesFrom(buttons.length)]);
+        changeRows(element, () => [...moveRows(buttons, first, ply => linesFrom(ply - 1)), ...linesFrom(buttons.length)]);
       }
       shownLines = lines;
       lineButtons.setMarks(judged);

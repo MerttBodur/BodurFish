@@ -251,11 +251,16 @@ const RESULT_WORD: Record<string, Record<Color, string>> = {
   '1/2-1/2': { w: 'drew', b: 'drew' },
 };
 
-function analysisCoach({ game }: GameReview): Coach {
+function analysisCoach({ game, loaded }: GameReview): Coach {
   const tag = 'Analysis';
+  if (loaded) {
+    const text = 'Step through it and try other moves, or press Review to have the whole game reviewed.';
+    return { tag, title: 'Your game is on the board', text };
+  }
   const fen = startFenOf(game);
   if (resultAt(fen) === '*') {
-    return { tag, title: 'Your move', text: 'Play a move for either side and I will tell you what I think of it.' };
+    const text = 'Play a move for either side and I will tell you what I think of it. Press Review to have the whole line reviewed.';
+    return { tag, title: 'Your move', text };
   }
   const why = new Chess(fen).isInsufficientMaterial() ? 'Neither side can win this position.' : 'There is no move to play in this position.';
   return { tag, title: 'The game is over here', text: `${why} Load another one to go on.` };

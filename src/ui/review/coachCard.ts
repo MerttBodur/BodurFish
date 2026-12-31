@@ -141,7 +141,7 @@ function createMistakes(onPick: (ply: number) => void) {
   const row = ({ moves }: GameReview, ply: number) => {
     const move = moves[ply - 1];
     const node = button('mistake', '', () => onPick(ply));
-    node.append(...markTags(move.label), el('span', {}, `Move ${Math.ceil(ply / 2)}, ${move.san}`));
+    node.append(...markTags(move.label), el('span', {}, `Move ${Math.ceil(move.ply / 2)}, ${move.san}`));
     return node;
   };
   return {

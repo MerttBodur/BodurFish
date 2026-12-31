@@ -1,6 +1,6 @@
 // The position and the moves as text below the board. In an analysis another position can be loaded there.
-import { readFen } from '../../core/analysis';
-import { GameError } from '../../core/pgn';
+import { readFen } from '../../core/fen';
+import { GameError } from '../../core/gameError';
 import { el } from '../loadScreen';
 
 export interface PositionText {

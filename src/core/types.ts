@@ -2,7 +2,7 @@ export type Color = 'w' | 'b';
 export interface Opening { eco: string; name: string }
 
 export interface ParsedMove {
-  ply: number;            // 1 for White's first move
+  ply: number;            // its number on paper: 1 for White's first move, and counted on from the FEN of a set position
   color: Color;
   san: string;
   uci: string;            // e2e4, e1g1, c7b8q
@@ -11,7 +11,7 @@ export interface ParsedMove {
   captured: boolean;
 }
 export interface ParsedGame {
-  id: string;             // white|black|date|all uci moves joined by spaces
+  id: string;             // white|black|date|all uci moves joined by spaces, and |FEN for a set position
   white: string;
   black: string;
   date: string;
@@ -66,6 +66,7 @@ export interface GameReview {
   startEval?: Score;        // White's view, the starting position
   ratings?: TurnRating[];   // one per move
   you?: Color | null;
+  loaded?: ParsedGame;      // the game an analysis was opened with; a review leaves it out
 }
 export interface HumanModel {
   // For every legal move, its chance at each level, in the order of `levels`. Each level sums to 1.

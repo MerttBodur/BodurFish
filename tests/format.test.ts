@@ -66,6 +66,11 @@ test('playerMistakes lists the Mistake, Miss and Blunder moves of one side', () 
   expect(playerMistakes(moves, null)).toEqual([]);
 });
 
+test('playerMistakes counts from the start of the game, not from the number on paper', () => {
+  const { moves } = reviewOf({ ply: 46, color: 'b', label: 'Blunder' }, { ply: 47, color: 'w' }, { ply: 48, color: 'b', label: 'Miss' });
+  expect(playerMistakes(moves, 'b')).toEqual([1, 3]);
+});
+
 test('nextMistake is the first one after the current ply, else the first of all', () => {
   expect(nextMistake([3, 7, 13], 0)).toBe(3);
   expect(nextMistake([3, 7, 13], 3)).toBe(7);

@@ -1,28 +1,13 @@
 import { Chess, DEFAULT_POSITION } from 'chess.js';
-import type { GameSummary, ParsedGame } from './types';
-
-export type GameErrorCode = 'empty' | 'unreadable' | 'variant' | 'custom-start' | 'no-moves' | 'too-long' | 'file-too-big' | 'bad-fen';
-
-const MESSAGES: Record<GameErrorCode, string> = {
-  'empty': 'Paste a game or choose a PGN file first.',
-  'unreadable': 'This game could not be read. Check that it is a complete PGN.',
-  'variant': 'BodurFish reviews standard chess only, not variants.',
-  'custom-start': 'BodurFish reviews games from the normal starting position only.',
-  'no-moves': 'This game has no moves.',
-  'too-long': 'This game is longer than 300 moves.',
-  'file-too-big': 'This file is larger than 5 MB. Export fewer games and try again.',
-  'bad-fen': 'This position cannot be analyzed. Check that it is a complete FEN.',
-};
-
-export class GameError extends Error {
-  constructor(readonly code: GameErrorCode) {
-    super(MESSAGES[code]);
-  }
-}
+import { pliesBefore, readFen } from './fen';
+import { GameError } from './gameError';
+import type { GameSummary, ParsedGame, ParsedMove } from './types';
 
 export const MAX_FILE_BYTES = 5_000_000;
 const MAX_PLIES = 600;
 const TAG_LINE = /^\[\w+ "/;
+// In any case, as chess.js reads it.
+const FEN_TAG = /^\[FEN "([^"]*)"\][ \t]*$/im;
 
 const clean = (text: string) => text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
 
@@ -74,18 +59,26 @@ export function listGames(text: string): GameSummary[] {
   return games.map(lines => lines.join('\n').trim()).filter(Boolean).map(summarize);
 }
 
+/** The key a review is saved under: the same game always gets the same one. */
+export function gameId(white: string, black: string, date: string, moves: readonly ParsedMove[]): string {
+  const id = [white, black, date, moves.map(m => m.uci).join(' ')].join('|');
+  const start = moves[0].fenBefore;
+  return start === DEFAULT_POSITION ? id : `${id}|${start}`;
+}
+
 export function parseGame(pgn: string): ParsedGame {
   const text = clean(pgn).trim();
   if (!text) throw new GameError('empty');
   const tags = readTags(text);
-  // Lichess marks games from a set-up position as "From Position"; the FEN check decides those.
+  // Lichess marks games from a set-up position as "From Position".
   if (tags.Variant && !['standard', 'from position'].includes(tags.Variant.toLowerCase())) throw new GameError('variant');
-  if (tags.FEN && tags.FEN !== DEFAULT_POSITION) throw new GameError('custom-start');
+  const fenTag = FEN_TAG.exec(text)?.[1];
+  const startFen = fenTag ? readFen(fenTag) : DEFAULT_POSITION;
 
   const chess = new Chess();
   try {
     // chess.js cannot read escaped characters in tags; it only needs the moves and Result from them.
-    chess.loadPgn(text.replace(/^\[.*$/gm, line => line.replace(/\\./g, '')));
+    chess.loadPgn(text.replace(FEN_TAG, `[FEN "${startFen}"]`).replace(/^\[.*$/gm, line => line.replace(/\\./g, '')));
   } catch {
     throw new GameError('unreadable');
   }
@@ -95,8 +88,9 @@ export function parseGame(pgn: string): ParsedGame {
 
   const { white, black, date } = summarize(text);
   const result = chess.getHeaders().Result ?? '*';
+  const movesBefore = pliesBefore(startFen);
   const moves = history.map((m, i) => ({
-    ply: i + 1,
+    ply: movesBefore + i + 1,
     color: m.color,
     san: m.san,
     uci: m.lan,
@@ -105,7 +99,7 @@ export function parseGame(pgn: string): ParsedGame {
     captured: m.captured !== undefined,
   }));
   return {
-    id: [white, black, date, moves.map(m => m.uci).join(' ')].join('|'), white, black, date, result, moves,
+    id: gameId(white, black, date, moves), white, black, date, result, moves,
     ...ratingTags(tags),
   };
 }

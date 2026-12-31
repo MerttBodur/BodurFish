@@ -140,6 +140,21 @@ test('a move that ends the game has no score and no line after it', async () => 
   expect(r.moves[3]).toMatchObject({ evalAfter: null, lineAfter: [] });
 });
 
+test('a game that Black starts gives each side its own accuracy', async () => {
+  // White is winning until 24. Rh8, which gives half a point away; Black only plays best moves.
+  const whiteWins = async (fen: string): Promise<PositionEval> => {
+    const m = new Chess(fen).moves({ verbose: true })[0];
+    const value = Number(fen.split(' ')[5]) > 24 || (fen.includes(' b ') && fen.split(' ')[5] === '24') ? 0 : 1000;
+    return { depth: 20, bestDepth: 20,
+      lines: [{ move: m.lan, score: { type: 'cp', value: fen.includes(' w ') ? value : -value }, pv: [m.lan] }] };
+  };
+  const game = parseGame('[FEN "4k3/8/8/8/8/8/8/4K2R b - - 5 23"]\n\n23... Kd7 24. Rh8 Kc7 *');
+  const r = await reviewGame(game, { engine: { evaluate: whiteWins }, cache: memoryCache() }, () => {}, signal());
+  expect(r.accuracy.b).toBe(100);
+  expect(r.accuracy.w!).toBeLessThan(50);
+  expect(r.startEval).toEqual({ type: 'cp', value: 1000 });
+});
+
 test('isCurrentReview tells old saved reviews apart', () => {
   expect(isCurrentReview({ version: REVIEW_VERSION } as GameReview)).toBe(true);
   expect(isCurrentReview({} as GameReview)).toBe(false);

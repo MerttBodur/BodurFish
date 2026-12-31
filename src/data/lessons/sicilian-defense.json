@@ -68,7 +68,7 @@
           "Put the bishop from c8 on e6, where it guards d5 and can block a check on your king.",
           "Bring the other bishop to e7 and castle: your king leaves the line of the white bishop, and the pin is over."
         ],
-        "watch": "White can push d4 to attack your pawn on c5. If the pawn on d4 takes on c5, take back with your bishop."
+        "watch": "White can push d4 to take on c5: take back with your bishop. But if d4 is played and a white Be3, Ba3, Nb3 or Na4 is there, push your c5 pawn to c4."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...c5",

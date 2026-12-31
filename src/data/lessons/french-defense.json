@@ -26,7 +26,7 @@
         "next": [
           "Bring the knight from g8 to f6.",
           "Bring the bishop from f8 to e7 and castle: your king goes to safety beside the rook.",
-          "If White takes on c5, take back with your bishop. If a knight then attacks it from b3, move it to b6."
+          "If White takes on c5, take back with your bishop. If Nb3 or Ba3 comes first, push your c5 pawn to c4. If Nb3 attacks your bishop on c5, move it to b6."
         ],
         "watch": "A bishop on b5 pins your knight on c6: it cannot move, as your king is behind it. If Ne5 comes, play Bd7, or Rc8 if your own bishop is on e6."
       },

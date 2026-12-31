@@ -63,7 +63,7 @@
       "plan": {
         "next": [
           "Push c6, to take d5 and b5 away from White's knight and give your queen room.",
-          "Then move your queen to c7. If your d-pawn later takes on e5, she guards that pawn."
+          "Then move your queen to c7, if no white piece attacks that square and no white knight is on g5. If your d-pawn later takes on e5, she guards it."
         ],
         "watch": "If a white knight jumps to g5 while White's pawn is still on d4, take that pawn with your e-pawn."
       },
@@ -289,7 +289,7 @@
       "plan": {
         "next": [
           "Bring the knight from b8 to c6.",
-          "Then castle on the queen side: your king goes two squares to c8 and the rook jumps over it to d8."
+          "Then push your pawn on e6 to e5. It takes space, and it hits a white knight if one is still on d4."
         ],
         "watch": "If White's queen gives check (attacks your king) from h5, block with g6. If she then moves to b5, trade queens and step your king to d7."
       },

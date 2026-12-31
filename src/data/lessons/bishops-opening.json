@@ -29,7 +29,7 @@
           "Put a rook on e1, behind the pawn on e4.",
           "If Black pushes d4, move your knight from c3 to e2; later it can go on to g3."
         ],
-        "watch": "Black can push a5, so that a4 would attack your bishop. Answer by moving your own pawn to a4 first."
+        "watch": "Black can push a5, so that a4 would attack your bishop. Answer with your own pawn to a4 before you do anything else."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...e5/2. Bc4",
@@ -56,7 +56,8 @@
       "plan": {
         "next": [
           "Castle, so that your king is safe and the rook on h1 can join.",
-          "Play d3: it protects e4 and opens the way for the bishop on c1."
+          "Play d3: it protects e4 and opens the way for the bishop on c1.",
+          "If Black pushes h5, play h3: then a bishop cannot safely come to g4, where it could trap your queen."
         ],
         "watch": "Black can play Nd4 to attack your queen. Take it with the knight on e2; the pawn that takes back then attacks your other knight."
       },
@@ -89,7 +90,7 @@
           "Play Nc3: the knight comes out and protects the pawn on e4.",
           "Castle: the king moves to safety beside the rook, which comes into the game."
         ],
-        "watch": "Black can play Bg4 and pin your knight on f3: if it moves, the queen behind it can be taken. Ask the bishop with h3."
+        "watch": "Black can play Bg4 and pin your knight on f3: if it moves, the queen behind it can be taken. Play Be3 to keep d4 protected."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...e5/2. Bc4",
@@ -143,7 +144,7 @@
         { "san": "Bb5+", "why": "The bishop escapes with a check, an attack on the king, so Black must deal with that first." },
         { "san": "Bd7", "why": "The bishop blocks the check and offers to trade bishops." },
         { "san": "Bxd7+", "why": "White makes the trade with another check, so the bishop does not have to run away." },
-        { "san": "Nxd7", "why": "The knight takes back and comes into the game. It also attacks e5." },
+        { "san": "Nxd7", "why": "The knight takes back and comes into the game. It also protects the pawn on e5." },
         { "san": "dxe5", "why": "White takes the pawn. Black can take it back with the knight, but the pawn on d5 has no black pawn beside it to help." }
       ],
       "plan": {
@@ -172,13 +173,13 @@
         { "san": "Nxe4", "why": "Black takes the pawn on e4 and is now two pawns ahead." },
         { "san": "Qxd4", "why": "The queen takes one pawn back and attacks the knight on e4. White is a pawn down, but gets time and open lines." },
         { "san": "Nf6", "why": "The knight goes back. Black keeps the extra pawn but has used three moves on this one knight." },
-        { "san": "Bg5", "why": "The bishop pins the knight: if it moves, the queen behind it can be taken. The queen on d4 attacks f6 too." },
-        { "san": "Be7", "why": "The bishop steps in front of the queen, so the pin is over. Black is also ready to castle: the king moves to safety." },
-        { "san": "Nc3", "why": "The knight comes out. White can now castle on the queen side: the king goes to c1 and the rook to d1." }
+        { "san": "Nc3", "why": "The second knight comes out. White is a pawn down, but has far more pieces in play than Black." },
+        { "san": "Be7", "why": "The bishop comes out, and Black is now ready to castle: the king moves to safety beside a rook." },
+        { "san": "Bg5", "why": "The bishop attacks the knight on f6 together with the queen. White can now castle on the queen side: king to c1, rook to d1." }
       ],
       "plan": {
         "next": [
-          "Castle on the queen side, so that the rook stands on d1 behind your queen.",
+          "Castle on the queen side to bring a rook to d1. If Black has played h6, first move your queen to h4.",
           "Put the other rook on e1: no pawn is left anywhere between e1 and e8."
         ],
         "watch": "Black can play Nc6 to attack your queen. Move it to h4, where it also protects your bishop on g5."

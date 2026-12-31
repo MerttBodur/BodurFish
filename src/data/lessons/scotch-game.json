@@ -56,7 +56,7 @@
         "next": [
           "If Black protects c6 with Bd7, take the knight there with your bishop.",
           "Castle: the king goes to safety beside the rook, which comes into the game.",
-          "Push the pawn to f3 to chase the knight on e4."
+          "After you have taken on c6 and castled, push the pawn to f3 to chase the knight on e4."
         ],
         "watch": "Black can play Bc5 and attack your knight on d4. Protect it with your bishop from c1, on e3."
       },
@@ -112,10 +112,10 @@
       "plan": {
         "next": [
           "Castle: the king goes to safety and the rook on h1 comes into the game.",
-          "Bring the knight on b1 to d2.",
+          "After castling, bring the knight on b1 to a3. On d2 it would block your queen, which helps to protect d4.",
           "Put a rook on e1, behind the pawn on e4."
         ],
-        "watch": "Black can play Ne5 and attack your bishop on c4. Move the bishop back to e2."
+        "watch": "Black can play Ne5 and attack your bishop on c4. Move the bishop back to e2 before anything else."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...e5/2. Nf3/2...Nc6/3. d4/3...exd4/4. Nxd4",
@@ -140,7 +140,7 @@
       "plan": {
         "next": [
           "Castle: the king goes to safety beside the rook, and the pin on the knight is over.",
-          "Bring the bishop on c1 to g5, where it can pin the knight on f6."
+          "If no black piece or pawn can take on g5, bring the bishop on c1 there to pin the knight on f6."
         ],
         "watch": "Black wants to push d5 to take the center. Take that pawn with the pawn on e4."
       },
@@ -168,8 +168,8 @@
       ],
       "plan": {
         "next": [
-          "If Black takes on c3, take back with your b-pawn. If a knight then comes to f6, pin it with Bg5.",
-          "If Black does not take on c3, play Qb3: the queen lines up with the bishop on c4 toward f7.",
+          "If Black takes the knight on c3, take back with your b-pawn right away.",
+          "If Black has not taken on c3, play Qb3 to back up your bishop against f7. First check that no black knight can take on b3.",
           "Put a rook on e1, behind the pawn on e4."
         ],
         "watch": "You are a pawn down. If your attack runs out and pieces are traded, that pawn counts, so keep your pieces busy."

@@ -64,7 +64,7 @@
       ],
       "plan": {
         "next": [
-          "Bring the knight from g8 to f6. But if a white knight on e5 attacks c6 too, first protect c6 with your bishop on d7.",
+          "Bring the knight from g8 to f6. If Ne5 attacks c6 too, first protect c6: with the bishop from c8 on d7, or with a rook on c8 if that bishop is on e6.",
           "Put the bishop from c8 on e6, where it guards d5 and can block a check on your king.",
           "Bring the other bishop to e7 and castle: your king leaves the line of the white bishop, and the pin is over."
         ],
@@ -132,7 +132,7 @@
           "Bring the bishop from f8 to e7.",
           "Castle: the king goes to safety beside the rook."
         ],
-        "watch": "If a white rook comes to d1, push e6 to e5, unless a white bishop is on f4. If White pushes e5, do not take with your d-pawn, or the rook takes your queen."
+        "watch": "With a white rook on d1, do not take on e5 with your d-pawn: the rook would take your queen. Push e6 to e5 first, if no white bishop is on f4."
       },
       "sources": [
         "Chess Opening Theory/1. e4/1...c5",

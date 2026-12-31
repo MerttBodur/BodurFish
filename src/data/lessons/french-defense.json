@@ -58,7 +58,7 @@
         "next": [
           "Take on d4 with the pawn from c5. If White takes back with the knight at once, trade it with yours.",
           "Bring the bishop from c8 to d7. If your other bishop stands on c5, push a5 too, so that a pawn on b4 cannot trap it.",
-          "Bring the knight from g8 to e7, but first play a6 if a white knight is on b5. Then go on to f5, if no white pawn or bishop can take you there."
+          "Bring the knight from g8 to e7, then to f5 if nothing can take it. First play a6 against a knight on b5, or a safe Bb4 if White's queen is on b3 or gone."
         ],
         "watch": "White can bring a knight to a4 to attack your queen. Move her to d8, or give a check from a5: an attack on the king."
       },

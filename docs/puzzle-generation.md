@@ -2,14 +2,14 @@
 
 The trainer reads two checked-in catalogs on demand and runs without an engine in the browser. Ratings, source details, and provenance are catalog metadata. The trainer displays difficulty, and the license page credits the puzzle sources.
 
-The 1,000-puzzle catalog has 900 Lichess imports and 100 BodurFish puzzles. It includes 88 new Stockfish-verified puzzles from archived games and saved Stockfish and Maia simulations. The new batch has 82 mating lines and six material tactics.
+The 10,000-puzzle catalog has 9,000 Lichess imports and 1,000 BodurFish puzzles. The expansion keeps the first 900 imports and 100 BodurFish puzzles in their original order in each catalog. The first 1,000 included 88 additions verified with Stockfish from archived games and saved Stockfish and Maia simulations, with 82 mating lines and six material tactics.
 
 ## Refresh the catalogs
 
 Use Node 24 and install the project dependencies. Standard PGNs can be plain text or Zstandard-compressed. The import accepts the Lichess puzzle CSV in either format. Use `--prefix` for a byte-range sample so the reader skips an incomplete final compressed frame.
 
 ```text
-npm run puzzles -- import lichess_db_puzzle.csv.zst src/data/puzzles/lichess.json --limit 900 --preserve src/data/puzzles/lichess.json --exclude src/data/puzzles/bodurfish.json
+npm run puzzles -- import lichess_db_puzzle.csv.zst src/data/puzzles/lichess.json --limit 9000 --preserve src/data/puzzles/lichess.json --exclude src/data/puzzles/bodurfish.json
 npm run puzzles -- seeds games.pgn.zst opening-seeds.json --seed 71
 npm run puzzles -- simulate opening-seeds.json stockfish-games.json --mode stockfish
 npm run puzzles -- simulate opening-seeds.json maia-games.json --mode maia --seed 71
@@ -26,9 +26,17 @@ npm run puzzles -- publish reviewed.json src/data/puzzles/bodurfish.json --exist
 - Generation saves candidates and their source metadata. Use `--mate-only`, `--non-mates`, `--min-mate`, or `--max-mate` to focus a pass. Use `--offset` and `--games` to run distinct game ranges in separate batches. The validator compares solver moves at two fixed node budgets for material tactics and checks mate distance for mating lines. The recorded response is Stockfish’s strongest defense.
 - For review, replay the setup and full solution, check the tags, and add a `difficulty` of `Easy`, `Medium`, or `Hard` to each selected candidate. Put the selected rows in `reviewed.json`. The append command checks legal replay and rejects duplicate IDs and positions across both catalogs and the review batch. The original 12-puzzle release can still be reproduced with the publish command without `--append`.
 
+## 10,000-puzzle expansion
+
+The 8,100 new Lichess imports use the existing minimum popularity of 80 and minimum play count of 100. Their FENs, setup moves, solutions, and ratings match the official CSV. The offline benchmark sampled four new puzzles per difficulty. Stockfish 19 agreed with all 26 solver moves in that sample, with equivalent mating finishes counted as matches.
+
+The 900 new BodurFish puzzles include 678 positions from archived games, 87 from Stockfish simulations, and 135 from Maia simulations. Archived candidates came from scans of the PGNs and shortlists based on their annotations and final mates. Both paths use the same Stockfish mate-line verifier. The set has 300 mate-in-one, 298 mate-in-two, 182 mate-in-three, 118 mate-in-four, and two material tactics. The material tactics were rechecked at four and 16 million nodes. Each difficulty has 300 new puzzles, and each setup position and move was matched to its source game.
+
+The whole catalog was replayed with the trainer's move rules. All 10,000 IDs and positions after the setup move are distinct, and every line tagged as mate ends in checkmate.
+
 ## Original starter catalog
 
-Both input samples came from the [Lichess CC0 export](https://database.lichess.org/).
+Both input samples came from the [Lichess CC0 export](https://database.lichess.org/). The 10,000-puzzle expansion reused these ranges for the import and archived-game generation. Use `--prefix` when running the commands with these partial downloads.
 
 | Input | Bytes read from the export | SHA-256 of downloaded range |
 | --- | ---: | --- |
